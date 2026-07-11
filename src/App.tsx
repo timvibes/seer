@@ -4,6 +4,7 @@ import { findActiveGame, fetchGame, subscribeToGame } from './lib/games'
 import { Home } from './components/Home'
 import { Lobby } from './components/Lobby'
 import { CardScreen } from './components/CardScreen'
+import { PlayView } from './components/PlayView'
 import type { Game } from './types'
 
 function App() {
@@ -87,7 +88,11 @@ function App() {
         <CardScreen game={game} isHost={isHost} onLeave={leave} />
       )}
 
-      {ready && game && !['lobby', 'dealing'].includes(game.status) && (
+      {ready && game && game.status === 'in_play' && (
+        <PlayView game={game} isHost={isHost} onLeave={leave} />
+      )}
+
+      {ready && game && !['lobby', 'dealing', 'in_play'].includes(game.status) && (
         <p className="text-slate-400">Game in progress…</p>
       )}
 

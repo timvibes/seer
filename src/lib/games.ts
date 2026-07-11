@@ -131,6 +131,24 @@ export async function setActiveCard(cardId: string): Promise<void> {
   if (error) throw error
 }
 
+// Host: lock the deal and begin play (dealing -> in_play).
+export async function startGame(gameId: string): Promise<void> {
+  const { error } = await supabase.rpc('start_game', { p_game_id: gameId })
+  if (error) throw error
+}
+
+// Host: record a hit on a player (active card dies, reserve flips up).
+export async function killActiveCard(playerId: string): Promise<void> {
+  const { error } = await supabase.rpc('kill_active_card', { p_player_id: playerId })
+  if (error) throw error
+}
+
+// Host: undo the most recent hit on a player.
+export async function undoLastKill(playerId: string): Promise<void> {
+  const { error } = await supabase.rpc('undo_last_kill', { p_player_id: playerId })
+  if (error) throw error
+}
+
 // Subscribe to card changes for a game (RLS still limits what each user receives).
 export function subscribeToCards(gameId: string, onChange: () => void): () => void {
   const channel = supabase

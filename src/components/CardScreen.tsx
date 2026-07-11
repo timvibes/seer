@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
-import { fetchVisibleCards, fetchPlayers, setActiveCard, subscribeToCards } from '../lib/games'
+import {
+  fetchVisibleCards,
+  fetchPlayers,
+  setActiveCard,
+  startGame,
+  subscribeToCards,
+} from '../lib/games'
+import { roleInfo } from '../lib/roles'
 import type { Game, Player, Card } from '../types'
-
-const ROLE: Record<string, { label: string; emoji: string }> = {
-  villager: { label: 'Villager', emoji: '🧑‍🌾' },
-  werewolf: { label: 'Werewolf', emoji: '🐺' },
-  seer: { label: 'Seer', emoji: '🔮' },
-}
-const roleInfo = (role: string) => ROLE[role] ?? { label: role, emoji: '❓' }
 
 type Props = {
   game: Game
@@ -93,7 +93,16 @@ export function CardScreen({ game, isHost, onLeave }: Props) {
 
   return (
     <div className="w-full max-w-md space-y-4">
-      <p className="text-sm text-slate-400">Deal — GM view (you see everyone):</p>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm text-slate-400">Deal — GM view (you see everyone):</p>
+        <button
+          type="button"
+          onClick={() => startGame(game.id)}
+          className="shrink-0 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold hover:bg-indigo-500"
+        >
+          Start game →
+        </button>
+      </div>
       <ul className="space-y-2 text-left">
         {byPlayer.map(({ player, cards }) => (
           <li key={player.id} className="rounded-lg border border-slate-700 p-3">
