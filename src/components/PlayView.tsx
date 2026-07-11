@@ -45,25 +45,69 @@ export function PlayView({ game, isHost, onLeave }: Props) {
     }
   }, [game.id])
 
-  // --- Player view: their own current card, or "out" ---
+  // --- Player view: both of their own cards, with clear state ---
   if (!isHost) {
-    const { active, out } = statusOf(cards)
+    const { out } = statusOf(cards)
+    // active (alive) first, then alive reserve, then killed.
+    const rank = (c: Card) => (c.killed ? 2 : c.is_active ? 0 : 1)
+    const sorted = [...cards].sort((a, b) => rank(a) - rank(b))
+
     return (
       <div className="w-full max-w-sm space-y-4">
-        {out ? (
-          <div className="rounded-lg border border-slate-700 bg-slate-900 p-6">
-            <p className="text-lg font-semibold text-slate-300">You're out of the game.</p>
-          </div>
-        ) : active ? (
-          <div className="rounded-lg border border-indigo-500 bg-indigo-950 p-6">
-            <p className="text-sm text-slate-400">Your active card</p>
-            <p className="mt-1 text-2xl font-bold">
-              {roleInfo(active.role).emoji} {roleInfo(active.role).label}
-            </p>
-          </div>
-        ) : (
-          <p className="text-slate-500">Waiting…</p>
+        {out && (
+          <p className="text-center text-lg font-semibold text-slate-300">
+            You're out of the game.
+          </p>
         )}
+        {cards.length === 0 && <p className="text-slate-500">Waiting…</p>}
+
+        <div className="space-y-3">
+          {sorted.map((c) => {
+            const info = roleInfo(c.role)
+
+            if (c.killed) {
+              return (
+                <div
+                  key={c.id}
+                  className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/50 p-4 opacity-60"
+                >
+                  <span className="text-lg text-slate-400 line-through">
+                    {info.emoji} {info.label}
+                  </span>
+                  <span className="text-xs font-semibold text-red-400">✗ killed</span>
+                </div>
+              )
+            }
+
+            if (c.is_active) {
+              return (
+                <div
+                  key={c.id}
+                  className="flex items-center justify-between rounded-lg border border-indigo-500 bg-indigo-950 p-4"
+                >
+                  <span className="text-2xl font-bold">
+                    {info.emoji} {info.label}
+                  </span>
+                  <span className="text-xs text-indigo-300">ACTIVE</span>
+                </div>
+              )
+            }
+
+            // Alive reserve card — always visible, but understated.
+            return (
+              <div
+                key={c.id}
+                className="flex items-center justify-between rounded-lg border border-slate-700 bg-slate-900 p-4 opacity-80"
+              >
+                <span className="text-base text-slate-300">
+                  {info.emoji} {info.label}
+                </span>
+                <span className="text-xs text-slate-500">reserve</span>
+              </div>
+            )
+          })}
+        </div>
+
         <button
           type="button"
           onClick={onLeave}
