@@ -83,28 +83,28 @@ another player stores **separate fields**, because *when it activates*, *when it
 and *the cause of a death* are different things:
 - `trigger` — `on_death_day` / `on_death_night` / `on_death_any` / `night_action` / `day_action`
 - `resolves` — `immediate` / `night_resolution` / `next_day` / `next_night`
-- `on_suicide` — `yes` / `no`: does a death-triggered ability still fire on a self-inflicted
-  death? A death carries a **`cause`** = `killed` (by another) or `suicide` (self-inflicted: a
-  day self-vote, or a wolf self-target at night). Wolves may deliberately suicide as a strategy;
+- `on_sacrifice` — `yes` / `no`: does a death-triggered ability still fire on a self-inflicted
+  death? A death carries a **`cause`** = `killed` (by another) or `sacrifice` (self-inflicted: a
+  day self-vote, or a wolf self-target at night). Wolves may deliberately sacrifice themselves as a strategy;
   exact per-role effects **pending Tim's explanation**.
 
 Keeps the whole role set a consistent dataset instead of per-role prose. Full table in
 `GAME_RULES.md` → *Ability timing schema*.
 
 **Refinement (2026-07-11) — death causes drive on-death abilities (`fires_on` replaces
-`on_suicide`):** whether a death-triggered ability fires depends on the **exact cause** of the
-death, not a day/night split or a single suicide flag. Deaths now carry a **`cause`** from a set
-(`day_vote`, `day_suicide`, `wolf_pack_night`, `witch_kill`, `priest`, `hunter_shot`/`bbw_shot`,
+`on_sacrifice`):** whether a death-triggered ability fires depends on the **exact cause** of the
+death, not a day/night split or a single sacrifice flag. Deaths now carry a **`cause`** from a set
+(`day_vote`, `day_sacrifice`, `wolf_pack_night`, `witch_kill`, `priest`, `hunter_shot`/`bbw_shot`,
 `charm_link`), and each `on_death` ability lists the causes it **`fires_on`**. This collapses the
 old `on_death_day`/`on_death_night`/`on_death_any` triggers into a single `on_death` trigger +
 `fires_on` list. Established values: Big Bad Wolf fires on `day_vote`, `witch_kill`, `priest`
-(**not** `day_suicide` or `wolf_pack_night`); Charming Wolf fires **only** on `day_vote` and
+(**not** `day_sacrifice` or `wolf_pack_night`); Charming Wolf fires **only** on `day_vote` and
 `priest`; Hunter fires on **any** death that can reach it. All dying abilities also fire on the
 shot/link causes (`hunter_shot` / `bbw_shot` / `charm_link`), so **deaths chain** (a shot that
 kills another shooter sets off that shooter too).
 **Why:** Tim's rulings showed the same trigger-event (a card dying) yields different results by
 cause — a Witch kill fires BBW but not Charming; a Priest kill fires both; the pack killing its
-own wolf, or a day suicide, fires neither wolf ability; while the Village Hunter fires on
+own wolf, or a day sacrifice, fires neither wolf ability; while the Village Hunter fires on
 essentially everything. A boolean couldn't express this. These specific values are balancing
 choices → candidates for GM pre-game tweaks (BACKLOG).
 

@@ -1,7 +1,9 @@
-# Double Werewolf — Game Rules (DRAFT v0.3)
+# Double Werewolf — Game Rules (DRAFT v0.4)
 
-> **Status: DRAFT for Tim to edit.** v0.3 resolves **wolf suicide** and reworks on-death
-> abilities into a **death-cause firing model** (`fires_on`). v0.2 folded in the card mechanic,
+> **Status: DRAFT for Tim to edit.** v0.4 renames the daytime self-elimination action to
+> **wolf sacrifice** throughout (incl. the `day_sacrifice` cause). v0.3 introduced that action and
+> reworked on-death abilities into a **death-cause firing model** (`fires_on`). v0.2 folded in the
+> card mechanic,
 > allegiance, death, and the role roster. Remaining unresolved items are collected under
 > **Open questions** at the bottom. Places still needing a decision are marked **[TBD]**.
 
@@ -99,21 +101,23 @@ All Werewolf variants are Evil, count as **wolf cards** for the Village win cond
 abilities (like all abilities) only work while the wolf card is the player's **active** card.
 
 - **Werewolf** — each night, the Werewolves collectively agree on one victim to attack (the
-  victim loses their active card).
+  victim loses their active card). Simple majority of the wolves is sufficient.
 
-- **Big Bad Wolf** — a Werewolf combined with a Hunter. When it dies, its ability activates and
-  it immediately **shoots one player**, who loses their active card (same effect as the
-  Hunter's dying shot). **Whether the shot fires depends on the cause of death** (see *Ability
-  timing schema → death causes*):
+- **Big Bad Wolf** — a Werewolf combined with a Hunter. When it dies (on a firing cause), it
+  **shoots one player**, who loses their active card (same effect as the Hunter's dying shot).
+  **The shot always resolves during the day:** if the Big Bad Wolf was killed **during the day**
+  it fires **immediately**; if killed **at night** it fires **at day-start, the moment the
+  night's deaths are announced** (before discussion). **Whether the shot fires at all depends on
+  the cause of death** (see *Ability timing schema → death causes*):
   - **Fires** on a normal **day vote-out**, a **Witch kill potion**, a **Priest** kill, or when
     it is itself killed by **another dying shot / linked death** (a Hunter shot, another Big Bad
     Wolf shot, or a Charming linked death — deaths **chain**; see *Death chaining* in the schema).
-  - **Does not fire** on a **day suicide** (see *Wolf suicide* — the day just ends, nothing
+  - **Does not fire** on a **day sacrifice** (see *Wolf sacrifice* — the day just ends, nothing
     triggers), nor on a **wolf-on-wolf night kill** (when the pack kills one of its own wolves,
     the shot stays silent).
 
   *(Note: unlike the plain Hunter — which fires on essentially any death — the Big Bad Wolf's
-  wolf side means the pack killing it, or its own suicide, do not set off the shot.)*
+  wolf side means the pack killing it, or its own sacrifice, do not set off the shot.)*
 
 - **Charming Wolf** — each night, in addition to the pack kill, this wolf secretly **charms one
   player.** It may **keep the same** charmed player or **switch** to a new one each night; the
@@ -124,36 +128,38 @@ abilities (like all abilities) only work while the wolf card is the player's **a
   *Ability timing schema → death causes*):
   - **Fires** on a normal **day vote-out**, a **Priest** kill, or when the Charming Wolf is
     itself killed by **another dying shot / linked death** (deaths **chain**).
-  - **Does not fire** on a **day suicide**, a **wolf-on-wolf night kill**, or a **Witch kill
+  - **Does not fire** on a **day sacrifice**, a **wolf-on-wolf night kill**, or a **Witch kill
     potion**.
 
   *(In short: the linked death fires only when the Village removes the Charming Wolf by its own
   daytime action — a vote-out or the Priest — not when the wolves or the Witch kill it, and
-  never on a suicide.)*
+  never on a sacrifice.)*
   - **[TBD]** Whether the charmed player is told they're charmed (assumed **no**).
 
-**Wolf suicide (a daytime action).** A wolf may **suicide** — but this is a specific daytime
-action, **not** a self-vote. At any point during the day, a wolf (while its **Werewolf card is
+**Wolf sacrifice (a daytime action).** A wolf may **sacrifice itself** — but this is a specific
+daytime action, **not** a self-vote. At any point during the day, a wolf (while its **Werewolf card is
 the active/top card**) may **declare that it kills itself**. This **immediately ends the day**
 — there is **no vote** — and **no on-death ability fires** (not the Big Bad Wolf's shot, not
 the Charming Wolf's linked death). The wolf loses its active card (the reserve flips up, or it
 is fully eliminated if that was its final card), and play goes straight to night. It's a
 strategic "burn the day" tool — e.g. to cut off a vote that was about to remove an ally. In the
-data model this death carries **`cause` = `day_suicide`**.
+data model this death carries **`cause` = `day_sacrifice`**.
 
-*There is no separate "night suicide."* A wolf removed at night comes from the **pack choosing
-to kill one of its own** — **`cause` = `wolf_pack_night`** — which is not a suicide, and (like a
-day suicide) sets off **neither** the Big Bad Wolf's shot **nor** the Charming Wolf's linked
+*There is no separate "night sacrifice."* A wolf removed at night comes from the **pack choosing
+to kill one of its own** — **`cause` = `wolf_pack_night`** — which is not a sacrifice, and (like a
+day sacrifice) sets off **neither** the Big Bad Wolf's shot **nor** the Charming Wolf's linked
 death. Deaths caused by other roles (Witch kill potion, Priest) are their own causes again and
 can differ — see the full death-cause firing rules in the *Ability timing schema*.
 
 ### Additional roles (in for v1)
 
-- **Hunter** — when the Hunter's active card is killed, they immediately take one other player
-  down with them (that target loses their active card too). The Hunter's shot **fires on
-  essentially any death that reaches it** — voted out or killed by a daytime shot (Charming
-  linked death, Big Bad Wolf shot) during the day, killed by the wolves at night, or poisoned
-  by the Witch. It does not have to be the player's final elimination.
+- **Hunter** — when the Hunter's active card is killed, they take one other player down with
+  them (that target loses their active card too). **The shot always resolves during the day:**
+  **immediately** if the Hunter was killed during the day, or **at day-start (the moment the
+  night's deaths are announced)** if killed at night. The Hunter's shot **fires on essentially
+  any death that reaches it** — voted out or killed by a daytime shot (Charming linked death,
+  Big Bad Wolf shot), killed by the wolves at night, or poisoned by the Witch. It does not have
+  to be the player's final elimination.
 
 - **Witch** — has a **one-time save potion** and a **one-time kill potion**.
   - **Save:** while the save potion is still available, the GM tells the Witch **who was
@@ -212,9 +218,14 @@ with the Mayor election** (before any normal discussion):
    30 seconds**, then a second vote.
 5. If it's **still tied / no majority**, the game simply has **no Mayor** for the whole game.
 
+**Recusal:** at **any moment during the election phase**, a candidate may **recuse** themselves.
+Once recused they are **out of the election entirely** — they **cannot be voted for** (removed
+from the ballot) and **cannot cast any votes** (recusing does *not* turn them into a voter). A
+recused player is therefore neither a candidate nor part of the voting pool.
+
 **Confirmed:** only **non-candidates** vote — players running for Mayor do **not** cast
-ballots. *(Assumed for round 2: all candidates tied for the most votes advance to the 30-second
-re-speak; confirm later.)*
+ballots (and **recused** players don't vote either). *(Assumed for round 2: all candidates tied
+for the most votes advance to the 30-second re-speak; confirm later.)*
 
 ### Speaking rights (day phase)
 
@@ -229,7 +240,7 @@ rights" = who is allowed to talk, and in what order, during the day.
   1. The Mayor decides who speaks (verbally names a **starting player** and the order); the
      **GM taps "Start speaking round"** on the console.
   2. A **per-player countdown** runs for the current speaker — its length is a **game-creation
-     setting** (default ~30s). It's an **indicator, not a hard cutoff**: it just shows the GM
+     setting** (default ~60s). It's an **indicator, not a hard cutoff**: it just shows the GM
      when time is up. The **GM taps "Next player"** to advance, which **resets the per-player
      timer** for the next speaker. An **overall round timer** also counts down for the whole
      round.
@@ -267,14 +278,16 @@ later D9 target.)*
    *that* a card was eliminated, **not** whether it was a Villager, a Werewolf, or any specific
    role. In the app, the hit player's active card is simply **removed** (reserve flips up); that
    player privately sees their **new** active card, while everyone else only knows the player
-   lost a card.
+   lost a card. *(Dying shots owed from the night — a Hunter or Big Bad Wolf killed in the night
+   on a firing cause — resolve **now**, immediately after the announcement and before discussion:
+   the shooter picks a target (the GM enters it) and any chain plays out in sequence.)*
 5. **Day discussion** runs in the game's chosen mode (see *Speaking rights*): either **free
-   speech**, or the usual **Mayor-managed round-robin** (Mayor names a starting player → 30s
+   speech**, or the usual **Mayor-managed round-robin** (Mayor names a starting player → 60s
    each around the full circle → brief free discussion). The Priest may use its ability at any
    point during the day **except** the final voting phase. At the end, the Mayor may (optional)
    **make an accusation** before the vote. *(At any point in the day, a wolf whose Werewolf card
-   is active may instead **declare a suicide**, which ends the day immediately with no vote and
-   no on-death abilities — see* Wolf suicide*.)*
+   is active may instead **declare a sacrifice**, which ends the day immediately with no vote and
+   no on-death abilities — see* Wolf sacrifice*.)*
 6. **Everyone votes simultaneously** (abstaining is allowed). A player is voted out only if
    **both** hold:
    - **(a)** they have the **most votes** of any player, **and**
@@ -316,10 +329,17 @@ Guardian Angel, Hunter, Witch, Priest, Village Recluse. Plain **Villager** cards
 cards are *not* special roles.
 
 ### Village team wins
-When **every Werewolf card in the game has been eliminated.** This is about the **cards**, not
-the players: a Werewolf card sitting in reserve (under a Village card) only dies once it
-becomes the active card, so the Village may have to fully eliminate a player to remove their
-wolf card.
+The Village wins if **either** condition is met:
+
+1. **All Werewolf cards eliminated** — **every Werewolf card in the game has been eliminated.**
+   This is about the **cards**, not the players: a Werewolf card sitting in reserve (under a
+   Village card) only dies once it becomes the active card, so the Village may have to fully
+   eliminate a player to remove their wolf card.
+2. **Three quiet nights** — **three consecutive nights** pass in which **no card is eliminated at
+   night** (the wolves' pack kill was prevented or not made, and no Witch kill potion landed).
+   Any night that produces **at least one** night-elimination **resets the count to zero**.
+   *(Rationale: if the wolves land no night kills for three straight nights, the Village has
+   effectively contained them.)*
 
 ### Werewolf team wins
 The wolves win the moment **either** objective is met (both are active at once):
@@ -351,9 +371,9 @@ shape is:
    - **The remainder is filled with Villager cards** automatically.
 3. GM steps through any **remaining settings**:
    - **Day-discussion mode** — free speech vs. Mayor-managed round-robin (see *Speaking rights*).
-   - **Timer durations** — the **per-player speaking time** and the **overall round time** for
-     the managed round-robin (plus the other 30s timers: Mayor-candidate speeches, accusation
-     defence). These are indicators to help the GM, **not** hard cutoffs.
+   - **Timer durations** — the **per-player speaking time** (default ~60s) and the **overall
+     round time** for the managed round-robin (plus the other 30s timers: Mayor-candidate
+     speeches, accusation defence). These are indicators to help the GM, **not** hard cutoffs.
    - **Allowed [Wolf + X] card pairings** — which two-card combos pairing a Werewolf with
      another role are permitted this game (see *Forbidden pairings* below).
    - Other per-role options. Some settings are **hardcoded defaults**, others **selectable**;
@@ -428,7 +448,7 @@ ability that targets/affects/kills another player stores **both**:
    | `cause` | How the card died |
    |---|---|
    | `day_vote` | voted out in the normal day vote |
-   | `day_suicide` | a wolf ended the day by declaring self-death (no vote) |
+   | `day_sacrifice` | a wolf ended the day by declaring self-death (no vote) |
    | `wolf_pack_night` | the pack's night kill (incl. the pack killing one of its own wolves) |
    | `witch_kill` | the Witch's kill potion at night |
    | `priest` | the Priest's daytime inquisition |
@@ -446,14 +466,21 @@ ability that targets/affects/kills another player stores **both**:
    **Firing rules (current roles)** — the real differences are only among the five non-shot
    causes; every ability below **also** fires on the chained shot causes:
    - **Big Bad Wolf — dying shot:** `day_vote`, `witch_kill`, `priest` (+ chained shots).
-     **Not** `day_suicide` or `wolf_pack_night`. *(Its wolf side: the pack killing it, or its
-     own suicide, stays silent.)*
+     **Not** `day_sacrifice` or `wolf_pack_night`. *(Its wolf side: the pack killing it, or its
+     own sacrifice, stays silent.)*
    - **Charming Wolf — linked death:** `day_vote`, `priest` (+ chained shots). **Not**
-     `day_suicide`, `wolf_pack_night`, or `witch_kill`. *(The Village's own daytime removal,
+     `day_sacrifice`, `wolf_pack_night`, or `witch_kill`. *(The Village's own daytime removal,
      plus chaining.)*
    - **Hunter — dying shot:** fires on **any** death that can reach it — `day_vote`,
      `wolf_pack_night`, `witch_kill` (+ chained shots). *(A plain Hunter, being Village, is
-     never removed by `day_suicide` or `priest`.)*
+     never removed by `day_sacrifice` or `priest`.)*
+
+   **Dying-shot timing (Hunter & Big Bad Wolf).** Both dying shots **always take effect during
+   the day**, never at night. A shot triggered by a **day** death fires **immediately**; a shot
+   triggered by a **night** death (e.g. the Witch poisoning a Big Bad Wolf) is held and fires
+   **at day-start, the moment the night's deaths are announced** — before discussion. Any chain
+   then resolves in sequence at that same point. *(This is the `immediate` (day) / `next_day`
+   (night) split in the `resolves` column below.)*
 
    These specific values are how a group balances the game; making them GM-adjustable before a
    match is a deferred feature (see BACKLOG → *GM pre-game rule tweaks*).
@@ -469,8 +496,8 @@ ability that targets/affects/kills another player stores **both**:
 | Seer — inspect | `night_action` | `night_resolution` | — | reveals good/evil of target's active card |
 | Witch — save | `night_action` | `night_resolution` | — | prevents that night's kill |
 | Witch — kill potion | `night_action` | `night_resolution` | — | target loses active card |
-| Hunter — dying shot | `on_death` | `immediate` | `any` (every death that can reach it) | chosen target loses active card |
-| Big Bad Wolf — dying shot | `on_death` | `immediate` | `day_vote`, `witch_kill`, `priest`, + shot causes | chosen target loses active card |
+| Hunter — dying shot | `on_death` | `immediate` (day death) / `next_day` (night death) | `any` (every death that can reach it) | chosen target loses active card |
+| Big Bad Wolf — dying shot | `on_death` | `immediate` (day death) / `next_day` (night death) | `day_vote`, `witch_kill`, `priest`, + shot causes | chosen target loses active card |
 
 *(All death-triggered abilities use `trigger` = `on_death`; the differences live entirely in
 their `fires_on` lists — from `any` (the Hunter fires on every death that can reach it) down to
