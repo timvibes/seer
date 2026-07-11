@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchPlayers, subscribeToPlayers } from '../lib/games'
+import { dealGame, fetchPlayers, subscribeToPlayers } from '../lib/games'
 import type { Game, Player } from '../types'
 
 type Props = {
@@ -10,6 +10,21 @@ type Props = {
 
 export function Lobby({ game, isHost, onLeave }: Props) {
   const [players, setPlayers] = useState<Player[]>([])
+  const [wolves, setWolves] = useState(1)
+  const [dealing, setDealing] = useState(false)
+  const [dealError, setDealError] = useState<string | null>(null)
+
+  async function handleDeal() {
+    setDealing(true)
+    setDealError(null)
+    try {
+      await dealGame(game.id, wolves)
+      // On success the game status flips to 'dealing'; App swaps the screen.
+    } catch (e) {
+      setDealError((e as Error).message)
+      setDealing(false)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -51,11 +66,34 @@ export function Lobby({ game, isHost, onLeave }: Props) {
         </ul>
       </div>
 
-      <p className="text-sm text-slate-500">
-        {isHost
-          ? 'Waiting in the lobby. (Starting the game comes next.)'
-          : "You're in. Waiting for the GM to start."}
-      </p>
+      {isHost ? (
+        <div className="space-y-2 rounded-lg border border-slate-700 p-4 text-left">
+          <label className="block text-sm text-slate-400">
+            Number of werewolves
+            <input
+              type="number"
+              min={0}
+              value={wolves}
+              onChange={(e) => setWolves(Number(e.target.value))}
+              className="mt-1 w-full rounded-lg bg-slate-800 px-3 py-2"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={handleDeal}
+            disabled={dealing || players.length < 2}
+            className="w-full rounded-lg bg-indigo-600 px-4 py-3 font-semibold hover:bg-indigo-500 disabled:opacity-50"
+          >
+            {dealing ? 'Dealing…' : 'Deal cards & start'}
+          </button>
+          {players.length < 2 && (
+            <p className="text-xs text-slate-500">Need at least 2 players to deal.</p>
+          )}
+          {dealError && <p className="text-sm text-red-400">{dealError}</p>}
+        </div>
+      ) : (
+        <p className="text-sm text-slate-500">You're in. Waiting for the GM to deal.</p>
+      )}
 
       <button
         type="button"

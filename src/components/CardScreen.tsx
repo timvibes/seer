@@ -1,0 +1,132 @@
+import { useEffect, useState } from 'react'
+import { fetchVisibleCards, fetchPlayers, setActiveCard, subscribeToCards } from '../lib/games'
+import type { Game, Player, Card } from '../types'
+
+const ROLE: Record<string, { label: string; emoji: string }> = {
+  villager: { label: 'Villager', emoji: '🧑‍🌾' },
+  werewolf: { label: 'Werewolf', emoji: '🐺' },
+  seer: { label: 'Seer', emoji: '🔮' },
+}
+const roleInfo = (role: string) => ROLE[role] ?? { label: role, emoji: '❓' }
+
+type Props = {
+  game: Game
+  isHost: boolean
+  onLeave: () => void
+}
+
+export function CardScreen({ game, isHost, onLeave }: Props) {
+  const [cards, setCards] = useState<Card[]>([])
+  const [players, setPlayers] = useState<Player[]>([])
+
+  useEffect(() => {
+    let active = true
+    const load = () => {
+      fetchVisibleCards(game.id).then((c) => {
+        if (active) setCards(c)
+      })
+    }
+    load()
+    fetchPlayers(game.id).then((p) => {
+      if (active) setPlayers(p)
+    })
+    const unsub = subscribeToCards(game.id, load)
+    return () => {
+      active = false
+      unsub()
+    }
+  }, [game.id])
+
+  // --- Player view: only their own two cards (RLS guarantees it) ---
+  if (!isHost) {
+    return (
+      <div className="w-full max-w-sm space-y-4">
+        <p className="text-sm text-slate-400">
+          Your cards — tap one to make it your <b>active</b> (top) card.
+        </p>
+        <div className="space-y-3">
+          {cards.map((card) => {
+            const info = roleInfo(card.role)
+            return (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => !card.is_active && setActiveCard(card.id)}
+                className={`flex w-full items-center justify-between rounded-lg border p-4 text-left ${
+                  card.is_active
+                    ? 'border-indigo-500 bg-indigo-950'
+                    : 'border-slate-700 bg-slate-900'
+                }`}
+              >
+                <span className="text-lg">
+                  <span className="mr-2">{info.emoji}</span>
+                  {info.label}
+                </span>
+                <span
+                  className={`text-xs ${card.is_active ? 'text-indigo-300' : 'text-slate-500'}`}
+                >
+                  {card.is_active ? 'ACTIVE' : 'reserve'}
+                </span>
+              </button>
+            )
+          })}
+          {cards.length === 0 && (
+            <p className="text-slate-500">Waiting for the GM to deal…</p>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={onLeave}
+          className="w-full text-sm text-slate-400 hover:text-slate-200"
+        >
+          Leave
+        </button>
+      </div>
+    )
+  }
+
+  // --- Host view: everyone's cards (the trusted referee sees all) ---
+  const byPlayer = players.map((p) => ({
+    player: p,
+    cards: cards.filter((c) => c.player_id === p.id),
+  }))
+
+  return (
+    <div className="w-full max-w-md space-y-4">
+      <p className="text-sm text-slate-400">Deal — GM view (you see everyone):</p>
+      <ul className="space-y-2 text-left">
+        {byPlayer.map(({ player, cards }) => (
+          <li key={player.id} className="rounded-lg border border-slate-700 p-3">
+            <p className="font-semibold">{player.display_name}</p>
+            <div className="mt-2 flex gap-2">
+              {cards.map((c) => {
+                const info = roleInfo(c.role)
+                return (
+                  <span
+                    key={c.id}
+                    className={`rounded px-2 py-1 text-sm ${
+                      c.is_active ? 'bg-indigo-800' : 'bg-slate-800 text-slate-400'
+                    }`}
+                  >
+                    {info.emoji} {info.label}
+                    {c.is_active ? ' •' : ''}
+                  </span>
+                )
+              })}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-slate-500">
+        Highlighted “•” = each player’s active card. Players can still change theirs.
+      </p>
+      <button
+        type="button"
+        onClick={onLeave}
+        className="w-full text-sm text-slate-400 hover:text-slate-200"
+      >
+        Leave
+      </button>
+    </div>
+  )
+}

@@ -13,3 +13,13 @@ export type Player = {
   display_name: string
   created_at: string
 }
+
+export type Card = {
+  id: string
+  game_id: string
+  player_id: string
+  role: string
+  is_active: boolean
+  killed: boolean
+  created_at: string
+}

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { findActiveGame } from './lib/games'
+import { findActiveGame, fetchGame, subscribeToGame } from './lib/games'
 import { Home } from './components/Home'
 import { Lobby } from './components/Lobby'
+import { CardScreen } from './components/CardScreen'
 import type { Game } from './types'
 
 function App() {
@@ -46,6 +47,22 @@ function App() {
     init()
   }, [])
 
+  function leave() {
+    setGame(null)
+    setIsHost(false)
+  }
+
+  // Keep the game's status fresh so lobby -> dealing swaps the screen live.
+  useEffect(() => {
+    if (!game) return
+    const unsub = subscribeToGame(game.id, () => {
+      fetchGame(game.id)
+        .then(setGame)
+        .catch(() => {})
+    })
+    return unsub
+  }, [game?.id])
+
   return (
     <main className="min-h-dvh flex flex-col items-center justify-center gap-6 bg-slate-950 text-slate-100 px-6 text-center">
       <h1 className="text-3xl font-bold tracking-tight">Seer</h1>
@@ -62,15 +79,16 @@ function App() {
         />
       )}
 
-      {ready && game && (
-        <Lobby
-          game={game}
-          isHost={isHost}
-          onLeave={() => {
-            setGame(null)
-            setIsHost(false)
-          }}
-        />
+      {ready && game && game.status === 'lobby' && (
+        <Lobby game={game} isHost={isHost} onLeave={leave} />
+      )}
+
+      {ready && game && game.status === 'dealing' && (
+        <CardScreen game={game} isHost={isHost} onLeave={leave} />
+      )}
+
+      {ready && game && !['lobby', 'dealing'].includes(game.status) && (
+        <p className="text-slate-400">Game in progress…</p>
       )}
 
       {userId && (

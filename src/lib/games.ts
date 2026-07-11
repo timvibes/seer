@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { Game, Player } from '../types'
+import type { Game, Player, Card } from '../types'
 
 // Create a new game (GM). The server generates the room code.
 export async function createGame(): Promise<Game> {
@@ -72,6 +72,72 @@ export function subscribeToPlayers(gameId: string, onChange: () => void): () => 
     .on(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'players', filter: `game_id=eq.${gameId}` },
+      onChange,
+    )
+    .subscribe()
+
+  return () => {
+    supabase.removeChannel(channel)
+  }
+}
+
+// Re-fetch a single game (used to pick up status changes like lobby -> dealing).
+export async function fetchGame(gameId: string): Promise<Game> {
+  const { data, error } = await supabase.from('games').select('*').eq('id', gameId).single()
+  if (error) throw error
+  return data as Game
+}
+
+// Subscribe to changes on a game row (e.g. its status).
+export function subscribeToGame(gameId: string, onChange: () => void): () => void {
+  const channel = supabase
+    .channel(`game:${gameId}`)
+    .on(
+      'postgres_changes',
+      { event: 'UPDATE', schema: 'public', table: 'games', filter: `id=eq.${gameId}` },
+      onChange,
+    )
+    .subscribe()
+
+  return () => {
+    supabase.removeChannel(channel)
+  }
+}
+
+// Host-only: deal two cards to every player (server decides the composition).
+export async function dealGame(gameId: string, werewolves: number): Promise<void> {
+  const { error } = await supabase.rpc('deal_game', {
+    p_game_id: gameId,
+    p_werewolves: werewolves,
+  })
+  if (error) throw error
+}
+
+// Fetch the cards RLS lets the caller see: a player gets ONLY their own two;
+// the host gets every card in the game.
+export async function fetchVisibleCards(gameId: string): Promise<Card[]> {
+  const { data, error } = await supabase
+    .from('cards')
+    .select('*')
+    .eq('game_id', gameId)
+    .order('created_at', { ascending: true })
+  if (error) throw error
+  return data as Card[]
+}
+
+// Player picks which of their two cards is active (top).
+export async function setActiveCard(cardId: string): Promise<void> {
+  const { error } = await supabase.rpc('set_active_card', { p_card_id: cardId })
+  if (error) throw error
+}
+
+// Subscribe to card changes for a game (RLS still limits what each user receives).
+export function subscribeToCards(gameId: string, onChange: () => void): () => void {
+  const channel = supabase
+    .channel(`cards:${gameId}`)
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'cards', filter: `game_id=eq.${gameId}` },
       onChange,
     )
     .subscribe()

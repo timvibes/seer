@@ -64,9 +64,9 @@ begin
   -- Deck for everyone EXCEPT the forced double-villager player: 2*(n-1) cards.
   v_villagers := (2 * (v_n - 1)) - p_werewolves - 1;  -- remaining villagers
   v_deck := array[]::text[];
-  for i in 1 .. p_werewolves loop v_deck := v_deck || 'werewolf'; end loop;
-  v_deck := v_deck || 'seer';
-  for i in 1 .. v_villagers loop v_deck := v_deck || 'villager'; end loop;
+  for i in 1 .. p_werewolves loop v_deck := array_append(v_deck, 'werewolf'); end loop;
+  v_deck := array_append(v_deck, 'seer');
+  for i in 1 .. v_villagers loop v_deck := array_append(v_deck, 'villager'); end loop;
   select array_agg(x order by random()) into v_deck from unnest(v_deck) as x;
 
   -- Fresh deal (idempotent re-deal).
