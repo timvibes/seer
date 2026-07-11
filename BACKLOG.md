@@ -1,0 +1,50 @@
+# Seer — Backlog
+
+Future improvements and ideas **not yet in scope**. Check this at the start of each new
+phase to see if anything should be promoted into the plan. Nothing here is committed —
+it's a parking lot so good ideas aren't lost and don't derail the current step.
+
+**How to use:** when we defer something, add it here with a one-line why. When we start a
+phase, scan this list and pull in anything that now fits.
+
+---
+
+## Deferred features
+- **Native iOS/Android app** — via React Native/Expo over the same Supabase backend, once
+  the web app is proven and there's demand. (See DECISIONS D2.)
+- **Host accounts** — optional real login for the host to save game history and custom rule
+  sets. (See DECISIONS D5.)
+- **Custom rules engine** — Tim's specific Werewolf rule variations. Needs the rules written
+  down first; will build on the roles-as-data model (DECISIONS D6).
+- **Polish** — animations, sound, theming. Explicitly *after* the secrecy plumbing works.
+- **Case-C seat recovery** — reclaim a seat on a *different* device or after the login token
+  is gone (Incognito / cleared site data), via a per-seat secret rejoin link so no one can
+  steal a seat. Cases A + B (blip + same-device reload) are committed scope; see DECISIONS D8.
+- **Full account upgrade** — "create an account to save your history" that links
+  email/password or OAuth onto the existing anonymous user (same ID). Architecture kept open
+  now; see DECISIONS D8.
+- **Spectator / dead-player view** — what eliminated players see while the game continues.
+- **Hybrid night input (offload from GM)** — let players submit some night actions on their own
+  phones instead of the GM entering everything, if GM data-entry proves heavy at the table. The
+  committed model is GM-enters-all (DECISIONS D9); this is the escape hatch, decided after real
+  play. Secret-sensitive actions would move to phones first (e.g. the Seer's target).
+- **GM pre-game rule tweaks (balancing settings)** — several rules have no single "correct"
+  value; they depend on how a given group wants to play. Let the Game Master adjust selected
+  rules before a game starts to tune/balance it. Prime candidates: the on-death firing rules
+  by cause (e.g. does the Big Bad Wolf shot / Charming linked death fire on a witch kill, a
+  priest kill, a wolf-on-wolf night kill, etc.), and whether the **Witch is told about a pack
+  victim the Guardian Angel already protected** (default: **not** told, to avoid wasting the
+  save potion), and the **win-condition thresholds** (e.g. change the wolves' "special-roles
+  down to one" bar to *down to two*, adjust the Double-Villager condition, etc.). For now these
+  ship as fixed defaults (see GAME_RULES *Ability timing schema*, the Guardian Angel / Witch
+  entries, and *Win conditions*); making them GM-configurable is deferred. Builds on the
+  roles-as-data model (DECISIONS D6).
+
+## Open questions to resolve before relevant phases
+- What are Tim's exact custom roles, night abilities, and win conditions? (Blocks the role
+  data model.)
+- QR-code join flow vs. typed room code — build one or both?
+
+## Nice-to-haves (unprioritized)
+- Game history / recap after a match ends.
+- Configurable role counts per player count (presets for common table sizes).

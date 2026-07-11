@@ -1,0 +1,213 @@
+# Seer — Design Decisions
+
+A log of design/architecture decisions with rationale and status. Check this before making
+any architectural choice so you don't contradict or relitigate something already decided.
+
+**Status legend:** ✅ Decided · 🔄 Revisit later · ⚠️ Superseded
+
+---
+
+## D1 — Server-authoritative secrecy is the north star ✅
+*2026-07-06*
+
+The server is the single source of truth; each device only ever *receives* what that player
+may see. Secrets are never sent to phones that shouldn't have them (not hidden — not sent).
+Sensitive logic runs server-side; phones send intents only.
+
+**Why:** It's a hidden-role game — any secret that reaches the wrong device is readable via
+browser tools, which breaks the game. This is the one constraint that overrides convenience.
+
+**Refinement (2026-07-11) — the GM is a trusted, all-knowing referee.** Secrecy is enforced
+**player-to-player**: no *player's* phone ever receives another player's secret (still enforced
+server-side via RLS). But the **GM's device is an entitled recipient of every secret**, because
+the GM enters all actions (see D9) and thus necessarily sees Seer reads, wolf identities, and
+all cards — exactly as a tabletop narrator does. So "never sent to the wrong device" means the
+wrong *player's* device; the GM device is never the wrong device.
+
+---
+
+## D2 — Web-first (PWA), native deferred but not foreclosed ✅
+*2026-07-06*
+
+Build a mobile-friendly web app delivered as a PWA (open a URL / scan a QR). Defer native
+iOS/Android; keep the door open via a future React Native/Expo UI over the *same* backend.
+
+**Why:** For a party game played in one room, a link beats an app install — zero friction,
+fast iteration, no app-store review. Putting all logic in the backend makes a later native
+build a UI rebuild, not a restart.
+
+---
+
+## D3 — Backend: Supabase ✅
+*2026-07-06*
+
+Use Supabase for database, realtime sync, auth, and hosting of server-side functions.
+
+**Why:** One managed service, minimal to maintain for a non-developer. Its Postgres +
+Row-Level Security is the right tool to enforce per-player secrecy (D1) at the database
+level. Well-documented, so Claude Code works reliably with it. Free tier covers early work.
+(Firebase considered; Supabase's relational model + RLS fit hidden-role visibility better.)
+
+---
+
+## D4 — Frontend: React + Vite + TypeScript + Tailwind; host on Vercel ✅
+*2026-07-06*
+
+**Why:** Most common, best-documented web stack → fewest Claude Code mistakes. TypeScript
+catches errors before players do (matters when Tim can't debug by hand). Tailwind for fast
+mobile UI. Vercel for free, auto-deploying hosting so players just open a URL.
+
+---
+
+## D5 — Identity: anonymous auth + room codes ✅
+*2026-07-06*
+
+Players join with a display name + short room code/QR via Supabase anonymous auth — no
+signup wall. Host may *optionally* get a real account later (to save history / rule sets).
+
+**Why:** Party games must start in seconds. Anonymous auth still gives each player a secure
+hidden identity the server uses to enforce "only you see your role."
+
+---
+
+## D6 — Roles and rules stored as data, not hard-coded ✅
+*2026-07-06*
+
+Represent roles and their abilities/win-conditions as configurable data, not baked into code.
+
+**Why:** Tim has custom Werewolf rules and will add/tweak roles. Hard-coding would force a
+rewrite each time. (Custom rules being documented in `GAME_RULES.md`.)
+
+**Refinement (2026-07-06) — ability timing schema:** every ability that targets/affects/kills
+another player stores **separate fields**, because *when it activates*, *when its effect lands*,
+and *the cause of a death* are different things:
+- `trigger` — `on_death_day` / `on_death_night` / `on_death_any` / `night_action` / `day_action`
+- `resolves` — `immediate` / `night_resolution` / `next_day` / `next_night`
+- `on_suicide` — `yes` / `no`: does a death-triggered ability still fire on a self-inflicted
+  death? A death carries a **`cause`** = `killed` (by another) or `suicide` (self-inflicted: a
+  day self-vote, or a wolf self-target at night). Wolves may deliberately suicide as a strategy;
+  exact per-role effects **pending Tim's explanation**.
+
+Keeps the whole role set a consistent dataset instead of per-role prose. Full table in
+`GAME_RULES.md` → *Ability timing schema*.
+
+**Refinement (2026-07-11) — death causes drive on-death abilities (`fires_on` replaces
+`on_suicide`):** whether a death-triggered ability fires depends on the **exact cause** of the
+death, not a day/night split or a single suicide flag. Deaths now carry a **`cause`** from a set
+(`day_vote`, `day_suicide`, `wolf_pack_night`, `witch_kill`, `priest`, `hunter_shot`/`bbw_shot`,
+`charm_link`), and each `on_death` ability lists the causes it **`fires_on`**. This collapses the
+old `on_death_day`/`on_death_night`/`on_death_any` triggers into a single `on_death` trigger +
+`fires_on` list. Established values: Big Bad Wolf fires on `day_vote`, `witch_kill`, `priest`
+(**not** `day_suicide` or `wolf_pack_night`); Charming Wolf fires **only** on `day_vote` and
+`priest`; Hunter fires on **any** death that can reach it. All dying abilities also fire on the
+shot/link causes (`hunter_shot` / `bbw_shot` / `charm_link`), so **deaths chain** (a shot that
+kills another shooter sets off that shooter too).
+**Why:** Tim's rulings showed the same trigger-event (a card dying) yields different results by
+cause — a Witch kill fires BBW but not Charming; a Priest kill fires both; the pack killing its
+own wolf, or a day suicide, fires neither wolf ability; while the Village Hunter fires on
+essentially everything. A boolean couldn't express this. These specific values are balancing
+choices → candidates for GM pre-game tweaks (BACKLOG).
+
+---
+
+## D7 — Public vs. per-player-private data split ✅
+*2026-07-06*
+
+Keep public state (phase, who's alive, vote counts) readable by all in a game; keep private
+state (your role, your night results) in rows locked by RLS to that single player. Realtime
+honors RLS, so each phone only receives what it's allowed to.
+
+**Why:** A single shared "game state" blob would re-leak secrets (violates D1). This split is
+painful to change later, so it's fixed now.
+
+---
+
+## D8 — Session persistence, reconnection, and a future upgrade to full accounts ✅
+*2026-07-06*
+
+Identity lives in the database (the player's user row), not in the live connection. On every
+page load the app does *restore session → find my active game → rejoin it.*
+
+**Committed scope now (Cases A + B):**
+- **A — brief network blip (page still open):** realtime auto-reconnects and re-fetches
+  state. Automatic; free.
+- **B — page reload / browser reopened on the same device:** the anonymous login token
+  persisted on the device restores the same user, who is dropped back into the same game and
+  seat. This is the committed reconnection guarantee.
+
+**Deferred (Case C):** recovering a seat on a *different* device or after the token is gone
+(Incognito, cleared site data). Backstop is a per-seat secret rejoin link. See BACKLOG.
+
+**Keep-open — anonymous → full account:** anonymous auth already creates a real user with a
+persistent ID. Full signup later = *linking* email/password or OAuth onto that same user,
+keeping the same ID and all data (no migration, no separate user systems). To preserve this:
+(1) treat every player as a user-with-an-ID from day one; (2) attach game data to the user
+ID, never to the fact that they're anonymous.
+
+**Why:** Token persistence covers ~95% of real disconnect cases at near-zero cost, while the
+user-ID-centric model keeps a full account system a later add-on rather than a rewrite.
+
+---
+
+## D9 — App-vs-GM operating model: "app computes, GM confirms; GM enters all actions" ✅
+*2026-07-11*
+
+> **Scope note:** D9 is the **eventual/target** model. **v1 is scoped down by D10** — in v1 the
+> GM runs night resolution by hand and the app only tracks cards + records deaths. The
+> trusted-referee secrecy (D1 refinement) and the event-sourced state below still hold from v1.
+
+The app runs as the **GM's console** — not a thin secret-dealer, not a full-auto engine:
+
+- The app knows full game state, walks the sequence, and **resolves all outcomes server-side**
+  (night resolution, vote tally, deaths, on-death firing + chaining).
+- The **GM is the single input authority.** Players do **not** submit night actions; the GM
+  enters every action on their behalf (the tabletop-narrator model). See the D1 refinement —
+  this is why the GM device holds all secrets.
+- The app shows the GM each computed outcome; the **GM confirms or can override** it before it
+  becomes official, and can **step the game backward/forward (undo/redo)** to fix a wrong entry.
+- **Player phones are receivers, not action-inputters:** each player sees their own two cards +
+  active/reserve choice, privately receives their own results ("you were attacked", card flip,
+  etc.), and each wolf sees their packmates — but players don't input actions.
+
+**Why:** mirrors how Werewolf is actually run in a room; gives the GM the authority Tim wants; a
+single input point makes confirm/override/undo simple; and it keeps the app from having to
+perfectly automate every custom-rule edge case — the GM makes the table ruling, the app records
+and resolves it.
+
+**Architectural implication:** game state must advance as a **sequence of discrete, reversible
+steps/events** (each action, each resolution, each vote recorded), not one mutable state blob —
+so undo/redo and edits are possible. This shapes the DB schema.
+
+**Deferred escape hatch:** if GM data-entry proves heavy at the table, offload specific actions
+to players' own phones (a hybrid input model). See BACKLOG.
+
+---
+
+## D10 — v1 app scope: a thin secret two-card tracker; the GM runs the game by hand ✅
+*2026-07-11*
+
+For the **first version**, the app is intentionally a thin slice of the D9 vision:
+
+- **What the app does:** deal two cards per player; let each player **see their own two cards and
+  pick active vs. reserve**; **track the two-card state** per player; and **record deaths**.
+- **What the GM does by hand (not in the app):** the entire night — role actions, Seer reads,
+  Guardian/Witch saves — plus discussion, voting, and win-condition checks. This is done at the
+  table, largely **nonverbally** (e.g. the Seer points to a player, the GM signals good/evil
+  back). The app does **not** prompt roles, compute reads, tally votes, or check win conditions
+  in v1.
+- **The one in-play state change — recording a death:** the GM marks a hit player; the app
+  **removes that player's active card and flips the reserve up** (second hit = fully out). The
+  player's phone shows their **new active role**; no one else sees the identity. The GM can
+  **undo** a mis-recorded death (un-flip).
+- **Death reveal (day-start):** the GM **verbally announces which players were hit** (lost a
+  card / are out), but **never the identity** of the eliminated card — Villager/Wolf/role stays
+  secret. In-app the card is just removed.
+
+**Why:** proves the one thing that matters — **secret, correct per-player card state on each
+phone, updating as cards die** — without building a rules engine. The full D9 console (app
+computes/resolves, confirm/override across all phases) is the target for later versions. This is
+the versioned split the rules already anticipate (GAME_RULES setup: *[TBD by app version]*).
+
+**MVP build order under D10:** lobby/join → deal two cards + per-player active/reserve pick
+(this alone proves secrecy) → GM death-recording that flips cards → (later) phase loop, then the
+D9 engine.
