@@ -1,54 +1,82 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
+import { findActiveGame } from './lib/games'
+import { Home } from './components/Home'
+import { Lobby } from './components/Lobby'
+import type { Game } from './types'
 
 function App() {
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [ready, setReady] = useState(false)
+  const [authError, setAuthError] = useState<string | null>(null)
   const [userId, setUserId] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [game, setGame] = useState<Game | null>(null)
+  const [isHost, setIsHost] = useState(false)
 
   useEffect(() => {
     async function init() {
-      // Reuse an existing session if the device already has one (D8: same-device
-      // reload keeps the same identity). Otherwise sign in anonymously (D5).
+      // Reuse an existing session, else sign in anonymously (D5/D8).
       const {
         data: { session },
       } = await supabase.auth.getSession()
-      if (session) {
-        setUserId(session.user.id)
-        setStatus('ready')
-        return
+      let uid = session?.user.id ?? null
+      if (!session) {
+        const { data, error } = await supabase.auth.signInAnonymously()
+        if (error) {
+          setAuthError(error.message)
+          return
+        }
+        uid = data.user?.id ?? null
       }
+      setUserId(uid)
 
-      const { data, error } = await supabase.auth.signInAnonymously()
-      if (error) {
-        setError(error.message)
-        setStatus('error')
-        return
+      // D8: on load, rejoin the game we were already in (if any).
+      if (uid) {
+        try {
+          const active = await findActiveGame(uid)
+          if (active) {
+            setGame(active.game)
+            setIsHost(active.isHost)
+          }
+        } catch {
+          // Non-fatal — just start at the home screen.
+        }
       }
-      setUserId(data.user?.id ?? null)
-      setStatus('ready')
+      setReady(true)
     }
-
     init()
   }, [])
 
   return (
-    <main className="min-h-dvh flex flex-col items-center justify-center gap-4 bg-slate-950 text-slate-100 px-6 text-center">
-      <h1 className="text-4xl font-bold tracking-tight">Seer</h1>
+    <main className="min-h-dvh flex flex-col items-center justify-center gap-6 bg-slate-950 text-slate-100 px-6 text-center">
+      <h1 className="text-3xl font-bold tracking-tight">Seer</h1>
 
-      {status === 'loading' && <p className="text-slate-400">Connecting…</p>}
+      {authError && <p className="max-w-sm text-red-400">Connection failed: {authError}</p>}
+      {!ready && !authError && <p className="text-slate-400">Connecting…</p>}
 
-      {status === 'ready' && (
-        <div className="space-y-2">
-          <p className="text-slate-400">Anonymous sign-in works. Your player ID:</p>
-          <code className="block rounded bg-slate-800 px-3 py-2 text-sm break-all">
-            {userId}
-          </code>
-        </div>
+      {ready && !game && (
+        <Home
+          onEnter={(g, host) => {
+            setGame(g)
+            setIsHost(host)
+          }}
+        />
       )}
 
-      {status === 'error' && (
-        <p className="max-w-sm text-red-400">Connection failed: {error}</p>
+      {ready && game && (
+        <Lobby
+          game={game}
+          isHost={isHost}
+          onLeave={() => {
+            setGame(null)
+            setIsHost(false)
+          }}
+        />
+      )}
+
+      {userId && (
+        <p className="fixed bottom-2 right-2 text-xs text-slate-600">
+          you: {userId.slice(0, 8)}
+        </p>
       )}
     </main>
   )
