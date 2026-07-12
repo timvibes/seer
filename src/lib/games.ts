@@ -151,9 +151,13 @@ export async function advancePhase(gameId: string): Promise<void> {
   if (error) throw error
 }
 
-// Host: record a hit on a player (active card dies, reserve flips up).
-export async function killActiveCard(playerId: string): Promise<void> {
-  const { error } = await supabase.rpc('kill_active_card', { p_player_id: playerId })
+// Host: record a hit on a player (active card dies, reserve flips up), tagged
+// with why it died — the cause drives on-death abilities and win conditions.
+export async function killActiveCard(playerId: string, cause: string): Promise<void> {
+  const { error } = await supabase.rpc('kill_active_card', {
+    p_player_id: playerId,
+    p_cause: cause,
+  })
   if (error) throw error
 }
 

@@ -297,7 +297,10 @@ recording):**
 
 **Cross-cutting (early, foundational):** every death must record its **`cause`**
 (`day_vote`, `wolf_pack_night`, `witch_kill`, `priest`, the shot/link causes) — this is what
-drives all on-death firing. Death events gain a `cause` field.
+drives all on-death firing. Death events gain a `cause` field. **DONE (2026-07-12, migration
+0009):** `kill_active_card(player, cause)` validates + stores the cause in the death payload;
+the GM tags each hit via a "Cause of next hit" dropdown. Card-state derivation is cause-agnostic
+(a death is a death), so `materialize_game`/`preview_state` were untouched.
 
 **Why this split:** the app's unique value is **secret, correct information** and **removing GM
 error on fiddly resolution** — exactly E2/E3/E6. Day voting, Mayor choreography, and speaking

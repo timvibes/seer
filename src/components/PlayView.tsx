@@ -55,6 +55,18 @@ function PhaseBanner({ label }: { label: string | null }) {
   )
 }
 
+// The death causes the GM can tag a hit with (drives on-death abilities later).
+const DEATH_CAUSES: { value: string; label: string }[] = [
+  { value: 'day_vote', label: 'Day vote' },
+  { value: 'day_sacrifice', label: 'Wolf sacrifice (day)' },
+  { value: 'wolf_pack_night', label: 'Wolf pack (night)' },
+  { value: 'witch_kill', label: 'Witch potion' },
+  { value: 'priest', label: 'Priest' },
+  { value: 'hunter_shot', label: 'Hunter shot' },
+  { value: 'bbw_shot', label: 'Big Bad Wolf shot' },
+  { value: 'charm_link', label: 'Charming link' },
+]
+
 export function PlayView({ game, isHost, roles, onLeave }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   const [players, setPlayers] = useState<Player[]>([])
@@ -62,6 +74,8 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
   // GM is privately previewing that past line (phones stay frozen meanwhile).
   const [draftSeq, setDraftSeq] = useState<number | null>(null)
   const [preview, setPreview] = useState<PreviewState | null>(null)
+  // The cause tagged onto the next hit the GM records.
+  const [cause, setCause] = useState('day_vote')
 
   useEffect(() => {
     let active = true
@@ -261,6 +275,23 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
         </div>
       )}
 
+      {!previewing && (
+        <label className="flex items-center justify-between gap-2 text-sm text-slate-400">
+          Cause of next hit
+          <select
+            value={cause}
+            onChange={(e) => setCause(e.target.value)}
+            className="rounded-lg bg-slate-800 px-2 py-1 text-slate-100"
+          >
+            {DEATH_CAUSES.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
       <ul className="space-y-2 text-left">
         {rows.map(({ player, cards, out }) => (
           <li
@@ -293,7 +324,7 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
             {!previewing && !out && (
               <button
                 type="button"
-                onClick={() => killActiveCard(player.id)}
+                onClick={() => killActiveCard(player.id, cause)}
                 className="shrink-0 rounded-lg bg-red-700 px-3 py-2 text-sm font-semibold hover:bg-red-600"
               >
                 Hit
