@@ -295,6 +295,21 @@ recording):**
 - **E4 — Day voting** (⌈alive÷3⌉ threshold, tie rules, Priest, wolf sacrifice).
 - **E5 — Mayor** (election, 1.5 weighted vote) **+ speaking-rights/timers.**
 
+**Refinement (2026-07-12) — night info flow: "GM signals; app resolves" + reveal-at-day.**
+Two rulings from Tim shape E2:
+- **No victim notification, ever.** A night victim learns nothing at night; at day-start their
+  card simply flips (they privately see their new active card) — the flip *is* the reveal. This
+  is the same rule as the Seer's timing ("reads the active card as it stood going into the
+  night; a top card killed during the night only takes effect the following day"). So
+  **night deaths are *resolved* at night but only *materialize* (become visible) at the
+  Night→Day transition.** Nothing on any player's phone changes during the night.
+- **The app does not push private night info to player phones.** The Seer's good/evil read, the
+  Witch's "who was attacked", and wolf packmates are **computed by the app and shown on the GM
+  console for the GM to relay** (the GM signals nonverbally at the table, as today). This keeps
+  E2 lean — no private-result rows / no new RLS. The GM's client legitimately holds all cards
+  (trusted referee, D1), so these reads are computed client-side for GM display; only the
+  authoritative death-recording is server-side.
+
 **Cross-cutting (early, foundational):** every death must record its **`cause`**
 (`day_vote`, `wolf_pack_night`, `witch_kill`, `priest`, the shot/link causes) — this is what
 drives all on-death firing. Death events gain a `cause` field. **DONE (2026-07-12, migration

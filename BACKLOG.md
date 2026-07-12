@@ -52,6 +52,13 @@ phase, scan this list and pull in anything that now fits.
   button on the Home screen (the app already knows how to find your active game via
   `findActiveGame`). Small, self-contained. (Raised 2026-07-12 during E1 testing.)
 
+- **Day-start reveal summary for the GM (next step after E2)** — the moment a night resolves,
+  show a GM-only summary of what to announce for the new day: e.g. "Player X lost a card"
+  / "Player Y is out" / "No one died last night," plus a suggested line for the GM to read
+  aloud. Turns the resolved night into a clear script so the GM announces consistently (identity
+  of the dead card still stays secret). Computable from the just-resolved night's death events.
+  (Raised 2026-07-12 during E2 testing — strong candidate for the very next build.)
+
 ## Open questions to resolve before relevant phases
 - What are Tim's exact custom roles, night abilities, and win conditions? (Blocks the role
   data model.)

@@ -162,6 +162,8 @@ can differ — see the full death-cause firing rules in the *Ability timing sche
   to be the player's final elimination.
 
 - **Witch** — has a **one-time save potion** and a **one-time kill potion**.
+  - **One potion per night:** the Witch may use **at most one** potion on any given night — a
+    save **or** a kill, **never both in the same night**.
   - **Save:** while the save potion is still available, the GM tells the Witch **who was
     attacked** that night, so she can choose to save them. Once the save potion has been used,
     the Witch is **no longer told** who was attacked on later nights. **She is also not told**

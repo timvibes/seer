@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { Game, Player, Card, Role, PreviewState } from '../types'
+import type { Game, Player, Card, Role, PreviewState, NightInputs } from '../types'
 
 // The full role roster (global reference data — DECISIONS D6).
 export async function fetchRoles(): Promise<Role[]> {
@@ -149,6 +149,26 @@ export async function startGame(gameId: string): Promise<void> {
 export async function advancePhase(gameId: string): Promise<void> {
   const { error } = await supabase.rpc('advance_phase', { p_game_id: gameId })
   if (error) throw error
+}
+
+// Host: resolve the night's entered actions into deaths and reveal them by
+// advancing to Day (Night N -> Day N). Deaths become visible only now.
+export async function resolveNight(gameId: string, inputs: NightInputs): Promise<void> {
+  const { error } = await supabase.rpc('resolve_night', { p_game_id: gameId, p_inputs: inputs })
+  if (error) throw error
+}
+
+// Past night actions for this game (GM-only info: one-time potion + Guardian
+// repeat-target tracking). Ordered oldest to newest.
+export async function fetchNightEvents(gameId: string): Promise<NightInputs[]> {
+  const { data, error } = await supabase
+    .from('game_events')
+    .select('payload')
+    .eq('game_id', gameId)
+    .eq('type', 'night')
+    .order('seq', { ascending: true })
+  if (error) throw error
+  return (data ?? []).map((r) => (r as { payload: NightInputs }).payload)
 }
 
 // Host: record a hit on a player (active card dies, reserve flips up), tagged

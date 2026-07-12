@@ -51,3 +51,12 @@ export type PreviewState = {
   phase: { kind: 'night' | 'day'; number: number } | null
   cards: PreviewCard[]
 }
+
+// The night's actions the GM enters, resolved server-side into deaths.
+export type NightInputs = {
+  guardian_target: string | null
+  wolf_victim: string | null
+  seer_target: string | null
+  witch_save: boolean
+  witch_kill_target: string | null
+}

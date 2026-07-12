@@ -9,6 +9,7 @@ import {
   subscribeToCards,
 } from '../lib/games'
 import { roleInfo, type RoleMap } from '../lib/roles'
+import { NightPanel } from './NightPanel'
 import type { Game, Player, Card, PreviewCard, PreviewState } from '../types'
 
 type Props = {
@@ -194,6 +195,7 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
 
   // --- Host view: live play, or a private preview while reversing ---
   const previewing = draftSeq !== null
+  const isNight = game.phase_kind === 'night'
   const sourceCards: PreviewCard[] = previewing ? preview?.cards ?? [] : cards
   const rows = players.map((p) => {
     const pcards = sourceCards.filter((c) => c.player_id === p.id)
@@ -262,7 +264,7 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
                 Step back
               </button>
             )}
-            {nextPhaseLabel(game) && (
+            {!isNight && nextPhaseLabel(game) && (
               <button
                 type="button"
                 onClick={() => advancePhase(game.id)}
@@ -275,7 +277,11 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
         </div>
       )}
 
-      {!previewing && (
+      {!previewing && isNight && (
+        <NightPanel game={game} players={players} cards={cards} roles={roles} />
+      )}
+
+      {!previewing && !isNight && (
         <label className="flex items-center justify-between gap-2 text-sm text-slate-400">
           Cause of next hit
           <select
@@ -321,7 +327,7 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
                 {cards.length === 0 && <span className="text-sm text-slate-500">—</span>}
               </div>
             </div>
-            {!previewing && !out && (
+            {!previewing && !isNight && !out && (
               <button
                 type="button"
                 onClick={() => killActiveCard(player.id, cause)}
