@@ -266,3 +266,42 @@ and any spectator/dead-player view — kept out to keep the phase loop thin.
 - **Known minor inefficiency (accepted):** `materialize_game` rewrites every card row in the
   game on each hit/accept, so uninvolved players get a no-op realtime update. Kept for a single
   correct rebuild path over two divergent ones; negligible at table sizes.
+
+---
+
+## D12 — The D9 engine: build the resolution spine first; day/vote/Mayor stay GM-run ✅
+*2026-07-12*
+
+Scoping the move from the phase-loop tracker to the D9 console. The engine decomposes into six
+modules with a dependency order; we commit to building the **resolution spine now** and leaving
+the **social/timing** parts GM-run for now.
+
+**In scope now (the resolution spine):**
+- **E1 — Roles as data + setup/deal.** Roles become a real dataset (team, `is_special`,
+  night-order, and the D6 `trigger`/`resolves`/`fires_on` fields), replacing the bare
+  `villager`/`werewolf`/`seer` strings. Real setup: GM picks which specials are in + wolf count;
+  the deal respects constraints (≥1 Double Villager, no forbidden pairing — [GA+Wolf] forbidden
+  by default). Foundation for everything else.
+- **E2 — Night resolution.** GM walks the fixed order (Guardian → Wolves → Seer → Witch),
+  enters each action; the server resolves protection/save into **deaths with a `cause`** and
+  delivers private results (Seer good/evil, "you were attacked"). The heart of D9.
+- **E3 — On-death abilities + chaining.** Hunter / Big Bad Wolf shots and the Charming linked
+  death, firing by `cause`, with chaining and day-start timing.
+- **E6 — Win conditions.** All four checks (incl. the three-quiet-nights counter), surfaced to
+  the GM after each resolution.
+
+**Deferred — GM runs by hand for now (records the resulting elimination via existing death-
+recording):**
+- **E4 — Day voting** (⌈alive÷3⌉ threshold, tie rules, Priest, wolf sacrifice).
+- **E5 — Mayor** (election, 1.5 weighted vote) **+ speaking-rights/timers.**
+
+**Cross-cutting (early, foundational):** every death must record its **`cause`**
+(`day_vote`, `wolf_pack_night`, `witch_kill`, `priest`, the shot/link causes) — this is what
+drives all on-death firing. Death events gain a `cause` field.
+
+**Why this split:** the app's unique value is **secret, correct information** and **removing GM
+error on fiddly resolution** — exactly E2/E3/E6. Day voting, Mayor choreography, and speaking
+timers are social/convenience and the GM can keep running them verbally, then record the one
+resulting elimination. This reaches real value faster and keeps each module independently
+verifiable. Building order: E1 → (death `cause`) → E2 → E3 → E6. E4/E5 promoted later if real
+play shows GM data-entry for the day is worth automating.

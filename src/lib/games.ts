@@ -1,5 +1,12 @@
 import { supabase } from './supabase'
-import type { Game, Player, Card, PreviewState } from '../types'
+import type { Game, Player, Card, Role, PreviewState } from '../types'
+
+// The full role roster (global reference data — DECISIONS D6).
+export async function fetchRoles(): Promise<Role[]> {
+  const { data, error } = await supabase.from('roles').select('*').order('key')
+  if (error) throw error
+  return data as Role[]
+}
 
 // Create a new game (GM). The server generates the room code.
 export async function createGame(): Promise<Game> {
@@ -104,11 +111,12 @@ export function subscribeToGame(gameId: string, onChange: () => void): () => voi
   }
 }
 
-// Host-only: deal two cards to every player (server decides the composition).
-export async function dealGame(gameId: string, werewolves: number): Promise<void> {
+// Host-only: deal two cards to every player from the GM's chosen composition
+// (a list of the non-villager role keys to include; villagers fill the rest).
+export async function dealGame(gameId: string, roles: string[]): Promise<void> {
   const { error } = await supabase.rpc('deal_game', {
     p_game_id: gameId,
-    p_werewolves: werewolves,
+    p_roles: roles,
   })
   if (error) throw error
 }

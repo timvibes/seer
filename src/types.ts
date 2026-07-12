@@ -9,6 +9,14 @@ export type Game = {
   created_at: string
 }
 
+export type Role = {
+  key: string
+  name: string
+  emoji: string
+  team: 'village' | 'werewolf'
+  is_special: boolean
+}
+
 export type Player = {
   id: string
   game_id: string
@@ -33,6 +41,7 @@ export type PreviewCard = {
   id: string
   player_id: string
   role: string
+  base_active: boolean | null
   is_active: boolean
   killed: boolean
 }

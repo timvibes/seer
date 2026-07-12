@@ -46,6 +46,12 @@ phase, scan this list and pull in anything that now fits.
   reveal rule). Rides naturally on the phase-loop event log (DECISIONS D11) once that exists.
   Deferred from the phase-loop phase itself (Tim, 2026-07-12) to keep that step thin.
 
+- **Accidental-leave recovery UX** — "Leave" is currently local-only (it doesn't remove your
+  seat), so a page reload already drops you back into your game — but there's no obvious way to
+  know that. Add a safeguard: a confirm prompt on Leave and/or a one-tap "Rejoin your game"
+  button on the Home screen (the app already knows how to find your active game via
+  `findActiveGame`). Small, self-contained. (Raised 2026-07-12 during E1 testing.)
+
 ## Open questions to resolve before relevant phases
 - What are Tim's exact custom roles, night abilities, and win conditions? (Blocks the role
   data model.)

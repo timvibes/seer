@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { findActiveGame, fetchGame, subscribeToGame } from './lib/games'
+import { findActiveGame, fetchGame, fetchRoles, subscribeToGame } from './lib/games'
+import type { RoleMap } from './lib/roles'
 import { Home } from './components/Home'
 import { Lobby } from './components/Lobby'
 import { CardScreen } from './components/CardScreen'
@@ -13,6 +14,14 @@ function App() {
   const [userId, setUserId] = useState<string | null>(null)
   const [game, setGame] = useState<Game | null>(null)
   const [isHost, setIsHost] = useState(false)
+  const [roles, setRoles] = useState<RoleMap>({})
+
+  // Load the (static) role roster once for display + setup.
+  useEffect(() => {
+    fetchRoles()
+      .then((list) => setRoles(Object.fromEntries(list.map((r) => [r.key, r]))))
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     async function init() {
@@ -81,15 +90,15 @@ function App() {
       )}
 
       {ready && game && game.status === 'lobby' && (
-        <Lobby game={game} isHost={isHost} onLeave={leave} />
+        <Lobby game={game} isHost={isHost} roles={roles} onLeave={leave} />
       )}
 
       {ready && game && game.status === 'dealing' && (
-        <CardScreen game={game} isHost={isHost} onLeave={leave} />
+        <CardScreen game={game} isHost={isHost} roles={roles} onLeave={leave} />
       )}
 
       {ready && game && game.status === 'in_play' && (
-        <PlayView game={game} isHost={isHost} onLeave={leave} />
+        <PlayView game={game} isHost={isHost} roles={roles} onLeave={leave} />
       )}
 
       {ready && game && !['lobby', 'dealing', 'in_play'].includes(game.status) && (

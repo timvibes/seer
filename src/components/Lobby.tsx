@@ -1,24 +1,45 @@
 import { useEffect, useState } from 'react'
 import { dealGame, fetchPlayers, subscribeToPlayers } from '../lib/games'
+import type { RoleMap } from '../lib/roles'
 import type { Game, Player } from '../types'
 
 type Props = {
   game: Game
   isHost: boolean
+  roles: RoleMap
   onLeave: () => void
 }
 
-export function Lobby({ game, isHost, onLeave }: Props) {
+export function Lobby({ game, isHost, roles, onLeave }: Props) {
   const [players, setPlayers] = useState<Player[]>([])
-  const [wolves, setWolves] = useState(1)
+  const [specials, setSpecials] = useState<Record<string, boolean>>({})
+  const [plainWolves, setPlainWolves] = useState(1)
+  const [bbw, setBbw] = useState(false)
+  const [charming, setCharming] = useState(false)
   const [dealing, setDealing] = useState(false)
   const [dealError, setDealError] = useState<string | null>(null)
+
+  // The six powered Village roles the GM can toggle in.
+  const specialRoles = Object.values(roles)
+    .filter((r) => r.team === 'village' && r.is_special)
+    .sort((a, b) => a.name.localeCompare(b.name))
+
+  // The chosen non-villager cards; villagers auto-fill the rest.
+  const chosen: string[] = [
+    ...specialRoles.filter((r) => specials[r.key]).map((r) => r.key),
+    ...Array(Math.max(0, plainWolves)).fill('werewolf'),
+    ...(bbw ? ['big_bad_wolf'] : []),
+    ...(charming ? ['charming_wolf'] : []),
+  ]
+  const capacity = 2 * players.length - 2 // max non-villager cards (≥1 double villager)
+  const villagers = 2 * players.length - chosen.length
+  const overfilled = chosen.length > capacity
 
   async function handleDeal() {
     setDealing(true)
     setDealError(null)
     try {
-      await dealGame(game.id, wolves)
+      await dealGame(game.id, chosen)
       // On success the game status flips to 'dealing'; App swaps the screen.
     } catch (e) {
       setDealError((e as Error).message)
@@ -67,21 +88,69 @@ export function Lobby({ game, isHost, onLeave }: Props) {
       </div>
 
       {isHost ? (
-        <div className="space-y-2 rounded-lg border border-slate-700 p-4 text-left">
-          <label className="block text-sm text-slate-400">
-            Number of werewolves
-            <input
-              type="number"
-              min={0}
-              value={wolves}
-              onChange={(e) => setWolves(Number(e.target.value))}
-              className="mt-1 w-full rounded-lg bg-slate-800 px-3 py-2"
-            />
-          </label>
+        <div className="space-y-4 rounded-lg border border-slate-700 p-4 text-left">
+          <div>
+            <p className="mb-2 text-sm text-slate-400">Special roles (one card each)</p>
+            <div className="grid grid-cols-2 gap-2">
+              {specialRoles.map((r) => (
+                <label
+                  key={r.key}
+                  className="flex items-center gap-2 rounded bg-slate-800 px-3 py-2 text-sm"
+                >
+                  <input
+                    type="checkbox"
+                    checked={!!specials[r.key]}
+                    onChange={(e) =>
+                      setSpecials((s) => ({ ...s, [r.key]: e.target.checked }))
+                    }
+                  />
+                  <span>
+                    {r.emoji} {r.name}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <p className="mb-2 text-sm text-slate-400">Wolves</p>
+            <label className="block text-sm">
+              <span className="text-slate-400">Plain werewolves</span>
+              <input
+                type="number"
+                min={0}
+                value={plainWolves}
+                onChange={(e) => setPlainWolves(Math.max(0, Number(e.target.value)))}
+                className="mt-1 w-full rounded-lg bg-slate-800 px-3 py-2"
+              />
+            </label>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <label className="flex items-center gap-2 rounded bg-slate-800 px-3 py-2 text-sm">
+                <input type="checkbox" checked={bbw} onChange={(e) => setBbw(e.target.checked)} />
+                <span>{roles.big_bad_wolf?.emoji} Big Bad Wolf</span>
+              </label>
+              <label className="flex items-center gap-2 rounded bg-slate-800 px-3 py-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={charming}
+                  onChange={(e) => setCharming(e.target.checked)}
+                />
+                <span>{roles.charming_wolf?.emoji} Charming Wolf</span>
+              </label>
+            </div>
+          </div>
+
+          <p className={`text-xs ${overfilled ? 'text-red-400' : 'text-slate-500'}`}>
+            {chosen.length} role card{chosen.length === 1 ? '' : 's'} + {Math.max(0, villagers)}{' '}
+            villager{villagers === 1 ? '' : 's'} = {2 * players.length} cards for {players.length}{' '}
+            player{players.length === 1 ? '' : 's'}
+            {overfilled && ` — too many; remove ${chosen.length - capacity}`}
+          </p>
+
           <button
             type="button"
             onClick={handleDeal}
-            disabled={dealing || players.length < 2}
+            disabled={dealing || players.length < 2 || overfilled}
             className="w-full rounded-lg bg-indigo-600 px-4 py-3 font-semibold hover:bg-indigo-500 disabled:opacity-50"
           >
             {dealing ? 'Dealing…' : 'Deal cards & start'}

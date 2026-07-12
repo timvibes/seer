@@ -6,16 +6,17 @@ import {
   startGame,
   subscribeToCards,
 } from '../lib/games'
-import { roleInfo } from '../lib/roles'
+import { roleInfo, type RoleMap } from '../lib/roles'
 import type { Game, Player, Card } from '../types'
 
 type Props = {
   game: Game
   isHost: boolean
+  roles: RoleMap
   onLeave: () => void
 }
 
-export function CardScreen({ game, isHost, onLeave }: Props) {
+export function CardScreen({ game, isHost, roles, onLeave }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   const [players, setPlayers] = useState<Player[]>([])
 
@@ -46,7 +47,7 @@ export function CardScreen({ game, isHost, onLeave }: Props) {
         </p>
         <div className="space-y-3">
           {cards.map((card) => {
-            const info = roleInfo(card.role)
+            const info = roleInfo(roles, card.role)
             return (
               <button
                 key={card.id}
@@ -60,7 +61,7 @@ export function CardScreen({ game, isHost, onLeave }: Props) {
               >
                 <span className="text-lg">
                   <span className="mr-2">{info.emoji}</span>
-                  {info.label}
+                  {info.name}
                 </span>
                 <span
                   className={`text-xs ${card.is_active ? 'text-indigo-300' : 'text-slate-500'}`}
@@ -109,7 +110,7 @@ export function CardScreen({ game, isHost, onLeave }: Props) {
             <p className="font-semibold">{player.display_name}</p>
             <div className="mt-2 flex gap-2">
               {cards.map((c) => {
-                const info = roleInfo(c.role)
+                const info = roleInfo(roles, c.role)
                 return (
                   <span
                     key={c.id}
@@ -117,7 +118,7 @@ export function CardScreen({ game, isHost, onLeave }: Props) {
                       c.is_active ? 'bg-indigo-800' : 'bg-slate-800 text-slate-400'
                     }`}
                   >
-                    {info.emoji} {info.label}
+                    {info.emoji} {info.name}
                     {c.is_active ? ' •' : ''}
                   </span>
                 )

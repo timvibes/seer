@@ -393,8 +393,9 @@ condition always exists.
 **Forbidden pairings (configurable):** some roles should not share a player with a Werewolf card
 (holding a wolf card = being on the wolf team, so pairing role X with a Werewolf makes X a wolf).
 Setup exposes a **per-game toggle** for which **[Wolf + X]** combos are allowed. **[Guardian
-Angel + Werewolf] is forbidden by default**; the GM may enable it, or forbid other pairings, per
-game. The dealer never produces a forbidden pairing. *(These are balancing choices — see
+Angel + Werewolf] and [Seer + Werewolf] are forbidden by default** (the Village's key protection
+and information roles should never secretly be on the wolf team); the GM may enable them, or
+forbid other pairings, per game. The dealer never produces a forbidden pairing. *(These are balancing choices — see
 BACKLOG → GM pre-game rule tweaks.)*
 
 **Card-mix recommendations:** the app should **suggest a balanced default** mix (how many

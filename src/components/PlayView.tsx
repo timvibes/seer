@@ -8,12 +8,13 @@ import {
   commitTo,
   subscribeToCards,
 } from '../lib/games'
-import { roleInfo } from '../lib/roles'
+import { roleInfo, type RoleMap } from '../lib/roles'
 import type { Game, Player, Card, PreviewCard, PreviewState } from '../types'
 
 type Props = {
   game: Game
   isHost: boolean
+  roles: RoleMap
   onLeave: () => void
 }
 
@@ -54,7 +55,7 @@ function PhaseBanner({ label }: { label: string | null }) {
   )
 }
 
-export function PlayView({ game, isHost, onLeave }: Props) {
+export function PlayView({ game, isHost, roles, onLeave }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   const [players, setPlayers] = useState<Player[]>([])
   // Reversal (host): draftSeq null = live at the committed tip; a number = the
@@ -121,7 +122,7 @@ export function PlayView({ game, isHost, onLeave }: Props) {
 
         <div className="space-y-3">
           {ordered.map((c) => {
-            const info = roleInfo(c.role)
+            const info = roleInfo(roles, c.role)
 
             if (c.killed) {
               return (
@@ -130,7 +131,7 @@ export function PlayView({ game, isHost, onLeave }: Props) {
                   className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/50 p-4 opacity-60"
                 >
                   <span className="text-lg text-slate-400 line-through">
-                    {info.emoji} {info.label}
+                    {info.emoji} {info.name}
                   </span>
                   <span className="text-xs font-semibold text-red-400">✗ killed</span>
                 </div>
@@ -144,7 +145,7 @@ export function PlayView({ game, isHost, onLeave }: Props) {
                   className="flex items-center justify-between rounded-lg border border-indigo-500 bg-indigo-950 p-4"
                 >
                   <span className="text-2xl font-bold">
-                    {info.emoji} {info.label}
+                    {info.emoji} {info.name}
                   </span>
                   <span className="text-xs text-indigo-300">ACTIVE</span>
                 </div>
@@ -158,7 +159,7 @@ export function PlayView({ game, isHost, onLeave }: Props) {
                 className="flex items-center justify-between rounded-lg border border-slate-700 bg-slate-900 p-4 opacity-80"
               >
                 <span className="text-base text-slate-300">
-                  {info.emoji} {info.label}
+                  {info.emoji} {info.name}
                 </span>
                 <span className="text-xs text-slate-500">reserve</span>
               </div>
@@ -180,10 +181,13 @@ export function PlayView({ game, isHost, onLeave }: Props) {
   // --- Host view: live play, or a private preview while reversing ---
   const previewing = draftSeq !== null
   const sourceCards: PreviewCard[] = previewing ? preview?.cards ?? [] : cards
-  const rows = players.map((p) => ({
-    player: p,
-    ...statusOf(sourceCards.filter((c) => c.player_id === p.id)),
-  }))
+  const rows = players.map((p) => {
+    const pcards = sourceCards.filter((c) => c.player_id === p.id)
+    return { player: p, cards: pcards, ...statusOf(pcards) }
+  })
+  // Fixed positions by the player's original pick (base_active first) — cards
+  // never swap sides when one is killed; we only restyle in place.
+  const byPick = (a: PreviewCard, b: PreviewCard) => Number(b.base_active) - Number(a.base_active)
 
   // Step the private draft one line back / forward through the timeline.
   const stepBack = () =>
@@ -258,24 +262,33 @@ export function PlayView({ game, isHost, onLeave }: Props) {
       )}
 
       <ul className="space-y-2 text-left">
-        {rows.map(({ player, active, out }) => (
+        {rows.map(({ player, cards, out }) => (
           <li
             key={player.id}
             className="flex items-center justify-between gap-3 rounded-lg border border-slate-700 p-3"
           >
-            <div className="min-w-0">
-              <p className="truncate font-semibold">{player.display_name}</p>
-              <p className="text-sm text-slate-400">
-                {out ? (
-                  <span className="text-red-400">OUT</span>
-                ) : active ? (
-                  <>
-                    {roleInfo(active.role).emoji} {roleInfo(active.role).label}
-                  </>
-                ) : (
-                  '—'
-                )}
+            <div className="min-w-0 space-y-1">
+              <p className="truncate font-semibold">
+                {player.display_name}
+                {out && <span className="ml-2 text-xs text-red-400">OUT</span>}
               </p>
+              <div className="flex flex-wrap gap-1">
+                {[...cards].sort(byPick).map((c) => {
+                  const info = roleInfo(roles, c.role)
+                  const cls = c.killed
+                    ? 'bg-slate-800 text-slate-500 line-through'
+                    : c.is_active
+                      ? 'bg-indigo-800'
+                      : 'bg-slate-800 text-slate-400'
+                  const tag = c.killed ? 'killed' : c.is_active ? 'active' : 'reserve'
+                  return (
+                    <span key={c.id} className={`rounded px-2 py-1 text-xs ${cls}`}>
+                      {info.emoji} {info.name} · {tag}
+                    </span>
+                  )
+                })}
+                {cards.length === 0 && <span className="text-sm text-slate-500">—</span>}
+              </div>
             </div>
             {!previewing && !out && (
               <button

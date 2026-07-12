@@ -1,9 +1,8 @@
-// Display info for card roles. Kept in one place so every screen labels them
-// the same way. (Roles are data — this is just presentation.)
-const ROLE: Record<string, { label: string; emoji: string }> = {
-  villager: { label: 'Villager', emoji: '🧑‍🌾' },
-  werewolf: { label: 'Werewolf', emoji: '🐺' },
-  seer: { label: 'Seer', emoji: '🔮' },
-}
+// Display lookup for card roles, sourced from the `roles` table (DECISIONS D6)
+// and passed in as a map so every screen labels roles the same way.
+import type { Role } from '../types'
 
-export const roleInfo = (role: string) => ROLE[role] ?? { label: role, emoji: '❓' }
+export type RoleMap = Record<string, Role>
+
+export const roleInfo = (roles: RoleMap, key: string): { name: string; emoji: string } =>
+  roles[key] ?? { name: key, emoji: '❓' }
