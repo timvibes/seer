@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { Game, Player, Card } from '../types'
+import type { Game, Player, Card, PreviewState } from '../types'
 
 // Create a new game (GM). The server generates the room code.
 export async function createGame(): Promise<Game> {
@@ -137,15 +137,33 @@ export async function startGame(gameId: string): Promise<void> {
   if (error) throw error
 }
 
+// Host: advance to the next phase (Night N -> Day N -> Night N+1 -> …).
+export async function advancePhase(gameId: string): Promise<void> {
+  const { error } = await supabase.rpc('advance_phase', { p_game_id: gameId })
+  if (error) throw error
+}
+
 // Host: record a hit on a player (active card dies, reserve flips up).
 export async function killActiveCard(playerId: string): Promise<void> {
   const { error } = await supabase.rpc('kill_active_card', { p_player_id: playerId })
   if (error) throw error
 }
 
-// Host: undo the most recent hit on a player.
-export async function undoLastKill(playerId: string): Promise<void> {
-  const { error } = await supabase.rpc('undo_last_kill', { p_player_id: playerId })
+// Host: the derived game state at a past timeline line, without committing it
+// (phones stay on the committed state until commitTo).
+export async function previewState(gameId: string, seq: number): Promise<PreviewState> {
+  const { data, error } = await supabase.rpc('preview_state', {
+    p_game_id: gameId,
+    p_seq: seq,
+  })
+  if (error) throw error
+  return data as PreviewState
+}
+
+// Host: accept a reversal — commit the timeline to the chosen line. This is the
+// one moment phones update; the abandoned tail is discarded.
+export async function commitTo(gameId: string, seq: number): Promise<void> {
+  const { error } = await supabase.rpc('commit_to', { p_game_id: gameId, p_seq: seq })
   if (error) throw error
 }
 

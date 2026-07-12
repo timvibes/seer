@@ -40,6 +40,12 @@ phase, scan this list and pull in anything that now fits.
   entries, and *Win conditions*); making them GM-configurable is deferred. Builds on the
   roles-as-data model (DECISIONS D6).
 
+- **Public event log / tracker for players** — a screen players can open to see the
+  publicly-available history: who was hit and in which phase (Night 2, Day 3, …). Shows only
+  public info — *who* lost a card / went out, **never the card identity** (per D10's verbal
+  reveal rule). Rides naturally on the phase-loop event log (DECISIONS D11) once that exists.
+  Deferred from the phase-loop phase itself (Tim, 2026-07-12) to keep that step thin.
+
 ## Open questions to resolve before relevant phases
 - What are Tim's exact custom roles, night abilities, and win conditions? (Blocks the role
   data model.)

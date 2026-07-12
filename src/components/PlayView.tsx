@@ -3,11 +3,13 @@ import {
   fetchVisibleCards,
   fetchPlayers,
   killActiveCard,
-  undoLastKill,
+  advancePhase,
+  previewState,
+  commitTo,
   subscribeToCards,
 } from '../lib/games'
 import { roleInfo } from '../lib/roles'
-import type { Game, Player, Card } from '../types'
+import type { Game, Player, Card, PreviewCard, PreviewState } from '../types'
 
 type Props = {
   game: Game
@@ -16,16 +18,49 @@ type Props = {
 }
 
 // A player's current card state, derived from their (up to two) card rows.
-function statusOf(cards: Card[]) {
+// Accepts live cards or the GM's preview cards — both carry these fields.
+function statusOf(cards: PreviewCard[]) {
   const active = cards.find((c) => c.is_active && !c.killed)
   const allDead = cards.length > 0 && cards.every((c) => c.killed)
-  const wasHit = cards.some((c) => c.killed)
-  return { active, out: allDead, wasHit }
+  return { active, out: allDead }
+}
+
+// Label a phase payload from a preview, e.g. "Night 1".
+function previewPhaseLabel(preview: PreviewState | null): string | null {
+  if (!preview?.phase) return null
+  return `${preview.phase.kind === 'night' ? 'Night' : 'Day'} ${preview.phase.number}`
+}
+
+// "Night 1" / "Day 2" from the game's current phase (null before it's set).
+function phaseLabel(game: Game): string | null {
+  if (!game.phase_kind || game.phase_number == null) return null
+  return `${game.phase_kind === 'night' ? 'Night' : 'Day'} ${game.phase_number}`
+}
+
+// The phase the GM's Advance button moves to next.
+function nextPhaseLabel(game: Game): string | null {
+  if (!game.phase_kind || game.phase_number == null) return null
+  return game.phase_kind === 'night'
+    ? `Day ${game.phase_number}`
+    : `Night ${game.phase_number + 1}`
+}
+
+function PhaseBanner({ label }: { label: string | null }) {
+  if (!label) return null
+  return (
+    <p className="text-center text-sm font-semibold uppercase tracking-wide text-indigo-300">
+      {label}
+    </p>
+  )
 }
 
 export function PlayView({ game, isHost, onLeave }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   const [players, setPlayers] = useState<Player[]>([])
+  // Reversal (host): draftSeq null = live at the committed tip; a number = the
+  // GM is privately previewing that past line (phones stay frozen meanwhile).
+  const [draftSeq, setDraftSeq] = useState<number | null>(null)
+  const [preview, setPreview] = useState<PreviewState | null>(null)
 
   useEffect(() => {
     let active = true
@@ -45,15 +80,38 @@ export function PlayView({ game, isHost, onLeave }: Props) {
     }
   }, [game.id])
 
+  // Any change to the committed tip (advance, hit, or our own Accept) snaps the
+  // GM back to live view.
+  useEffect(() => {
+    setDraftSeq(null)
+  }, [game.committed_seq])
+
+  // While previewing a past line, fetch the derived state for it.
+  useEffect(() => {
+    if (draftSeq == null) {
+      setPreview(null)
+      return
+    }
+    let active = true
+    previewState(game.id, draftSeq).then((p) => {
+      if (active) setPreview(p)
+    })
+    return () => {
+      active = false
+    }
+  }, [draftSeq, game.id])
+
   // --- Player view: both of their own cards, with clear state ---
   if (!isHost) {
     const { out } = statusOf(cards)
-    // active (alive) first, then alive reserve, then killed.
-    const rank = (c: Card) => (c.killed ? 2 : c.is_active ? 0 : 1)
-    const sorted = [...cards].sort((a, b) => rank(a) - rank(b))
+    // Fixed positions: the card picked active at the start stays on top (even
+    // once killed); its reserve stays below. We never reorder — only restyle in
+    // place — so unrelated updates can't make the two cards swap.
+    const ordered = [...cards].sort((a, b) => Number(b.base_active) - Number(a.base_active))
 
     return (
       <div className="w-full max-w-sm space-y-4">
+        <PhaseBanner label={phaseLabel(game)} />
         {out && (
           <p className="text-center text-lg font-semibold text-slate-300">
             You're out of the game.
@@ -62,7 +120,7 @@ export function PlayView({ game, isHost, onLeave }: Props) {
         {cards.length === 0 && <p className="text-slate-500">Waiting…</p>}
 
         <div className="space-y-3">
-          {sorted.map((c) => {
+          {ordered.map((c) => {
             const info = roleInfo(c.role)
 
             if (c.killed) {
@@ -119,17 +177,88 @@ export function PlayView({ game, isHost, onLeave }: Props) {
     )
   }
 
-  // --- Host view: everyone, with hit / undo controls ---
+  // --- Host view: live play, or a private preview while reversing ---
+  const previewing = draftSeq !== null
+  const sourceCards: PreviewCard[] = previewing ? preview?.cards ?? [] : cards
   const rows = players.map((p) => ({
     player: p,
-    ...statusOf(cards.filter((c) => c.player_id === p.id)),
+    ...statusOf(sourceCards.filter((c) => c.player_id === p.id)),
   }))
+
+  // Step the private draft one line back / forward through the timeline.
+  const stepBack = () =>
+    setDraftSeq((s) => Math.max(1, (s ?? game.committed_seq) - 1))
+  const stepForward = () =>
+    setDraftSeq((s) => (s == null || s + 1 >= game.committed_seq ? null : s + 1))
 
   return (
     <div className="w-full max-w-md space-y-4">
-      <p className="text-sm text-slate-400">In play — record hits as the game unfolds:</p>
+      {previewing ? (
+        <div className="space-y-3 rounded-lg border border-amber-500 bg-amber-950/40 p-3">
+          <p className="text-center text-sm font-semibold text-amber-300">
+            Previewing {previewPhaseLabel(preview) ?? '…'} — not applied yet. Players still
+            see the latest state.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={stepBack}
+              disabled={draftSeq === 1}
+              className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800 disabled:opacity-40"
+            >
+              ← Step back
+            </button>
+            <button
+              type="button"
+              onClick={stepForward}
+              className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
+            >
+              Step forward →
+            </button>
+            <button
+              type="button"
+              onClick={() => draftSeq != null && commitTo(game.id, draftSeq)}
+              className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold hover:bg-emerald-600"
+            >
+              Accept this point
+            </button>
+            <button
+              type="button"
+              onClick={() => setDraftSeq(null)}
+              className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-center justify-between gap-3">
+          <PhaseBanner label={phaseLabel(game)} />
+          <div className="flex gap-2">
+            {game.committed_seq > 1 && (
+              <button
+                type="button"
+                onClick={stepBack}
+                className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
+              >
+                Step back
+              </button>
+            )}
+            {nextPhaseLabel(game) && (
+              <button
+                type="button"
+                onClick={() => advancePhase(game.id)}
+                className="rounded-lg bg-indigo-700 px-3 py-2 text-sm font-semibold hover:bg-indigo-600"
+              >
+                Advance to {nextPhaseLabel(game)}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       <ul className="space-y-2 text-left">
-        {rows.map(({ player, active, out, wasHit }) => (
+        {rows.map(({ player, active, out }) => (
           <li
             key={player.id}
             className="flex items-center justify-between gap-3 rounded-lg border border-slate-700 p-3"
@@ -148,32 +277,23 @@ export function PlayView({ game, isHost, onLeave }: Props) {
                 )}
               </p>
             </div>
-            <div className="flex shrink-0 gap-2">
-              {!out && (
-                <button
-                  type="button"
-                  onClick={() => killActiveCard(player.id)}
-                  className="rounded-lg bg-red-700 px-3 py-2 text-sm font-semibold hover:bg-red-600"
-                >
-                  Hit
-                </button>
-              )}
-              {wasHit && (
-                <button
-                  type="button"
-                  onClick={() => undoLastKill(player.id)}
-                  className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
-                >
-                  Undo
-                </button>
-              )}
-            </div>
+            {!previewing && !out && (
+              <button
+                type="button"
+                onClick={() => killActiveCard(player.id)}
+                className="shrink-0 rounded-lg bg-red-700 px-3 py-2 text-sm font-semibold hover:bg-red-600"
+              >
+                Hit
+              </button>
+            )}
           </li>
         ))}
       </ul>
+
       <p className="text-xs text-slate-500">
-        A hit removes the active card; the reserve flips up. A second hit ends the player.
-        Card identities stay secret — announce who was hit yourself.
+        {previewing
+          ? 'Step back through the timeline privately, then Accept to apply it — that’s the moment every phone updates.'
+          : 'A hit removes the active card; the reserve flips up. A second hit ends the player. Use Step back to reverse a mistake. Announce who was hit yourself.'}
       </p>
       <button
         type="button"

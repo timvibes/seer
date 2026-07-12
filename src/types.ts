@@ -3,6 +3,9 @@ export type Game = {
   code: string
   host_user_id: string
   status: string
+  phase_kind: 'night' | 'day' | null
+  phase_number: number | null
+  committed_seq: number
   created_at: string
 }
 
@@ -21,5 +24,21 @@ export type Card = {
   role: string
   is_active: boolean
   killed: boolean
+  base_active: boolean | null
   created_at: string
+}
+
+// A card derived at a past line by preview_state — the fields a play row needs.
+export type PreviewCard = {
+  id: string
+  player_id: string
+  role: string
+  is_active: boolean
+  killed: boolean
+}
+
+// The GM's private preview of the game state at a chosen timeline line.
+export type PreviewState = {
+  phase: { kind: 'night' | 'day'; number: number } | null
+  cards: PreviewCard[]
 }

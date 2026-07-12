@@ -211,3 +211,58 @@ the versioned split the rules already anticipate (GAME_RULES setup: *[TBD by app
 **MVP build order under D10:** lobby/join → deal two cards + per-player active/reserve pick
 (this alone proves secrecy) → GM death-recording that flips cards → (later) phase loop, then the
 D9 engine.
+
+**Status update (2026-07-12):** the D10 v1 MVP is **built and verified end-to-end** (lobby +
+live join, secret deal confirmed at the DevTools level, active/reserve pick, GM hit/undo with
+live reserve flip, D8 reload-resume). Next phase: the phase loop (D11).
+
+---
+
+## D11 — Phase loop: numbered Night/Day phases the GM steps through, with accept-gated reversal ✅
+*2026-07-12*
+
+The next build after v1. Introduces game *time* — a sequence of phases the GM advances:
+
+- **Phases are alternating and numbered, starting with night:** Night 1 → Day 1 → Night 2 →
+  Day 2 → … The number is part of the state (matters for undo and for the public log).
+- **The GM is the sole advancer** (D9's single-input-authority) — a GM-only "advance" control.
+  Players never advance the phase.
+- **Reversal is multi-step and accept-gated.** The GM can step **backward through multiple
+  steps**, but this happens in a **GM-only draft**: player phones stay frozen on the last
+  **committed** state and only jump to the new point when the GM presses **Accept**. This
+  refines D9's "GM confirms before it becomes official" into an explicit committed-pointer vs.
+  draft-pointer model, so undo doesn't flicker every phone mid-scrub.
+- **Players see only what they already saw + a phase indicator** (e.g. "Night 2"). No new
+  secret data flows to phones in this phase.
+
+**Why:** mirrors how a table game is run (the GM calls night/day); numbering gives undo and the
+future public log (BACKLOG) a stable spine; the accept-gate keeps the players' view stable and
+authoritative while the GM corrects mistakes privately.
+
+**Architectural implication (fork to resolve when scoping implementation):** the accept-gated,
+step-into-the-past model requires game state to be an **ordered event log you can point into**
+(committed vs. draft pointer) — this is the event-sourced spine D9 already mandates. The open
+question is whether the **existing death-recording** (which today mutates card rows directly)
+gets **migrated onto that same event log** so phases + deaths form one reversible timeline
+(cleaner, unifies undo; a refactor of working v1 code), or stays separate with only phase
+transitions logged (simpler now; timeline not unified). To be decided at implementation planning.
+
+**Deferred out of this phase (see BACKLOG):** the public event log / tracker players can open,
+and any spectator/dead-player view — kept out to keep the phase loop thin.
+
+**Implemented (2026-07-12) — fork resolved toward the unified timeline.** Both steps built:
+- **Step A** — `game_events` append-only log, materialized `phase_kind`/`phase_number`/
+  `committed_seq` on the game, `start_game` opens on Night 1, host-only `advance_phase`.
+- **Step B** — deaths are now `'death'` events on the same log; `kill_active_card` appends +
+  re-materializes. Reversal is a host-only private preview (`preview_state`) + `commit_to`,
+  which erases the abandoned tail and re-materializes. Per-player Undo replaced by global Step
+  back / Step forward / **Accept** in the GM's play view.
+- **Derivation trick:** a player's live state = count of their `'death'` events up to a line
+  (0 → pick active; 1 → reserve flipped up; 2 → out), given `cards.base_active` (their pick,
+  snapshotted at start). So "state at line N" is a pure function of the log — one
+  `materialize_game(game, seq)` helper serves both forward hits and reversals.
+- **Invariant:** `committed_seq` always equals the max event seq (forward appends move it up;
+  Accept truncates the tail down to it).
+- **Known minor inefficiency (accepted):** `materialize_game` rewrites every card row in the
+  game on each hit/accept, so uninvolved players get a no-op realtime update. Kept for a single
+  correct rebuild path over two divergent ones; negligible at table sizes.
