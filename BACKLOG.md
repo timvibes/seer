@@ -67,6 +67,12 @@ phase, scan this list and pull in anything that now fits.
   so it's mostly a read + presentation layer. Distinct from the player-facing **Public event
   log** above (which shows only public info); this GM log shows everything. (Raised 2026-07-13.)
 
+- **Guided shot resolver (E3 Model A)** — instead of the GM recording each owed shot by hand
+  (current Model B: the app advises via the "Shots owed" banner), have the app auto-prompt the
+  GM for each shot target as a death chain unfolds and apply it step by step. Smoother at the
+  table; deferred because Model B reuses existing controls and is far less to build. Revisit if
+  the manual chain proves clunky in real play. (Raised 2026-07-13 during E3 scoping.)
+
 ## Open questions to resolve before relevant phases
 - What are Tim's exact custom roles, night abilities, and win conditions? (Blocks the role
   data model.)

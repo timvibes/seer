@@ -1,5 +1,14 @@
 import { supabase } from './supabase'
-import type { Game, Player, Card, Role, PreviewState, NightInputs, NightDeath } from '../types'
+import type {
+  Game,
+  Player,
+  Card,
+  Role,
+  PreviewState,
+  NightInputs,
+  NightDeath,
+  DeathEvent,
+} from '../types'
 
 // The full role roster (global reference data — DECISIONS D6).
 export async function fetchRoles(): Promise<Role[]> {
@@ -156,6 +165,19 @@ export async function advancePhase(gameId: string): Promise<void> {
 export async function resolveNight(gameId: string, inputs: NightInputs): Promise<void> {
   const { error } = await supabase.rpc('resolve_night', { p_game_id: gameId, p_inputs: inputs })
   if (error) throw error
+}
+
+// Every recorded death in the game, oldest first — used to compute which
+// on-death shots/links are still owed (E3, Model B).
+export async function fetchDeathEvents(gameId: string): Promise<DeathEvent[]> {
+  const { data, error } = await supabase
+    .from('game_events')
+    .select('payload')
+    .eq('game_id', gameId)
+    .eq('type', 'death')
+    .order('seq', { ascending: true })
+  if (error) throw error
+  return (data ?? []).map((r) => (r as { payload: DeathEvent }).payload)
 }
 
 // The deaths the most recent night produced (for the GM's day-start reveal).

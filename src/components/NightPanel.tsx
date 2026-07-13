@@ -18,6 +18,7 @@ export function NightPanel({ game, players, cards, roles }: Props) {
   const [guardian, setGuardian] = useState('')
   const [wolf, setWolf] = useState('')
   const [seer, setSeer] = useState('')
+  const [charm, setCharm] = useState('')
   const [save, setSave] = useState(false)
   const [witchKill, setWitchKill] = useState('')
   const [busy, setBusy] = useState(false)
@@ -39,6 +40,7 @@ export function NightPanel({ game, players, cards, roles }: Props) {
   const wolvesActive = living.some((p) => isWolf(activeRoleOf(p.id)))
   const seerActive = living.some((p) => activeRoleOf(p.id) === 'seer')
   const witchActive = living.some((p) => activeRoleOf(p.id) === 'witch')
+  const charmActive = living.some((p) => activeRoleOf(p.id) === 'charming_wolf')
 
   const saveUsed = nights.some((n) => n.witch_save)
   const killUsed = nights.some((n) => !!n.witch_kill_target)
@@ -73,6 +75,7 @@ export function NightPanel({ game, players, cards, roles }: Props) {
         seer_target: seer || null,
         witch_save: saving,
         witch_kill_target: witchKill || null,
+        charm_target: charm || null,
       })
     } catch (e) {
       setError((e as Error).message)
@@ -111,6 +114,16 @@ export function NightPanel({ game, players, cards, roles }: Props) {
           Wolves attack
           <select value={wolf} onChange={(e) => setWolf(e.target.value)} className={selectCls}>
             <option value="">— no kill —</option>
+            {options()}
+          </select>
+        </label>
+      )}
+
+      {charmActive && (
+        <label className="block text-sm text-slate-400">
+          Charming Wolf charms
+          <select value={charm} onChange={(e) => setCharm(e.target.value)} className={selectCls}>
+            <option value="">— no one —</option>
             {options()}
           </select>
         </label>

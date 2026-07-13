@@ -310,6 +310,24 @@ Two rulings from Tim shape E2:
   (trusted referee, D1), so these reads are computed client-side for GM display; only the
   authoritative death-recording is server-side.
 
+**Implementation (E3, 2026-07-13) — Model B "app advises, GM records" for on-death chaining.**
+Consistent with the night's "app advises" pattern, the app does **not** auto-drive a shot
+resolver; it detects every owed shot/link and walks the GM through the chain via banners, and
+the GM records each resulting death with the existing Hit + cause controls (Model A's guided
+auto-prompting is deferred to BACKLOG).
+- **Firing rules are data** — each on-death role carries an `on_death_fires_on` list (+ an
+  `on_death_kind` of `shot` vs `charm_link`) on the `roles` table. Sets up the deferred
+  "GM tweaks firing rules" backlog item.
+- **The counting trick (no fragile queue):** for each death the app derives *which card died*
+  (1st hit = the player's picked/base card, 2nd = the other) and its role; owed shots =
+  (shooters that fired on their cause) − (shot-cause deaths already recorded), per shot type.
+  This self-clears as the GM records each shot and naturally covers chaining + simultaneous
+  shots. Firing includes the three shot causes, so chains propagate.
+- **Charm capture** — the Charming Wolf's nightly charm target is recorded in the night inputs
+  (Night panel gains a charm select); the linked death names that player.
+- Dying-shot **day-start timing** falls out for free: night-triggered deaths only materialize at
+  day-start, so the owed-shots advisory first shows then — during the day, where shots resolve.
+
 **Cross-cutting (early, foundational):** every death must record its **`cause`**
 (`day_vote`, `wolf_pack_night`, `witch_kill`, `priest`, the shot/link causes) — this is what
 drives all on-death firing. Death events gain a `cause` field. **DONE (2026-07-12, migration

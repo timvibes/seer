@@ -15,6 +15,8 @@ export type Role = {
   emoji: string
   team: 'village' | 'werewolf'
   is_special: boolean
+  on_death_fires_on: string[] | null // causes this role's dying ability fires on
+  on_death_kind: 'shot' | 'charm_link' | null
 }
 
 export type Player = {
@@ -59,7 +61,11 @@ export type NightInputs = {
   seer_target: string | null
   witch_save: boolean
   witch_kill_target: string | null
+  charm_target: string | null // Charming Wolf's charm (used on its later death)
 }
 
 // A death the night produced, stamped into the night record for the day reveal.
 export type NightDeath = { player_id: string; cause: string }
+
+// A recorded death, read from the log to compute owed on-death shots/links.
+export type DeathEvent = { player_id: string; cause: string }
