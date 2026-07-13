@@ -6,6 +6,7 @@ export type Game = {
   phase_kind: 'night' | 'day' | null
   phase_number: number | null
   committed_seq: number
+  result: string | null // who won + why, set when the game ends
   created_at: string
 }
 

@@ -160,6 +160,13 @@ export async function advancePhase(gameId: string): Promise<void> {
   if (error) throw error
 }
 
+// Host: end the game (flips status to 'ended'), recording the public result
+// text (who won + why) so every player sees it.
+export async function endGame(gameId: string, result: string): Promise<void> {
+  const { error } = await supabase.rpc('end_game', { p_game_id: gameId, p_result: result })
+  if (error) throw error
+}
+
 // Host: resolve the night's entered actions into deaths and reveal them by
 // advancing to Day (Night N -> Day N). Deaths become visible only now.
 export async function resolveNight(gameId: string, inputs: NightInputs): Promise<void> {
@@ -178,6 +185,21 @@ export async function fetchDeathEvents(gameId: string): Promise<DeathEvent[]> {
     .order('seq', { ascending: true })
   if (error) throw error
   return (data ?? []).map((r) => (r as { payload: DeathEvent }).payload)
+}
+
+// Night-kill count per resolved night, oldest first — for the "three quiet
+// nights" win check (a night is quiet when its count is 0).
+export async function fetchNightDeathCounts(gameId: string): Promise<number[]> {
+  const { data, error } = await supabase
+    .from('game_events')
+    .select('payload')
+    .eq('game_id', gameId)
+    .eq('type', 'night')
+    .order('seq', { ascending: true })
+  if (error) throw error
+  return (data ?? []).map(
+    (r) => ((r as { payload: { deaths?: unknown[] } }).payload.deaths ?? []).length,
+  )
 }
 
 // The deaths the most recent night produced (for the GM's day-start reveal).

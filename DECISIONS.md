@@ -328,6 +328,17 @@ auto-prompting is deferred to BACKLOG).
 - Dying-shot **day-start timing** falls out for free: night-triggered deaths only materialize at
   day-start, so the owed-shots advisory first shows then — during the day, where shots resolve.
 
+**Implementation (E6, 2026-07-13) — win conditions as a GM advisory (completes the spine).**
+All four conditions are computed client-side from data already present — no migration:
+- **Village:** all werewolf-team cards killed; **or** ≥3 trailing resolved nights with an empty
+  stamped `deaths` (the quiet-nights streak).
+- **Wolves:** every Double-Villager player (two `villager` cards) fully out; **or** living
+  `is_special` cards ≤ 1 (guarded by total specials ≥ 2 so a low-special deal can't false-fire).
+A `WinCheck` banner surfaces the moment a condition holds and names the winner + reason; day
+voting is GM-run, so the GM ends the game at the table (an actual 'ended' status / game-over
+screen for players is a separate BACKLOG item). **This completes the D12 resolution spine
+(E1–E3, E6).** E4/E5 (day voting, Mayor, timers) remain GM-run.
+
 **Cross-cutting (early, foundational):** every death must record its **`cause`**
 (`day_vote`, `wolf_pack_night`, `witch_kill`, `priest`, the shot/link causes) — this is what
 drives all on-death firing. Death events gain a `cause` field. **DONE (2026-07-12, migration

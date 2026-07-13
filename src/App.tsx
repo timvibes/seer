@@ -6,6 +6,7 @@ import { Home } from './components/Home'
 import { Lobby } from './components/Lobby'
 import { CardScreen } from './components/CardScreen'
 import { PlayView } from './components/PlayView'
+import { GameOver } from './components/GameOver'
 import type { Game } from './types'
 
 function App() {
@@ -101,7 +102,9 @@ function App() {
         <PlayView game={game} isHost={isHost} roles={roles} onLeave={leave} />
       )}
 
-      {ready && game && !['lobby', 'dealing', 'in_play'].includes(game.status) && (
+      {ready && game && game.status === 'ended' && <GameOver game={game} onLeave={leave} />}
+
+      {ready && game && !['lobby', 'dealing', 'in_play', 'ended'].includes(game.status) && (
         <p className="text-slate-400">Game in progress…</p>
       )}
 

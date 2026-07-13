@@ -9,9 +9,11 @@ import {
   subscribeToCards,
 } from '../lib/games'
 import { roleInfo, type RoleMap } from '../lib/roles'
+import { useOwedShots } from '../lib/useOwedShots'
 import { NightPanel } from './NightPanel'
 import { DayReveal } from './DayReveal'
 import { ShotsOwed } from './ShotsOwed'
+import { WinCheck } from './WinCheck'
 import type { Game, Player, Card, PreviewCard, PreviewState } from '../types'
 
 type Props = {
@@ -118,6 +120,13 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
       active = false
     }
   }, [draftSeq, game.id])
+
+  // Owed on-death shots (host only) — also pre-selects the cause dropdown so a
+  // Hunter/BBW/Charming death auto-suggests the right shot cause to record.
+  const owed = useOwedShots(game, cards, roles, isHost)
+  useEffect(() => {
+    if (owed.suggestedCause) setCause(owed.suggestedCause)
+  }, [owed.suggestedCause])
 
   // --- Player view: both of their own cards, with clear state ---
   if (!isHost) {
@@ -279,14 +288,14 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
         </div>
       )}
 
+      {!previewing && <WinCheck game={game} cards={cards} roles={roles} />}
+
       {!previewing && isNight && (
         <NightPanel game={game} players={players} cards={cards} roles={roles} />
       )}
 
       {!previewing && !isNight && <DayReveal game={game} players={players} cards={cards} />}
-      {!previewing && !isNight && (
-        <ShotsOwed game={game} players={players} cards={cards} roles={roles} />
-      )}
+      {!previewing && !isNight && <ShotsOwed owed={owed} players={players} />}
 
       {!previewing && !isNight && (
         <label className="flex items-center justify-between gap-2 text-sm text-slate-400">

@@ -73,6 +73,18 @@ phase, scan this list and pull in anything that now fits.
   table; deferred because Model B reuses existing controls and is far less to build. Revisit if
   the manual chain proves clunky in real play. (Raised 2026-07-13 during E3 scoping.)
 
+- **End-game summary / recap screen** — the "End game" button + a minimal "Game over" screen
+  are built (2026-07-13). The remaining follow-up is a proper **recap**: who won and why, a
+  reveal of everyone's two cards / roles, maybe a phase-by-phase history. Builds on the
+  win-check (winner already detected) and the event log.
+
+- **Clickable history timeline (GM undo/redo upgrade)** — today reversal is a back/forward
+  step-through. Replace/augment it with an actual **history list** the GM can scan — each locked
+  step labelled ("Night 2: wolves kill X", "Day 2: vote-out of Y", "Priest kills Z", …) — and
+  click any point to jump the draft there, then Accept to restore it. All the data is on the
+  event log (`game_events`); this is a presentation + click-to-set-draftSeq layer over the
+  existing commit_to mechanism. (Raised 2026-07-13.)
+
 ## Open questions to resolve before relevant phases
 - What are Tim's exact custom roles, night abilities, and win conditions? (Blocks the role
   data model.)
