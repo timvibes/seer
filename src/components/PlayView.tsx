@@ -10,6 +10,7 @@ import {
 } from '../lib/games'
 import { roleInfo, type RoleMap } from '../lib/roles'
 import { NightPanel } from './NightPanel'
+import { DayReveal } from './DayReveal'
 import type { Game, Player, Card, PreviewCard, PreviewState } from '../types'
 
 type Props = {
@@ -280,6 +281,8 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
       {!previewing && isNight && (
         <NightPanel game={game} players={players} cards={cards} roles={roles} />
       )}
+
+      {!previewing && !isNight && <DayReveal game={game} players={players} cards={cards} />}
 
       {!previewing && !isNight && (
         <label className="flex items-center justify-between gap-2 text-sm text-slate-400">

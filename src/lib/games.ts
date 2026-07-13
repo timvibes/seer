@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { Game, Player, Card, Role, PreviewState, NightInputs } from '../types'
+import type { Game, Player, Card, Role, PreviewState, NightInputs, NightDeath } from '../types'
 
 // The full role roster (global reference data — DECISIONS D6).
 export async function fetchRoles(): Promise<Role[]> {
@@ -156,6 +156,20 @@ export async function advancePhase(gameId: string): Promise<void> {
 export async function resolveNight(gameId: string, inputs: NightInputs): Promise<void> {
   const { error } = await supabase.rpc('resolve_night', { p_game_id: gameId, p_inputs: inputs })
   if (error) throw error
+}
+
+// The deaths the most recent night produced (for the GM's day-start reveal).
+export async function fetchLastNightDeaths(gameId: string): Promise<NightDeath[]> {
+  const { data, error } = await supabase
+    .from('game_events')
+    .select('payload')
+    .eq('game_id', gameId)
+    .eq('type', 'night')
+    .order('seq', { ascending: false })
+    .limit(1)
+  if (error) throw error
+  const payload = (data?.[0] as { payload: { deaths?: NightDeath[] } } | undefined)?.payload
+  return payload?.deaths ?? []
 }
 
 // Past night actions for this game (GM-only info: one-time potion + Guardian

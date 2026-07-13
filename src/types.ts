@@ -60,3 +60,6 @@ export type NightInputs = {
   witch_save: boolean
   witch_kill_target: string | null
 }
+
+// A death the night produced, stamped into the night record for the day reveal.
+export type NightDeath = { player_id: string; cause: string }

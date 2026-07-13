@@ -59,6 +59,14 @@ phase, scan this list and pull in anything that now fits.
   of the dead card still stays secret). Computable from the just-resolved night's death events.
   (Raised 2026-07-12 during E2 testing — strong candidate for the very next build.)
 
+- **GM game log / history view** — a GM-only screen, openable at any time, that lays out the
+  whole game phase by phase (Night 1, Day 1, Night 2, …) and what happened in each: who the
+  Guardian protected, the wolves' victim, the Seer's target + read, Witch save/kill, votes,
+  deaths and their causes, etc. Pure reference for the GM to reconstruct the game. All of this
+  is already on the event log (`game_events`: `night`, `phase`, `death` events carry the data),
+  so it's mostly a read + presentation layer. Distinct from the player-facing **Public event
+  log** above (which shows only public info); this GM log shows everything. (Raised 2026-07-13.)
+
 ## Open questions to resolve before relevant phases
 - What are Tim's exact custom roles, night abilities, and win conditions? (Blocks the role
   data model.)
