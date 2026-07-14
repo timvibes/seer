@@ -73,10 +73,10 @@ phase, scan this list and pull in anything that now fits.
   table; deferred because Model B reuses existing controls and is far less to build. Revisit if
   the manual chain proves clunky in real play. (Raised 2026-07-13 during E3 scoping.)
 
-- **End-game summary / recap screen** — the "End game" button + a minimal "Game over" screen
-  are built (2026-07-13). The remaining follow-up is a proper **recap**: who won and why, a
-  reveal of everyone's two cards / roles, maybe a phase-by-phase history. Builds on the
-  win-check (winner already detected) and the event log.
+- **End-game recap — built (2026-07-13).** Game-over screen shows the public result plus a full
+  reveal of everyone's two cards (unlocked only once `status='ended'`, RLS migration 0014), with
+  a 🐺 allegiance marker. Remaining optional follow-up: a **phase-by-phase match history** in
+  the recap (overlaps with the GM game log / clickable history timeline items below).
 
 - **Clickable history timeline (GM undo/redo upgrade)** — today reversal is a back/forward
   step-through. Replace/augment it with an actual **history list** the GM can scan — each locked

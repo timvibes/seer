@@ -102,7 +102,9 @@ function App() {
         <PlayView game={game} isHost={isHost} roles={roles} onLeave={leave} />
       )}
 
-      {ready && game && game.status === 'ended' && <GameOver game={game} onLeave={leave} />}
+      {ready && game && game.status === 'ended' && (
+        <GameOver game={game} roles={roles} onLeave={leave} />
+      )}
 
       {ready && game && !['lobby', 'dealing', 'in_play', 'ended'].includes(game.status) && (
         <p className="text-slate-400">Game in progress…</p>
