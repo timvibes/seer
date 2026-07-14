@@ -46,9 +46,13 @@ export async function fetchPlayers(gameId: string): Promise<Player[]> {
   return data as Player[]
 }
 
-// Find the game the current user is currently in — as host or as a player —
-// so a page reload can drop them back into it (D8: restore session → find my
-// active game → rejoin). Returns the most recent one, or null if none.
+// Find the game the current user is currently in — as host or as a player — so
+// a page reload can drop them back into it (D8: restore session → find my active
+// game → rejoin). A single identity can BOTH host a stale game they once created
+// AND have joined the real game, so we pick the best candidate by: most active
+// status first (in-progress beats a stale lobby), then prefer a game they joined
+// over one they host (a hosted lobby is usually abandoned test debris), then
+// recency. Returns null if none.
 export async function findActiveGame(
   userId: string,
 ): Promise<{ game: Game; isHost: boolean } | null> {
@@ -72,14 +76,21 @@ export async function findActiveGame(
   const joinedGame =
     ((joined?.[0] as unknown as { games: Game } | undefined)?.games) ?? null
 
-  if (hostedGame && joinedGame) {
-    return hostedGame.created_at >= joinedGame.created_at
-      ? { game: hostedGame, isHost: true }
-      : { game: joinedGame, isHost: false }
-  }
-  if (hostedGame) return { game: hostedGame, isHost: true }
-  if (joinedGame) return { game: joinedGame, isHost: false }
-  return null
+  const candidates: { game: Game; isHost: boolean }[] = []
+  if (hostedGame) candidates.push({ game: hostedGame, isHost: true })
+  if (joinedGame) candidates.push({ game: joinedGame, isHost: false })
+  if (candidates.length === 0) return null
+
+  const statusRank = (s: string) =>
+    ({ in_play: 3, dealing: 2, lobby: 1, ended: 0 })[s] ?? 0
+
+  candidates.sort((a, b) => {
+    const byStatus = statusRank(b.game.status) - statusRank(a.game.status)
+    if (byStatus !== 0) return byStatus
+    if (a.isHost !== b.isHost) return a.isHost ? 1 : -1 // prefer joined
+    return a.game.created_at < b.game.created_at ? 1 : -1 // most recent
+  })
+  return candidates[0]
 }
 
 // Subscribe to live player changes for a game. Returns an unsubscribe function.

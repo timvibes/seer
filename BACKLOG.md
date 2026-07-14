@@ -40,11 +40,10 @@ phase, scan this list and pull in anything that now fits.
   entries, and *Win conditions*); making them GM-configurable is deferred. Builds on the
   roles-as-data model (DECISIONS D6).
 
-- **Public event log / tracker for players** — a screen players can open to see the
-  publicly-available history: who was hit and in which phase (Night 2, Day 3, …). Shows only
-  public info — *who* lost a card / went out, **never the card identity** (per D10's verbal
-  reveal rule). Rides naturally on the phase-loop event log (DECISIONS D11) once that exists.
-  Deferred from the phase-loop phase itself (Tim, 2026-07-12) to keep that step thin.
+- ~~**Public event log / tracker for players**~~ — **RULED OUT (2026-07-13)** by the DECISIONS
+  D1 refinement: player phones show only their own cards during the game — no public who-died-
+  when history on a player's phone, even though it's public info. Players track that themselves;
+  the GM announces verbally. (A GM-facing log is fine — see the GM history/timeline items.)
 
 - **Accidental-leave recovery UX** — "Leave" is currently local-only (it doesn't remove your
   seat), so a page reload already drops you back into your game — but there's no obvious way to
@@ -91,11 +90,11 @@ phase, scan this list and pull in anything that now fits.
   relationship between the History panel and the Accept/Cancel controls. (Raised 2026-07-13 —
   the mechanic is solid; this is polish/clarity.)
 
-- **Village Recluse protection — core built (2026-07-13).** First `day_vote` on an active
-  Recluse now logs a `recluse_reveal` (reversible) instead of killing (0015); the GM sees a
-  "🕯️ Recluse used" tag on the player + a history entry; later votes kill normally. Remaining
-  follow-up: **app-surface the reveal to players' phones** (currently the GM announces it
-  verbally) — like the end-game reveal but for one card mid-game.
+- **Village Recluse protection — done (2026-07-13).** First `day_vote` on an active Recluse
+  logs a `recluse_reveal` (reversible) instead of killing (0015); the GM sees a "🕯️ Recluse
+  used" tag + history entry; later votes kill normally. The reveal to players is **GM-verbal by
+  design** — NOT surfaced on players' phones (DECISIONS D1 refinement 2026-07-13: player phones
+  show only their own cards during the game). Nothing further to build.
 
 - **Witch prompt: protected victim reads as "no one attacked" — done (2026-07-13).** When the
   Guardian saved the wolves' victim, the NightPanel now tells the GM "Tell the Witch: no one was
@@ -104,6 +103,12 @@ phase, scan this list and pull in anything that now fits.
 
 - **Show the player's own name on their screen — done (2026-07-13).** The card-pick and play
   views now show "Playing as {name}" (matched via the player's user id).
+
+- **Abandoned hosted games / lobby cleanup** — creating a game leaves a permanent `games` row;
+  abandoning it (common during testing) leaves stale hosted lobbies. `findActiveGame` now
+  deprioritises them (2026-07-13 fix: prefer active status, then joined over hosted), so they're
+  harmless, but a real cleanup would help: e.g. a GM "close/cancel game" action, auto-expiring
+  empty lobbies, or not treating an empty hosted lobby as restorable. (Raised 2026-07-13.)
 
 ## Open questions to resolve before relevant phases
 - What are Tim's exact custom roles, night abilities, and win conditions? (Blocks the role

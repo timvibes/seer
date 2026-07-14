@@ -24,6 +24,17 @@ the GM enters all actions (see D9) and thus necessarily sees Seer reads, wolf id
 all cards — exactly as a tabletop narrator does. So "never sent to the wrong device" means the
 wrong *player's* device; the GM device is never the wrong device.
 
+**Refinement (2026-07-13) — player phones show a player only their own cards, and nothing else
+during the game.** Beyond a player's own two cards (and their own state as those cards die), the
+app displays **no other information** on a player's phone while the game is running — not other
+players' roles, not public deductions (e.g. a voted-out player who survives can *only* be the
+Village Recluse — that inference stays off their phone), not a public who-died-when event log.
+All such information lives in **players' memory and table talk**; the GM announces public events
+**verbally**. This is a deliberate product boundary, stronger than secrecy alone: the app is a
+secret-role *dealer* and a GM *console*, **not a player-facing information aid**. (The end-game
+recap is the one full reveal, and only once the game is `ended`.) Rules out any "surface X to
+players' phones" feature during play (see BACKLOG).
+
 ---
 
 ## D2 — Web-first (PWA), native deferred but not foreclosed ✅
