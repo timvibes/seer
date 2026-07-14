@@ -10,10 +10,12 @@ import {
 } from '../lib/games'
 import { roleInfo, type RoleMap } from '../lib/roles'
 import { useOwedShots } from '../lib/useOwedShots'
+import { DEATH_CAUSES } from '../lib/causes'
 import { NightPanel } from './NightPanel'
 import { DayReveal } from './DayReveal'
 import { ShotsOwed } from './ShotsOwed'
 import { WinCheck } from './WinCheck'
+import { HistoryPanel } from './HistoryPanel'
 import type { Game, Player, Card, PreviewCard, PreviewState } from '../types'
 
 type Props = {
@@ -60,18 +62,6 @@ function PhaseBanner({ label }: { label: string | null }) {
   )
 }
 
-// The death causes the GM can tag a hit with (drives on-death abilities later).
-const DEATH_CAUSES: { value: string; label: string }[] = [
-  { value: 'day_vote', label: 'Day vote' },
-  { value: 'day_sacrifice', label: 'Wolf sacrifice (day)' },
-  { value: 'wolf_pack_night', label: 'Wolf pack (night)' },
-  { value: 'witch_kill', label: 'Witch potion' },
-  { value: 'priest', label: 'Priest' },
-  { value: 'hunter_shot', label: 'Hunter shot' },
-  { value: 'bbw_shot', label: 'Big Bad Wolf shot' },
-  { value: 'charm_link', label: 'Charming link' },
-]
-
 export function PlayView({ game, isHost, roles, onLeave }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   const [players, setPlayers] = useState<Player[]>([])
@@ -81,6 +71,8 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
   const [preview, setPreview] = useState<PreviewState | null>(null)
   // The cause tagged onto the next hit the GM records.
   const [cause, setCause] = useState('day_vote')
+  // Whether the history timeline is expanded (host).
+  const [showHistory, setShowHistory] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -216,11 +208,8 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
   // never swap sides when one is killed; we only restyle in place.
   const byPick = (a: PreviewCard, b: PreviewCard) => Number(b.base_active) - Number(a.base_active)
 
-  // Step the private draft one line back / forward through the timeline.
-  const stepBack = () =>
-    setDraftSeq((s) => Math.max(1, (s ?? game.committed_seq) - 1))
-  const stepForward = () =>
-    setDraftSeq((s) => (s == null || s + 1 >= game.committed_seq ? null : s + 1))
+  // Jump the private draft to a chosen timeline point (or back to live).
+  const jumpTo = (seq: number) => setDraftSeq(seq >= game.committed_seq ? null : seq)
 
   return (
     <div className="w-full max-w-md space-y-4">
@@ -231,21 +220,6 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
             see the latest state.
           </p>
           <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={stepBack}
-              disabled={draftSeq === 1}
-              className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800 disabled:opacity-40"
-            >
-              ← Step back
-            </button>
-            <button
-              type="button"
-              onClick={stepForward}
-              className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
-            >
-              Step forward →
-            </button>
             <button
               type="button"
               onClick={() => draftSeq != null && commitTo(game.id, draftSeq)}
@@ -269,10 +243,10 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
             {game.committed_seq > 1 && (
               <button
                 type="button"
-                onClick={stepBack}
+                onClick={() => setShowHistory((s) => !s)}
                 className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
               >
-                Step back
+                History
               </button>
             )}
             {!isNight && nextPhaseLabel(game) && (
@@ -286,6 +260,10 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
             )}
           </div>
         </div>
+      )}
+
+      {(showHistory || previewing) && (
+        <HistoryPanel game={game} players={players} draftSeq={draftSeq} onJump={jumpTo} />
       )}
 
       {!previewing && <WinCheck game={game} cards={cards} roles={roles} />}

@@ -70,3 +70,10 @@ export type NightDeath = { player_id: string; cause: string }
 
 // A recorded death, read from the log to compute owed on-death shots/links.
 export type DeathEvent = { player_id: string; cause: string }
+
+// A raw event off the timeline, for the GM history view.
+export type GameEvent = {
+  seq: number
+  type: string
+  payload: Record<string, unknown>
+}

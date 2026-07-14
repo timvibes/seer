@@ -8,6 +8,7 @@ import type {
   NightInputs,
   NightDeath,
   DeathEvent,
+  GameEvent,
 } from '../types'
 
 // The full role roster (global reference data — DECISIONS D6).
@@ -172,6 +173,17 @@ export async function endGame(gameId: string, result: string): Promise<void> {
 export async function resolveNight(gameId: string, inputs: NightInputs): Promise<void> {
   const { error } = await supabase.rpc('resolve_night', { p_game_id: gameId, p_inputs: inputs })
   if (error) throw error
+}
+
+// The whole event timeline for a game, oldest first — for the GM history view.
+export async function fetchEvents(gameId: string): Promise<GameEvent[]> {
+  const { data, error } = await supabase
+    .from('game_events')
+    .select('seq, type, payload')
+    .eq('game_id', gameId)
+    .order('seq', { ascending: true })
+  if (error) throw error
+  return (data ?? []) as GameEvent[]
 }
 
 // Every recorded death in the game, oldest first — used to compute which

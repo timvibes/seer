@@ -78,12 +78,43 @@ phase, scan this list and pull in anything that now fits.
   a 🐺 allegiance marker. Remaining optional follow-up: a **phase-by-phase match history** in
   the recap (overlaps with the GM game log / clickable history timeline items below).
 
-- **Clickable history timeline (GM undo/redo upgrade)** — today reversal is a back/forward
-  step-through. Replace/augment it with an actual **history list** the GM can scan — each locked
-  step labelled ("Night 2: wolves kill X", "Day 2: vote-out of Y", "Priest kills Z", …) — and
-  click any point to jump the draft there, then Accept to restore it. All the data is on the
-  event log (`game_events`); this is a presentation + click-to-set-draftSeq layer over the
-  existing commit_to mechanism. (Raised 2026-07-13.)
+- **Clickable history timeline — built (2026-07-13).** Replaced the Step back/forward buttons
+  with a "History" panel: every locked step labelled (🌙 Night 2, 💀 Anna — day vote, night-
+  action summaries), click a row to jump the draft there, Accept to restore. Doubles as a
+  lightweight GM game log. (This substantially covers the *GM game log / history view* item
+  above too; that could still get a dedicated, richer read-only screen later.)
+
+- **History timeline UX overhaul** — the clickable history works functionally (GM-only; jump to
+  a step, preview, Accept to restore) but the UI is confusing and needs a major pass: clearer
+  visual structure (group by day/night, indent sub-steps), better labels, an obvious indication
+  of where "live" vs the previewed point is, clearer entry/exit from preview mode, and a cleaner
+  relationship between the History panel and the Accept/Cancel controls. (Raised 2026-07-13 —
+  the mechanic is solid; this is polish/clarity.)
+
+- **Village Recluse protection (not yet implemented)** — the Recluse's ability is currently a
+  no-op (it dies like any card). Per GAME_RULES: the **first** time the Recluse is **voted out**
+  (cause `day_vote`) while its Recluse card is active, it is **not killed** — instead the vote is
+  registered (on the log, reversible) and the Recluse's **identity is revealed to everyone**;
+  the protection is then spent (subsequent votes kill normally). Applies to `day_vote` only —
+  not night kills, shots, or other causes. Implementation sketch: in `kill_active_card`, if
+  cause=`day_vote` and the dying (active) card is `village_recluse` and no prior reveal event
+  exists for that player → append a `recluse_reveal` event instead of a death (no card lost),
+  and show the GM the power is used (history label + a tag). Reveal to *players'* phones can be
+  verbal (GM) at first, app-surfaced later (like the end-game reveal, but one card mid-game).
+  Fits with E4 day-voting territory but can be built standalone. (Raised 2026-07-13 in testing.)
+
+- **Witch prompt: protected victim reads as "no one attacked"** — when the Guardian Angel
+  protected the wolves' victim, the night panel currently tells the GM "X was protected —
+  nothing to save," which can confuse the GM's script. It should instead read like a quiet
+  night — "Tell the Witch: no one was attacked" — so the GM relays exactly that and the Witch
+  doesn't waste her save (this is the optional GAME_RULES rule: don't reveal a Guardian-saved
+  victim to the Witch). Small wording/logic tweak in NightPanel; ties to the GM pre-game rule
+  tweaks item (could later be a toggle). (Raised 2026-07-13.)
+
+- **Show the player's own name on their screen** — the player views (card pick + play view)
+  show a player's cards but not their display name; surface it so each player can confirm which
+  seat/name they're in. Small, self-contained (the name is already on their `players` row).
+  (Raised 2026-07-13.)
 
 ## Open questions to resolve before relevant phases
 - What are Tim's exact custom roles, night abilities, and win conditions? (Blocks the role
