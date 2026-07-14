@@ -3,6 +3,7 @@ import type {
   Game,
   Player,
   Card,
+  ActiveGame,
   Role,
   PreviewState,
   NightInputs,
@@ -47,51 +48,74 @@ export async function fetchPlayers(gameId: string): Promise<Player[]> {
   return data as Player[]
 }
 
-// Find the game the current user is currently in — as host or as a player — so
-// a page reload can drop them back into it (D8: restore session → find my active
-// game → rejoin). A single identity can BOTH host a stale game they once created
-// AND have joined the real game, so we pick the best candidate by: most active
-// status first (in-progress beats a stale lobby), then prefer a game they joined
-// over one they host (a hosted lobby is usually abandoned test debris), then
-// recency. Returns null if none.
-export async function findActiveGame(
-  userId: string,
-): Promise<{ game: Game; isHost: boolean } | null> {
+// All games the current identity can rejoin — hosted or joined — that aren't
+// ended and are less than 24h old (in-person games auto-expire off the list).
+// Sorted most-active first, then joined over hosted, then most recent. The app
+// auto-enters when there's exactly one and shows a chooser when there are more,
+// so a page reload never silently restores the wrong game (D8).
+export async function fetchActiveGames(userId: string): Promise<ActiveGame[]> {
   const { data: hosted, error: hostErr } = await supabase
     .from('games')
     .select('*')
     .eq('host_user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(1)
   if (hostErr) throw hostErr
 
   const { data: joined, error: joinErr } = await supabase
     .from('players')
-    .select('games(*)')
+    .select('id, games(*)')
     .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(1)
   if (joinErr) throw joinErr
 
-  const hostedGame = (hosted?.[0] as Game | undefined) ?? null
-  const joinedGame =
-    ((joined?.[0] as unknown as { games: Game } | undefined)?.games) ?? null
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000
+  const fresh = (g: Game) => g.status !== 'ended' && new Date(g.created_at).getTime() > cutoff
 
-  const candidates: { game: Game; isHost: boolean }[] = []
-  if (hostedGame) candidates.push({ game: hostedGame, isHost: true })
-  if (joinedGame) candidates.push({ game: joinedGame, isHost: false })
-  if (candidates.length === 0) return null
+  type Cand = { game: Game; isHost: boolean; playerId?: string }
+  const cands: Cand[] = []
+  for (const g of (hosted ?? []) as Game[]) if (fresh(g)) cands.push({ game: g, isHost: true })
+  for (const row of (joined ?? []) as unknown as { id: string; games: Game | null }[]) {
+    if (row.games && fresh(row.games)) cands.push({ game: row.games, isHost: false, playerId: row.id })
+  }
 
-  const statusRank = (s: string) =>
-    ({ in_play: 3, dealing: 2, lobby: 1, ended: 0 })[s] ?? 0
+  // Each joined game's active-card role (the player's own info) for the chooser.
+  const playerIds = cands.map((c) => c.playerId).filter(Boolean) as string[]
+  const roleByPlayer: Record<string, string> = {}
+  if (playerIds.length) {
+    const { data: cardRows } = await supabase
+      .from('cards')
+      .select('player_id, role')
+      .in('player_id', playerIds)
+      .eq('is_active', true)
+      .eq('killed', false)
+    for (const r of (cardRows ?? []) as { player_id: string; role: string }[]) {
+      roleByPlayer[r.player_id] = r.role
+    }
+  }
 
-  candidates.sort((a, b) => {
+  const statusRank = (s: string) => ({ in_play: 3, dealing: 2, lobby: 1 })[s] ?? 0
+  cands.sort((a, b) => {
     const byStatus = statusRank(b.game.status) - statusRank(a.game.status)
     if (byStatus !== 0) return byStatus
     if (a.isHost !== b.isHost) return a.isHost ? 1 : -1 // prefer joined
-    return a.game.created_at < b.game.created_at ? 1 : -1 // most recent
+    return new Date(a.game.created_at).getTime() < new Date(b.game.created_at).getTime() ? 1 : -1
   })
-  return candidates[0]
+  return cands.map((c) => ({
+    game: c.game,
+    isHost: c.isHost,
+    role: c.playerId ? roleByPlayer[c.playerId] : undefined,
+  }))
+}
+
+// A player quits a game for good (removes their seat + cards). "Leave" is
+// client-only and keeps the seat; this is the permanent one.
+export async function quitGame(gameId: string): Promise<void> {
+  const { error } = await supabase.rpc('quit_game', { p_game_id: gameId })
+  if (error) throw error
+}
+
+// Host: close/abandon a game (removes it from the active list).
+export async function closeGame(gameId: string): Promise<void> {
+  const { error } = await supabase.rpc('close_game', { p_game_id: gameId })
+  if (error) throw error
 }
 
 // Subscribe to live player changes for a game. Returns an unsubscribe function.

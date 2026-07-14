@@ -9,6 +9,7 @@ import {
 } from '../lib/games'
 import { gameSettings } from '../lib/settings'
 import { roleInfo, type RoleMap } from '../lib/roles'
+import { QuitButton } from './QuitButton'
 import type { Game, Player, Card } from '../types'
 
 type Props = {
@@ -17,9 +18,10 @@ type Props = {
   roles: RoleMap
   userId: string | null
   onLeave: () => void
+  onQuit: () => void
 }
 
-export function CardScreen({ game, isHost, roles, userId, onLeave }: Props) {
+export function CardScreen({ game, isHost, roles, userId, onLeave, onQuit }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   const [players, setPlayers] = useState<Player[]>([])
   const [redealing, setRedealing] = useState(false)
@@ -88,6 +90,7 @@ export function CardScreen({ game, isHost, roles, userId, onLeave }: Props) {
         >
           Leave
         </button>
+        <QuitButton onQuit={onQuit} />
       </div>
     )
   }

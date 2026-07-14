@@ -10,6 +10,14 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **QR-code join flow** — a faster way to join than typing a room code. The GM's lobby shows a
+  **QR code** encoding a join link (e.g. `/join?code=ABCD`); a player scans it, the app opens
+  straight to a "type your name → Join" screen with the room code already filled in, then joins
+  the lobby. Complements the typed-code flow (keep both). Notes: needs client-side QR generation
+  (a small lib is fine — this is the app, not a shared artifact) and the app reading a `code`
+  query param on load to pre-fill/auto-advance the join. Realises the "party games must start in
+  seconds" goal (DECISIONS D5). (Raised 2026-07-13.)
+
 - **Native iOS/Android app** — via React Native/Expo over the same Supabase backend, once
   the web app is proven and there's demand. (See DECISIONS D2.)
 - **Host accounts** — optional real login for the host to save game history and custom rule
@@ -100,16 +108,18 @@ phase, scan this list and pull in anything that now fits.
 - **Show the player's own name on their screen — done (2026-07-13).** The card-pick and play
   views now show "Playing as {name}" (matched via the player's user id).
 
-- **Abandoned hosted games / lobby cleanup** — creating a game leaves a permanent `games` row;
-  abandoning it (common during testing) leaves stale hosted lobbies. `findActiveGame` now
-  deprioritises them (2026-07-13 fix: prefer active status, then joined over hosted), so they're
-  harmless, but a real cleanup would help: e.g. a GM "close/cancel game" action, auto-expiring
-  empty lobbies, or not treating an empty hosted lobby as restorable. (Raised 2026-07-13.)
+- **Abandoned hosted games / lobby cleanup — largely addressed (2026-07-13).** The "your active
+  games" chooser (DECISIONS D8 refinement) now: lists only non-ended games < 24h old (older ones
+  auto-expire off the list), lets the host **Close** a game (`close_game`, 0017), and shows a
+  chooser instead of guessing. Players can also now **Quit game** (leave for good; removes their
+  seat + cards, `quit_game` 0018). Remaining nice-to-have: actually delete/GC very old game rows
+  from the DB (they linger, just filtered out).
 
 ## Open questions to resolve before relevant phases
 - What are Tim's exact custom roles, night abilities, and win conditions? (Blocks the role
   data model.)
-- QR-code join flow vs. typed room code — build one or both?
+- ~~QR-code join flow vs. typed room code~~ — **resolved (2026-07-13): build both** (QR is now a
+  deferred feature above; typed code already exists).
 
 ## Nice-to-haves (unprioritized)
 - Game history / recap after a match ends.

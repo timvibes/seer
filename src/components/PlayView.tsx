@@ -18,6 +18,7 @@ import { ShotsOwed } from './ShotsOwed'
 import { WinCheck } from './WinCheck'
 import { HistoryPanel } from './HistoryPanel'
 import { SettingsView } from './SettingsView'
+import { QuitButton } from './QuitButton'
 import type { Game, Player, Card, PreviewCard, PreviewState } from '../types'
 
 type Props = {
@@ -26,6 +27,7 @@ type Props = {
   roles: RoleMap
   userId: string | null
   onLeave: () => void
+  onQuit: () => void
 }
 
 // A player's current card state, derived from their (up to two) card rows.
@@ -65,7 +67,7 @@ function PhaseBanner({ label }: { label: string | null }) {
   )
 }
 
-export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
+export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   const [players, setPlayers] = useState<Player[]>([])
   // Reversal (host): draftSeq null = live at the committed tip; a number = the
@@ -206,6 +208,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
         >
           Leave
         </button>
+        <QuitButton onQuit={onQuit} />
       </div>
     )
   }

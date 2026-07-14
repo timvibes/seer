@@ -31,6 +31,10 @@ export type Role = {
   on_death_kind: 'shot' | 'charm_link' | null
 }
 
+// A game the current identity can rejoin, with its role in it. `role` is the
+// player's own active-card role key (for a joined game); undefined for a host.
+export type ActiveGame = { game: Game; isHost: boolean; role?: string }
+
 export type Player = {
   id: string
   game_id: string

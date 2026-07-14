@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { dealGame, fetchPlayers, subscribeToPlayers } from '../lib/games'
 import { DEFAULT_SETTINGS } from '../lib/settings'
+import { QuitButton } from './QuitButton'
 import type { RoleMap } from '../lib/roles'
 import type { Game, GameSettings, Player } from '../types'
 
@@ -9,9 +10,10 @@ type Props = {
   isHost: boolean
   roles: RoleMap
   onLeave: () => void
+  onQuit: () => void
 }
 
-export function Lobby({ game, isHost, roles, onLeave }: Props) {
+export function Lobby({ game, isHost, roles, onLeave, onQuit }: Props) {
   const [players, setPlayers] = useState<Player[]>([])
   const [specials, setSpecials] = useState<Record<string, boolean>>({})
   const [plainWolves, setPlainWolves] = useState(1)
@@ -236,6 +238,7 @@ export function Lobby({ game, isHost, roles, onLeave }: Props) {
       >
         Leave
       </button>
+      {!isHost && <QuitButton onQuit={onQuit} />}
     </div>
   )
 }

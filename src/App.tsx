@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './lib/supabase'
-import { findActiveGame, fetchGame, fetchRoles, subscribeToGame } from './lib/games'
+import {
+  fetchActiveGames,
+  closeGame,
+  quitGame,
+  fetchGame,
+  fetchRoles,
+  subscribeToGame,
+} from './lib/games'
 import type { RoleMap } from './lib/roles'
+import type { ActiveGame } from './types'
 import { Home } from './components/Home'
 import { Lobby } from './components/Lobby'
 import { CardScreen } from './components/CardScreen'
@@ -16,6 +24,7 @@ function App() {
   const [game, setGame] = useState<Game | null>(null)
   const [isHost, setIsHost] = useState(false)
   const [roles, setRoles] = useState<RoleMap>({})
+  const [activeGames, setActiveGames] = useState<ActiveGame[]>([])
 
   // Load the (static) role roster once for display + setup.
   useEffect(() => {
@@ -41,13 +50,15 @@ function App() {
       }
       setUserId(uid)
 
-      // D8: on load, rejoin the game we were already in (if any).
+      // D8: on load, look up my rejoinable games. Auto-enter if there's exactly
+      // one; otherwise the chooser on Home lets me pick (never guess wrong).
       if (uid) {
         try {
-          const active = await findActiveGame(uid)
-          if (active) {
-            setGame(active.game)
-            setIsHost(active.isHost)
+          const active = await fetchActiveGames(uid)
+          setActiveGames(active)
+          if (active.length === 1) {
+            setGame(active[0].game)
+            setIsHost(active[0].isHost)
           }
         } catch {
           // Non-fatal — just start at the home screen.
@@ -61,6 +72,27 @@ function App() {
   function leave() {
     setGame(null)
     setIsHost(false)
+  }
+
+  async function closeActiveGame(id: string) {
+    try {
+      await closeGame(id)
+      setActiveGames((list) => list.filter((c) => c.game.id !== id))
+    } catch {
+      // non-fatal
+    }
+  }
+
+  // Player quits the current game for good (removes their seat), then goes home.
+  async function quitCurrentGame() {
+    if (!game) return
+    try {
+      await quitGame(game.id)
+      setActiveGames((list) => list.filter((c) => c.game.id !== game.id))
+    } catch {
+      // non-fatal
+    }
+    leave()
   }
 
   // Keep the game's status fresh so lobby -> dealing swaps the screen live.
@@ -83,6 +115,9 @@ function App() {
 
       {ready && !game && (
         <Home
+          activeGames={activeGames}
+          roles={roles}
+          onClose={closeActiveGame}
           onEnter={(g, host) => {
             setGame(g)
             setIsHost(host)
@@ -91,15 +126,29 @@ function App() {
       )}
 
       {ready && game && game.status === 'lobby' && (
-        <Lobby game={game} isHost={isHost} roles={roles} onLeave={leave} />
+        <Lobby game={game} isHost={isHost} roles={roles} onLeave={leave} onQuit={quitCurrentGame} />
       )}
 
       {ready && game && game.status === 'dealing' && (
-        <CardScreen game={game} isHost={isHost} roles={roles} userId={userId} onLeave={leave} />
+        <CardScreen
+          game={game}
+          isHost={isHost}
+          roles={roles}
+          userId={userId}
+          onLeave={leave}
+          onQuit={quitCurrentGame}
+        />
       )}
 
       {ready && game && game.status === 'in_play' && (
-        <PlayView game={game} isHost={isHost} roles={roles} userId={userId} onLeave={leave} />
+        <PlayView
+          game={game}
+          isHost={isHost}
+          roles={roles}
+          userId={userId}
+          onLeave={leave}
+          onQuit={quitCurrentGame}
+        />
       )}
 
       {ready && game && game.status === 'ended' && (

@@ -158,6 +158,16 @@ ID, never to the fact that they're anonymous.
 **Why:** Token persistence covers ~95% of real disconnect cases at near-zero cost, while the
 user-ID-centric model keeps a full account system a later add-on rather than a rewrite.
 
+**Refinement (2026-07-13) — "your active games" chooser instead of a single guessed restore.**
+One identity can be in several games (a hosted lobby it created + a game it joined), so silently
+restoring "the best guess" mis-fired (a stale hosted lobby hijacked players on reload). Now on
+load the app fetches **all** the identity's rejoinable games — hosted or joined, not `ended`, and
+**< 24h old** (in-person games auto-expire off the list; no background job, just a filter). If
+there's **exactly one** it auto-enters (fast path unchanged); **more than one** shows a chooser
+on Home so the user picks — the app never guesses wrong. The **host can "Close"** a game to drop
+it from the list (`close_game`, migration 0017). Supersedes the earlier `findActiveGame` priority
+heuristic.
+
 ---
 
 ## D9 — App-vs-GM operating model: "app computes, GM confirms; GM enters all actions" ✅
