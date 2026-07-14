@@ -31,6 +31,9 @@ export function HistoryPanel({ game, players, draftSeq, onJump }: Props) {
     if (e.type === 'death') {
       return { icon: '💀', text: `${name(p.player_id)} — ${causeLabel(p.cause as string)}` }
     }
+    if (e.type === 'recluse_reveal') {
+      return { icon: '🕯️', text: `${name(p.player_id)} revealed as Village Recluse (survived vote)` }
+    }
     if (e.type === 'night') {
       const parts: string[] = []
       if (p.wolf_victim) parts.push(`🐺 ${name(p.wolf_victim)}`)

@@ -175,6 +175,18 @@ export async function resolveNight(gameId: string, inputs: NightInputs): Promise
   if (error) throw error
 }
 
+// Player ids whose Village Recluse protection has been spent (revealed on a
+// day vote) — so the GM console can show the power is used.
+export async function fetchRevealedRecluses(gameId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('game_events')
+    .select('payload')
+    .eq('game_id', gameId)
+    .eq('type', 'recluse_reveal')
+  if (error) throw error
+  return (data ?? []).map((r) => (r as { payload: { player_id: string } }).payload.player_id)
+}
+
 // The whole event timeline for a game, oldest first — for the GM history view.
 export async function fetchEvents(gameId: string): Promise<GameEvent[]> {
   const { data, error } = await supabase

@@ -6,6 +6,7 @@ import {
   advancePhase,
   previewState,
   commitTo,
+  fetchRevealedRecluses,
   subscribeToCards,
 } from '../lib/games'
 import { roleInfo, type RoleMap } from '../lib/roles'
@@ -73,6 +74,8 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
   const [cause, setCause] = useState('day_vote')
   // Whether the history timeline is expanded (host).
   const [showHistory, setShowHistory] = useState(false)
+  // Players whose Village Recluse protection has been spent (host indicator).
+  const [revealedRecluses, setRevealedRecluses] = useState<string[]>([])
 
   useEffect(() => {
     let active = true
@@ -112,6 +115,12 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
       active = false
     }
   }, [draftSeq, game.id])
+
+  // Track which players' Recluse protection has been spent (host indicator).
+  useEffect(() => {
+    if (!isHost) return
+    fetchRevealedRecluses(game.id).then(setRevealedRecluses).catch(() => {})
+  }, [game.id, game.committed_seq, isHost])
 
   // Owed on-death shots (host only) — also pre-selects the cause dropdown so a
   // Hunter/BBW/Charming death auto-suggests the right shot cause to record.
@@ -302,6 +311,9 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
               <p className="truncate font-semibold">
                 {player.display_name}
                 {out && <span className="ml-2 text-xs text-red-400">OUT</span>}
+                {revealedRecluses.includes(player.id) && (
+                  <span className="ml-2 text-xs text-amber-400">🕯️ Recluse used</span>
+                )}
               </p>
               <div className="flex flex-wrap gap-1">
                 {[...cards].sort(byPick).map((c) => {

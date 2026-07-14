@@ -91,17 +91,11 @@ phase, scan this list and pull in anything that now fits.
   relationship between the History panel and the Accept/Cancel controls. (Raised 2026-07-13 —
   the mechanic is solid; this is polish/clarity.)
 
-- **Village Recluse protection (not yet implemented)** — the Recluse's ability is currently a
-  no-op (it dies like any card). Per GAME_RULES: the **first** time the Recluse is **voted out**
-  (cause `day_vote`) while its Recluse card is active, it is **not killed** — instead the vote is
-  registered (on the log, reversible) and the Recluse's **identity is revealed to everyone**;
-  the protection is then spent (subsequent votes kill normally). Applies to `day_vote` only —
-  not night kills, shots, or other causes. Implementation sketch: in `kill_active_card`, if
-  cause=`day_vote` and the dying (active) card is `village_recluse` and no prior reveal event
-  exists for that player → append a `recluse_reveal` event instead of a death (no card lost),
-  and show the GM the power is used (history label + a tag). Reveal to *players'* phones can be
-  verbal (GM) at first, app-surfaced later (like the end-game reveal, but one card mid-game).
-  Fits with E4 day-voting territory but can be built standalone. (Raised 2026-07-13 in testing.)
+- **Village Recluse protection — core built (2026-07-13).** First `day_vote` on an active
+  Recluse now logs a `recluse_reveal` (reversible) instead of killing (0015); the GM sees a
+  "🕯️ Recluse used" tag on the player + a history entry; later votes kill normally. Remaining
+  follow-up: **app-surface the reveal to players' phones** (currently the GM announces it
+  verbally) — like the end-game reveal but for one card mid-game.
 
 - **Witch prompt: protected victim reads as "no one attacked"** — when the Guardian Angel
   protected the wolves' victim, the night panel currently tells the GM "X was protected —
