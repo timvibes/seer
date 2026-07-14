@@ -105,6 +105,14 @@ phase, scan this list and pull in anything that now fits.
   attacked" (instead of revealing the protection), matching the optional GAME_RULES rule. Could
   later become a GM-configurable toggle (see GM pre-game rule tweaks).
 
+- **Player view of settings + hide-my-cards** — two player-side additions:
+  (1) let players open the same read-only **game settings** the GM can see (SettingsView) — fine
+  under the player-info principle since settings are the shared rules of this game, not another
+  player's secret; and (2) a **"Hide cards"** button that covers the player's own roles behind a
+  cover screen, so they can read the rules/settings on their phone without fear of someone
+  glimpsing their cards — revealing again requires an explicit **click + confirm** (not a single
+  tap). (Raised 2026-07-13.)
+
 - **Show the player's own name on their screen — done (2026-07-13).** The card-pick and play
   views now show "Playing as {name}" (matched via the player's user id).
 

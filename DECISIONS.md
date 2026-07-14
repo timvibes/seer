@@ -316,6 +316,13 @@ recording):**
 - **E4 — Day voting** (⌈alive÷3⌉ threshold, tie rules, Priest, wolf sacrifice).
 - **E5 — Mayor** (election, 1.5 weighted vote) **+ speaking-rights/timers.**
 
+**Update (2026-07-13) — E4/E5 promoted into v1.** Tim decided to build the full day phase before
+the planned UX/UI overhaul (so the game is feature-complete first, then polished once). So E4/E5
+are now in scope. **Open fork to resolve when scoping (next session):** how votes are entered —
+**players vote on their own phones** (recommended; the D9 hybrid-input escape hatch, natural for
+simultaneous voting; GM announces the result, nothing shown on phones) **vs. GM enters every
+vote**. Priest, wolf sacrifice, and Mayor accusation stay GM-entered either way.
+
 **Refinement (2026-07-12) — night info flow: "GM signals; app resolves" + reveal-at-day.**
 Two rulings from Tim shape E2:
 - **No victim notification, ever.** A night victim learns nothing at night; at day-start their
