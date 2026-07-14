@@ -23,6 +23,7 @@ type Props = {
   game: Game
   isHost: boolean
   roles: RoleMap
+  userId: string | null
   onLeave: () => void
 }
 
@@ -63,7 +64,7 @@ function PhaseBanner({ label }: { label: string | null }) {
   )
 }
 
-export function PlayView({ game, isHost, roles, onLeave }: Props) {
+export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   const [players, setPlayers] = useState<Player[]>([])
   // Reversal (host): draftSeq null = live at the committed tip; a number = the
@@ -137,8 +138,10 @@ export function PlayView({ game, isHost, roles, onLeave }: Props) {
     // place — so unrelated updates can't make the two cards swap.
     const ordered = [...cards].sort((a, b) => Number(b.base_active) - Number(a.base_active))
 
+    const myName = players.find((p) => p.user_id === userId)?.display_name
     return (
       <div className="w-full max-w-sm space-y-4">
+        {myName && <p className="text-lg font-semibold">Playing as {myName}</p>}
         <PhaseBanner label={phaseLabel(game)} />
         {out && (
           <p className="text-center text-lg font-semibold text-slate-300">

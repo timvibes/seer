@@ -152,11 +152,9 @@ export function NightPanel({ game, players, cards, roles }: Props) {
         <div className="space-y-2 rounded-lg border border-slate-700 p-2">
           <p className="text-sm text-slate-400">Witch</p>
           <p className="text-xs text-slate-400">
-            {!wolf
-              ? 'No one was attacked.'
-              : victimProtected
-                ? `${name(wolf)} was protected — nothing to save.`
-                : `Attacked: ${name(wolf)} (tell the Witch).`}
+            {!wolf || victimProtected
+              ? 'Tell the Witch: no one was attacked.'
+              : `Attacked: ${name(wolf)} (tell the Witch).`}
           </p>
           <label className="flex items-center gap-2 text-sm">
             <input

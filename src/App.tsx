@@ -95,11 +95,11 @@ function App() {
       )}
 
       {ready && game && game.status === 'dealing' && (
-        <CardScreen game={game} isHost={isHost} roles={roles} onLeave={leave} />
+        <CardScreen game={game} isHost={isHost} roles={roles} userId={userId} onLeave={leave} />
       )}
 
       {ready && game && game.status === 'in_play' && (
-        <PlayView game={game} isHost={isHost} roles={roles} onLeave={leave} />
+        <PlayView game={game} isHost={isHost} roles={roles} userId={userId} onLeave={leave} />
       )}
 
       {ready && game && game.status === 'ended' && (

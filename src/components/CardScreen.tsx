@@ -13,10 +13,11 @@ type Props = {
   game: Game
   isHost: boolean
   roles: RoleMap
+  userId: string | null
   onLeave: () => void
 }
 
-export function CardScreen({ game, isHost, roles, onLeave }: Props) {
+export function CardScreen({ game, isHost, roles, userId, onLeave }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   const [players, setPlayers] = useState<Player[]>([])
 
@@ -40,8 +41,10 @@ export function CardScreen({ game, isHost, roles, onLeave }: Props) {
 
   // --- Player view: only their own two cards (RLS guarantees it) ---
   if (!isHost) {
+    const myName = players.find((p) => p.user_id === userId)?.display_name
     return (
       <div className="w-full max-w-sm space-y-4">
+        {myName && <p className="text-lg font-semibold">Playing as {myName}</p>}
         <p className="text-sm text-slate-400">
           Your cards — tap one to make it your <b>active</b> (top) card.
         </p>

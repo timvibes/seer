@@ -97,18 +97,13 @@ phase, scan this list and pull in anything that now fits.
   follow-up: **app-surface the reveal to players' phones** (currently the GM announces it
   verbally) — like the end-game reveal but for one card mid-game.
 
-- **Witch prompt: protected victim reads as "no one attacked"** — when the Guardian Angel
-  protected the wolves' victim, the night panel currently tells the GM "X was protected —
-  nothing to save," which can confuse the GM's script. It should instead read like a quiet
-  night — "Tell the Witch: no one was attacked" — so the GM relays exactly that and the Witch
-  doesn't waste her save (this is the optional GAME_RULES rule: don't reveal a Guardian-saved
-  victim to the Witch). Small wording/logic tweak in NightPanel; ties to the GM pre-game rule
-  tweaks item (could later be a toggle). (Raised 2026-07-13.)
+- **Witch prompt: protected victim reads as "no one attacked" — done (2026-07-13).** When the
+  Guardian saved the wolves' victim, the NightPanel now tells the GM "Tell the Witch: no one was
+  attacked" (instead of revealing the protection), matching the optional GAME_RULES rule. Could
+  later become a GM-configurable toggle (see GM pre-game rule tweaks).
 
-- **Show the player's own name on their screen** — the player views (card pick + play view)
-  show a player's cards but not their display name; surface it so each player can confirm which
-  seat/name they're in. Small, self-contained (the name is already on their `players` row).
-  (Raised 2026-07-13.)
+- **Show the player's own name on their screen — done (2026-07-13).** The card-pick and play
+  views now show "Playing as {name}" (matched via the player's user id).
 
 ## Open questions to resolve before relevant phases
 - What are Tim's exact custom roles, night abilities, and win conditions? (Blocks the role
