@@ -1,0 +1,18 @@
+import type { Game, GameSettings } from '../types'
+
+// Defaults match the pre-settings hardcoded behaviour (and the SQL column
+// default in migration 0016).
+export const DEFAULT_SETTINGS: GameSettings = {
+  forbid_ga_wolf: true,
+  forbid_seer_wolf: true,
+  witch_told_when_protected: false,
+  specials_remaining_to_win: 1,
+  quiet_nights_to_win: 3,
+  no_first_night_kill: false,
+}
+
+// A game's settings, with any missing fields filled from the defaults.
+export const gameSettings = (game: Game): GameSettings => ({
+  ...DEFAULT_SETTINGS,
+  ...(game.settings ?? {}),
+})

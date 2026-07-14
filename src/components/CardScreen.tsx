@@ -4,8 +4,10 @@ import {
   fetchPlayers,
   setActiveCard,
   startGame,
+  dealGame,
   subscribeToCards,
 } from '../lib/games'
+import { gameSettings } from '../lib/settings'
 import { roleInfo, type RoleMap } from '../lib/roles'
 import type { Game, Player, Card } from '../types'
 
@@ -20,6 +22,7 @@ type Props = {
 export function CardScreen({ game, isHost, roles, userId, onLeave }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   const [players, setPlayers] = useState<Player[]>([])
+  const [redealing, setRedealing] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -95,17 +98,39 @@ export function CardScreen({ game, isHost, roles, userId, onLeave }: Props) {
     cards: cards.filter((c) => c.player_id === p.id),
   }))
 
+  // Re-deal the same composition + settings (roles = the current non-villager cards).
+  async function handleRedeal() {
+    const dealRoles = cards.filter((c) => c.role !== 'villager').map((c) => c.role)
+    setRedealing(true)
+    try {
+      await dealGame(game.id, dealRoles, gameSettings(game))
+    } catch {
+      // non-fatal
+    }
+    setRedealing(false)
+  }
+
   return (
     <div className="w-full max-w-md space-y-4">
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-slate-400">Deal — GM view (you see everyone):</p>
-        <button
-          type="button"
-          onClick={() => startGame(game.id)}
-          className="shrink-0 rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold hover:bg-indigo-500"
-        >
-          Start game →
-        </button>
+        <div className="flex shrink-0 gap-2">
+          <button
+            type="button"
+            onClick={handleRedeal}
+            disabled={redealing || cards.length === 0}
+            className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800 disabled:opacity-50"
+          >
+            {redealing ? 'Redealing…' : 'Redeal'}
+          </button>
+          <button
+            type="button"
+            onClick={() => startGame(game.id)}
+            className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold hover:bg-indigo-500"
+          >
+            Start game →
+          </button>
+        </div>
       </div>
       <ul className="space-y-2 text-left">
         {byPlayer.map(({ player, cards }) => (

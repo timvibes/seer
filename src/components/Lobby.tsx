@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { dealGame, fetchPlayers, subscribeToPlayers } from '../lib/games'
+import { DEFAULT_SETTINGS } from '../lib/settings'
 import type { RoleMap } from '../lib/roles'
-import type { Game, Player } from '../types'
+import type { Game, GameSettings, Player } from '../types'
 
 type Props = {
   game: Game
@@ -16,8 +17,12 @@ export function Lobby({ game, isHost, roles, onLeave }: Props) {
   const [plainWolves, setPlainWolves] = useState(1)
   const [bbw, setBbw] = useState(false)
   const [charming, setCharming] = useState(false)
+  const [settings, setSettings] = useState<GameSettings>(DEFAULT_SETTINGS)
   const [dealing, setDealing] = useState(false)
   const [dealError, setDealError] = useState<string | null>(null)
+
+  const setSetting = <K extends keyof GameSettings>(key: K, value: GameSettings[K]) =>
+    setSettings((s) => ({ ...s, [key]: value }))
 
   // The six powered Village roles the GM can toggle in.
   const specialRoles = Object.values(roles)
@@ -39,7 +44,7 @@ export function Lobby({ game, isHost, roles, onLeave }: Props) {
     setDealing(true)
     setDealError(null)
     try {
-      await dealGame(game.id, chosen)
+      await dealGame(game.id, chosen, settings)
       // On success the game status flips to 'dealing'; App swaps the screen.
     } catch (e) {
       setDealError((e as Error).message)
@@ -138,6 +143,66 @@ export function Lobby({ game, isHost, roles, onLeave }: Props) {
                 <span>{roles.charming_wolf?.emoji} Charming Wolf</span>
               </label>
             </div>
+          </div>
+
+          <div className="space-y-2 border-t border-slate-700 pt-3">
+            <p className="text-sm text-slate-400">Game settings</p>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={settings.forbid_ga_wolf}
+                onChange={(e) => setSetting('forbid_ga_wolf', e.target.checked)}
+              />
+              <span>Forbid Guardian Angel + Wolf on one player</span>
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={settings.forbid_seer_wolf}
+                onChange={(e) => setSetting('forbid_seer_wolf', e.target.checked)}
+              />
+              <span>Forbid Seer + Wolf on one player</span>
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={settings.no_first_night_kill}
+                onChange={(e) => setSetting('no_first_night_kill', e.target.checked)}
+              />
+              <span>Quiet first night (no pack kill on night 1)</span>
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={settings.witch_told_when_protected}
+                onChange={(e) => setSetting('witch_told_when_protected', e.target.checked)}
+              />
+              <span>Tell the Witch even when the wolves' victim was protected by the Guardian Angel</span>
+            </label>
+            <label className="flex items-center justify-between gap-2 text-sm">
+              <span>Wolves win when special roles remaining ≤</span>
+              <input
+                type="number"
+                min={0}
+                value={settings.specials_remaining_to_win}
+                onChange={(e) =>
+                  setSetting('specials_remaining_to_win', Math.max(0, Number(e.target.value)))
+                }
+                className="w-16 rounded-lg bg-slate-800 px-2 py-1"
+              />
+            </label>
+            <label className="flex items-center justify-between gap-2 text-sm">
+              <span>Village wins after quiet nights =</span>
+              <input
+                type="number"
+                min={1}
+                value={settings.quiet_nights_to_win}
+                onChange={(e) =>
+                  setSetting('quiet_nights_to_win', Math.max(1, Number(e.target.value)))
+                }
+                className="w-16 rounded-lg bg-slate-800 px-2 py-1"
+              />
+            </label>
           </div>
 
           <p className={`text-xs ${overfilled ? 'text-red-400' : 'text-slate-500'}`}>

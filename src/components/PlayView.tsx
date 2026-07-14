@@ -17,6 +17,7 @@ import { DayReveal } from './DayReveal'
 import { ShotsOwed } from './ShotsOwed'
 import { WinCheck } from './WinCheck'
 import { HistoryPanel } from './HistoryPanel'
+import { SettingsView } from './SettingsView'
 import type { Game, Player, Card, PreviewCard, PreviewState } from '../types'
 
 type Props = {
@@ -73,8 +74,9 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   const [preview, setPreview] = useState<PreviewState | null>(null)
   // The cause tagged onto the next hit the GM records.
   const [cause, setCause] = useState('day_vote')
-  // Whether the history timeline is expanded (host).
+  // Whether the history timeline / settings reference are expanded (host).
   const [showHistory, setShowHistory] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   // Players whose Village Recluse protection has been spent (host indicator).
   const [revealedRecluses, setRevealedRecluses] = useState<string[]>([])
 
@@ -252,6 +254,13 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
         <div className="flex items-center justify-between gap-3">
           <PhaseBanner label={phaseLabel(game)} />
           <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setShowSettings((v) => !v)}
+              className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
+            >
+              Settings
+            </button>
             {game.committed_seq > 1 && (
               <button
                 type="button"
@@ -273,6 +282,8 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
           </div>
         </div>
       )}
+
+      {!previewing && showSettings && <SettingsView game={game} />}
 
       {(showHistory || previewing) && (
         <HistoryPanel game={game} players={players} draftSeq={draftSeq} onJump={jumpTo} />

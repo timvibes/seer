@@ -28,17 +28,13 @@ phase, scan this list and pull in anything that now fits.
   phones instead of the GM entering everything, if GM data-entry proves heavy at the table. The
   committed model is GM-enters-all (DECISIONS D9); this is the escape hatch, decided after real
   play. Secret-sensitive actions would move to phones first (e.g. the Seer's target).
-- **GM pre-game rule tweaks (balancing settings)** — several rules have no single "correct"
-  value; they depend on how a given group wants to play. Let the Game Master adjust selected
-  rules before a game starts to tune/balance it. Prime candidates: the on-death firing rules
-  by cause (e.g. does the Big Bad Wolf shot / Charming linked death fire on a witch kill, a
-  priest kill, a wolf-on-wolf night kill, etc.), and whether the **Witch is told about a pack
-  victim the Guardian Angel already protected** (default: **not** told, to avoid wasting the
-  save potion), and the **win-condition thresholds** (e.g. change the wolves' "special-roles
-  down to one" bar to *down to two*, adjust the Double-Villager condition, etc.). For now these
-  ship as fixed defaults (see GAME_RULES *Ability timing schema*, the Guardian Angel / Witch
-  entries, and *Win conditions*); making them GM-configurable is deferred. Builds on the
-  roles-as-data model (DECISIONS D6).
+- **GM pre-game rule tweaks (balancing settings) — v1 built (2026-07-13).** A per-game
+  `settings` blob (migration 0016) set in the lobby, with these levers: forbidden pairing
+  toggles ([Guardian|Seer] + Wolf), win thresholds (specials-remaining, quiet-nights count),
+  Witch-told-when-protected, and a "quiet first night" (no pack kill night 1). **Remaining:**
+  per-game **on-death firing rules** (`fires_on`) overrides — deferred as the complex one (needs
+  per-game overrides of the global roles data); and any other rules that come up. Builds on
+  roles-as-data (DECISIONS D6).
 
 - ~~**Public event log / tracker for players**~~ — **RULED OUT (2026-07-13)** by the DECISIONS
   D1 refinement: player phones show only their own cards during the game — no public who-died-

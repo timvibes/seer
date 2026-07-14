@@ -9,6 +9,7 @@ import type {
   NightDeath,
   DeathEvent,
   GameEvent,
+  GameSettings,
 } from '../types'
 
 // The full role roster (global reference data — DECISIONS D6).
@@ -133,11 +134,17 @@ export function subscribeToGame(gameId: string, onChange: () => void): () => voi
 }
 
 // Host-only: deal two cards to every player from the GM's chosen composition
-// (a list of the non-villager role keys to include; villagers fill the rest).
-export async function dealGame(gameId: string, roles: string[]): Promise<void> {
+// (a list of the non-villager role keys to include; villagers fill the rest),
+// storing the GM's pre-game settings.
+export async function dealGame(
+  gameId: string,
+  roles: string[],
+  settings: GameSettings,
+): Promise<void> {
   const { error } = await supabase.rpc('deal_game', {
     p_game_id: gameId,
     p_roles: roles,
+    p_settings: settings,
   })
   if (error) throw error
 }

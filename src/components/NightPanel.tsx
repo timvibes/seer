@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { resolveNight, fetchNightEvents } from '../lib/games'
+import { gameSettings } from '../lib/settings'
 import type { RoleMap } from '../lib/roles'
 import type { Game, Player, Card, NightInputs } from '../types'
 
@@ -58,11 +59,16 @@ export function NightPanel({ game, players, cards, roles }: Props) {
     return isWolf(active.role) ? 'evil' : 'good'
   })()
 
+  const s = gameSettings(game)
+  const firstNightQuiet = s.no_first_night_kill && game.phase_number === 1
   const victimProtected = !!wolf && guardian === wolf
-  const canSave = witchActive && !saveUsed && !!wolf && !victimProtected
+  // The Witch isn't told about a victim the Guardian already saved (unless the
+  // game opts in) — so it reads as a quiet night to her.
+  const hideAttack = victimProtected && !s.witch_told_when_protected
+  const canSave = witchActive && !saveUsed && !!wolf && !hideAttack
   // The Witch may use only one potion per night — a save or a kill, not both.
   const saving = canSave && save && !witchKill
-  const packDies = !!wolf && !victimProtected && !saving
+  const packDies = !!wolf && !victimProtected && !saving && !firstNightQuiet
   const deaths = [packDies && name(wolf), witchKill && name(witchKill)].filter(Boolean)
 
   async function resolve() {
@@ -71,7 +77,7 @@ export function NightPanel({ game, players, cards, roles }: Props) {
     try {
       await resolveNight(game.id, {
         guardian_target: guardian || null,
-        wolf_victim: wolf || null,
+        wolf_victim: firstNightQuiet ? null : wolf || null,
         seer_target: seer || null,
         witch_save: saving,
         witch_kill_target: witchKill || null,
@@ -112,10 +118,20 @@ export function NightPanel({ game, players, cards, roles }: Props) {
       {wolvesActive && (
         <label className="block text-sm text-slate-400">
           Wolves attack
-          <select value={wolf} onChange={(e) => setWolf(e.target.value)} className={selectCls}>
+          <select
+            value={firstNightQuiet ? '' : wolf}
+            disabled={firstNightQuiet}
+            onChange={(e) => setWolf(e.target.value)}
+            className={`${selectCls} disabled:opacity-50`}
+          >
             <option value="">— no kill —</option>
             {options()}
           </select>
+          {firstNightQuiet && (
+            <span className="mt-1 block text-xs text-slate-500">
+              Quiet first night — no pack kill this night.
+            </span>
+          )}
         </label>
       )}
 
@@ -152,7 +168,7 @@ export function NightPanel({ game, players, cards, roles }: Props) {
         <div className="space-y-2 rounded-lg border border-slate-700 p-2">
           <p className="text-sm text-slate-400">Witch</p>
           <p className="text-xs text-slate-400">
-            {!wolf || victimProtected
+            {!wolf || hideAttack
               ? 'Tell the Witch: no one was attacked.'
               : `Attacked: ${name(wolf)} (tell the Witch).`}
           </p>

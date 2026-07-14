@@ -1,3 +1,13 @@
+// GM-configurable pre-game balancing rules (stored per game).
+export type GameSettings = {
+  forbid_ga_wolf: boolean
+  forbid_seer_wolf: boolean
+  witch_told_when_protected: boolean
+  specials_remaining_to_win: number
+  quiet_nights_to_win: number
+  no_first_night_kill: boolean
+}
+
 export type Game = {
   id: string
   code: string
@@ -7,6 +17,7 @@ export type Game = {
   phase_number: number | null
   committed_seq: number
   result: string | null // who won + why, set when the game ends
+  settings: Partial<GameSettings> | null
   created_at: string
 }
 

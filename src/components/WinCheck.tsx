@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchNightDeathCounts, endGame } from '../lib/games'
+import { gameSettings } from '../lib/settings'
 import type { RoleMap } from '../lib/roles'
 import type { Game, Card } from '../types'
 
@@ -19,6 +20,7 @@ export function WinCheck({ game, cards, roles }: Props) {
     fetchNightDeathCounts(game.id).then(setNightDeaths).catch(() => {})
   }, [game.id, game.committed_seq])
 
+  const s = gameSettings(game)
   const teamOf = (r: string) => roles[r]?.team
   const isSpecial = (r: string) => roles[r]?.is_special ?? false
 
@@ -33,7 +35,7 @@ export function WinCheck({ game, cards, roles }: Props) {
     if (nightDeaths[i] === 0) streak++
     else break
   }
-  const threeQuiet = streak >= 3
+  const enoughQuiet = streak >= s.quiet_nights_to_win
 
   // Wolves — every Double Villager (two villager cards) fully out.
   const byPlayer = new Map<string, Card[]>()
@@ -47,15 +49,16 @@ export function WinCheck({ game, cards, roles }: Props) {
   // Wolves — special-role cards down to one (guarded against a low-special deal).
   const totalSpecial = cards.filter((c) => isSpecial(c.role)).length
   const livingSpecial = cards.filter((c) => isSpecial(c.role) && !c.killed).length
-  const specialsDown = totalSpecial >= 2 && livingSpecial <= 1
+  const specialsDown =
+    totalSpecial > s.specials_remaining_to_win && livingSpecial <= s.specials_remaining_to_win
 
   const village = [
     allWolvesGone && 'all Werewolf cards eliminated',
-    threeQuiet && 'three quiet nights',
+    enoughQuiet && `${s.quiet_nights_to_win} quiet nights`,
   ].filter(Boolean) as string[]
   const wolves = [
     allDvOut && 'all Double Villagers eliminated',
-    specialsDown && 'special roles down to one',
+    specialsDown && `special roles down to ${s.specials_remaining_to_win}`,
   ].filter(Boolean) as string[]
 
   if (village.length === 0 && wolves.length === 0) return null
