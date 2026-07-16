@@ -211,14 +211,13 @@ with the Mayor election** (before any normal discussion):
 
 1. Any player may **put themselves on the ballot** (raise hand / opt in as a candidate).
 2. Each candidate gets **30 seconds** of speaking time.
-3. The **non-candidate players vote** (abstaining allowed). A candidate wins by a **majority of
-   the votes actually cast** — *not* a majority of all players. Because few votes may be cast,
-   a Mayor can be elected on very little: e.g. in a 9-player game with **7 candidates**, only
-   the **2 non-candidates** vote — if one votes for a candidate and the other abstains, that
-   candidate becomes Mayor with a **single vote** (1 of 1 cast = a majority).
-4. If no candidate has a majority of votes cast, the **top vote-getters** each get **another
-   30 seconds**, then a second vote.
-5. If it's **still tied / no majority**, the game simply has **no Mayor** for the whole game.
+3. The **non-candidate players vote** (abstaining allowed). **The candidate with the most votes
+   wins** — a simple **plurality**, *not* a majority: no threshold has to be cleared. Because
+   few votes may be cast, a Mayor can be elected on very little — e.g. in a 9-player game with
+   **7 candidates**, only the **2 non-candidates** vote, so a **single vote** can win it.
+4. If **two or more candidates tie for the most votes**, the tied candidates each get **another
+   30 seconds** of speaking, then a **second vote** is held.
+5. If it's **still tied**, the game simply has **no Mayor** for the whole game.
 
 **Recusal:** at **any moment during the election phase**, a candidate may **recuse** themselves.
 Once recused they are **out of the election entirely** — they **cannot be voted for** (removed

@@ -20,6 +20,7 @@ import { HistoryPanel } from './HistoryPanel'
 import { SettingsView } from './SettingsView'
 import { VotePanel } from './VotePanel'
 import { DayActions } from './DayActions'
+import { MayorPanel } from './MayorPanel'
 import { QuitButton } from './QuitButton'
 import type { Game, Player, Card, PreviewCard, PreviewState } from '../types'
 
@@ -84,6 +85,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
   // Whether the day-vote console / day-actions panel are open (host).
   const [voting, setVoting] = useState(false)
   const [dayActions, setDayActions] = useState(false)
+  const [electing, setElecting] = useState(false)
   // Players whose Village Recluse protection has been spent (host indicator).
   const [revealedRecluses, setRevealedRecluses] = useState<string[]>([])
 
@@ -147,10 +149,16 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
     // place — so unrelated updates can't make the two cards swap.
     const ordered = [...cards].sort((a, b) => Number(b.base_active) - Number(a.base_active))
 
-    const myName = players.find((p) => p.user_id === userId)?.display_name
+    const me = players.find((p) => p.user_id === userId)
+    const iAmMayor = !!me && me.id === game.mayor_player_id
     return (
       <div className="w-full max-w-sm space-y-4">
-        {myName && <p className="text-lg font-semibold">Playing as {myName}</p>}
+        {me && (
+          <p className="text-lg font-semibold">
+            Playing as {me.display_name}
+            {iAmMayor && <span className="ml-2 text-sm text-amber-400">🎖️ Mayor</span>}
+          </p>
+        )}
         <PhaseBanner label={phaseLabel(game)} />
         {out && (
           <p className="text-center text-lg font-semibold text-slate-300">
@@ -278,6 +286,15 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
                 History
               </button>
             )}
+            {!isNight && !game.mayor_player_id && (
+              <button
+                type="button"
+                onClick={() => setElecting((v) => !v)}
+                className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
+              >
+                Mayor
+              </button>
+            )}
             {!isNight && (
               <button
                 type="button"
@@ -319,6 +336,15 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
 
       {!previewing && isNight && (
         <NightPanel game={game} players={players} cards={cards} roles={roles} />
+      )}
+
+      {!previewing && !isNight && electing && (
+        <MayorPanel
+          game={game}
+          players={players}
+          cards={cards}
+          onDone={() => setElecting(false)}
+        />
       )}
 
       {!previewing && !isNight && dayActions && (
@@ -364,6 +390,9 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
             <div className="min-w-0 space-y-1">
               <p className="truncate font-semibold">
                 {player.display_name}
+                {player.id === game.mayor_player_id && (
+                  <span className="ml-2 text-xs text-amber-400">🎖️ Mayor</span>
+                )}
                 {out && <span className="ml-2 text-xs text-red-400">OUT</span>}
                 {revealedRecluses.includes(player.id) && (
                   <span className="ml-2 text-xs text-amber-400">🕯️ Recluse used</span>

@@ -15,6 +15,8 @@ type Props = {
 export function VotePanel({ game, players, cards, onDone }: Props) {
   const [votes, setVotes] = useState<Record<string, string[]>>({})
   const [target, setTarget] = useState<string | null>(null)
+  const [accused, setAccused] = useState('')
+  const [stands, setStands] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -22,9 +24,17 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
   const living = players.filter((p) => isLiving(p.id))
   const name = (pid: string) => players.find((p) => p.id === pid)?.display_name ?? '—'
 
+  // The Mayor's vote counts 1.5 — but only against the player they accused,
+  // and only when the accusation stands.
+  const mayor = game.mayor_player_id
+  const mayorLiving = !!mayor && isLiving(mayor)
+  const effectiveAccused = stands && accused ? accused : null
+
   const votedIds = Object.values(votes).flat()
   const unassigned = living.filter((p) => !votedIds.includes(p.id))
-  const countFor = (pid: string) => votes[pid]?.length ?? 0
+  const weigh = (t: string, vs: string[]) =>
+    vs.length + (effectiveAccused === t && mayor && vs.includes(mayor) ? 0.5 : 0)
+  const countFor = (pid: string) => weigh(pid, votes[pid] ?? [])
 
   const assign = (voterId: string) => {
     if (!target) return
@@ -36,7 +46,7 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
   // Live outcome preview: most votes AND >= ceil(living/3); ties → no one out.
   const threshold = Math.ceil(living.length / 3)
   const tallies = Object.entries(votes)
-    .map(([t, vs]) => ({ target: t, n: vs.length }))
+    .map(([t, vs]) => ({ target: t, n: weigh(t, vs) }))
     .filter((x) => x.n > 0)
   const top = tallies.length ? Math.max(...tallies.map((t) => t.n)) : 0
   const winners = tallies.filter((t) => t.n === top)
@@ -56,7 +66,7 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
     try {
       // Only send targets that actually got votes.
       const payload = Object.fromEntries(tallies.map((t) => [t.target, votes[t.target]]))
-      await resolveVote(game.id, payload)
+      await resolveVote(game.id, payload, effectiveAccused)
       onDone()
     } catch (e) {
       setError((e as Error).message)
@@ -71,6 +81,39 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
       <p className="text-sm font-semibold text-indigo-200">
         Day {game.phase_number} vote — threshold {threshold} of {living.length} living
       </p>
+
+      {mayorLiving && (
+        <div className="space-y-1 rounded-lg border border-amber-800 bg-amber-950/20 p-2">
+          <p className="text-xs text-amber-300">
+            🎖️ Mayor ({name(mayor!)}) — optional end-of-day accusation
+          </p>
+          <select
+            value={accused}
+            onChange={(e) => setAccused(e.target.value)}
+            className="w-full rounded-lg bg-slate-800 px-2 py-1 text-sm text-slate-100"
+          >
+            <option value="">— no accusation —</option>
+            {living
+              .filter((p) => p.id !== mayor)
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.display_name}
+                </option>
+              ))}
+          </select>
+          <label className="flex items-center gap-2 text-xs">
+            <input
+              type="checkbox"
+              checked={stands && !!accused}
+              disabled={!accused}
+              onChange={(e) => setStands(e.target.checked)}
+            />
+            <span className={accused ? '' : 'text-slate-500'}>
+              Accusation stands (Mayor's vote for them counts 1.5)
+            </span>
+          </label>
+        </div>
+      )}
 
       <div>
         <p className="mb-1 text-xs text-slate-400">1. Tap who's being voted for</p>

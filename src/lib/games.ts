@@ -204,13 +204,35 @@ export async function advancePhase(gameId: string): Promise<void> {
 }
 
 // Host: resolve the day vote. `votes` maps a target player id to the ids of the
-// players who voted for them; the server tallies, applies the threshold/tie
-// rules, records the vote, and eliminates the loser (if any).
+// players who voted for them; `accused` is the Mayor's accused player when the
+// accusation stands (their vote for that target then counts 1.5). The server
+// tallies, applies the threshold/tie rules, records the vote, and eliminates.
 export async function resolveVote(
   gameId: string,
   votes: Record<string, string[]>,
+  accused: string | null,
 ): Promise<void> {
-  const { error } = await supabase.rpc('resolve_vote', { p_game_id: gameId, p_votes: votes })
+  const { error } = await supabase.rpc('resolve_vote', {
+    p_game_id: gameId,
+    p_votes: votes,
+    p_accused: accused,
+  })
+  if (error) throw error
+}
+
+// Host: record the Mayor election result. `votes` maps candidate -> voter ids;
+// `mayor` is the winner (must hold a majority of votes cast) or null for
+// "no Mayor this game".
+export async function electMayor(
+  gameId: string,
+  votes: Record<string, string[]>,
+  mayor: string | null,
+): Promise<void> {
+  const { error } = await supabase.rpc('elect_mayor', {
+    p_game_id: gameId,
+    p_votes: votes,
+    p_mayor: mayor,
+  })
   if (error) throw error
 }
 

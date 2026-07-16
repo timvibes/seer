@@ -40,6 +40,10 @@ export function HistoryPanel({ game, players, draftSeq, onJump }: Props) {
           : `Vote — no elimination (threshold ${p.threshold as number})`,
       }
     }
+    if (e.type === 'mayor') {
+      const m = p.mayor as string | null
+      return { icon: '🎖️', text: m ? `${name(m)} elected Mayor` : 'Mayor election — no Mayor' }
+    }
     if (e.type === 'priest') {
       return {
         icon: '⛪',
