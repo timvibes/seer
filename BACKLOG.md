@@ -93,12 +93,18 @@ phase, scan this list and pull in anything that now fits.
   lightweight GM game log. (This substantially covers the *GM game log / history view* item
   above too; that could still get a dedicated, richer read-only screen later.)
 
-- **History timeline UX overhaul** — the clickable history works functionally (GM-only; jump to
-  a step, preview, Accept to restore) but the UI is confusing and needs a major pass: clearer
-  visual structure (group by day/night, indent sub-steps), better labels, an obvious indication
-  of where "live" vs the previewed point is, clearer entry/exit from preview mode, and a cleaner
-  relationship between the History panel and the Accept/Cancel controls. (Raised 2026-07-13 —
-  the mechanic is solid; this is polish/clarity.)
+- **UI/UX overhaul (the planned one — after v1 features are complete)** — per DECISIONS D12 the
+  whole app gets one design pass once the day phase (E4/E5) is done, rather than polishing a
+  moving target. The mechanics are all sound; this is purely presentation/clarity. Surfaces that
+  need rework, as flagged during testing:
+  - **GM day console** — it's accreting toggles (Settings / History / Actions / Run vote /
+    Advance) plus stacked panels (DayReveal, ShotsOwed, cause dropdown, player list). Needs a
+    coherent information architecture, not a pile of buttons. (Raised 2026-07-13.)
+  - **Day actions panel** (Priest / wolf sacrifice) and the **vote panel** — functional but rough.
+  - **History timeline** — the mechanic is solid (jump to a step, preview, Accept) but the UI is
+    confusing: needs clearer structure (group by day/night, indent sub-steps), better labels, an
+    obvious "live vs previewed point" indicator, and a cleaner entry/exit from preview mode.
+  - **Night panel**, lobby/setup, and the player views generally.
 
 - **Village Recluse protection — done (2026-07-13).** First `day_vote` on an active Recluse
   logs a `recluse_reveal` (reversible) instead of killing (0015); the GM sees a "🕯️ Recluse

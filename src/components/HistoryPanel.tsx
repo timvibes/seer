@@ -40,6 +40,12 @@ export function HistoryPanel({ game, players, draftSeq, onJump }: Props) {
           : `Vote — no elimination (threshold ${p.threshold as number})`,
       }
     }
+    if (e.type === 'priest') {
+      return {
+        icon: '⛪',
+        text: `Priest → ${name(p.target)} — ${p.hit_wolf ? 'wolf card dies' : 'wrong target, Priest dies'}`,
+      }
+    }
     if (e.type === 'recluse_reveal') {
       return { icon: '🕯️', text: `${name(p.player_id)} revealed as Village Recluse (survived vote)` }
     }

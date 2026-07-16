@@ -19,6 +19,7 @@ import { WinCheck } from './WinCheck'
 import { HistoryPanel } from './HistoryPanel'
 import { SettingsView } from './SettingsView'
 import { VotePanel } from './VotePanel'
+import { DayActions } from './DayActions'
 import { QuitButton } from './QuitButton'
 import type { Game, Player, Card, PreviewCard, PreviewState } from '../types'
 
@@ -80,8 +81,9 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
   // Whether the history timeline / settings reference are expanded (host).
   const [showHistory, setShowHistory] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
-  // Whether the day-vote console is open (host).
+  // Whether the day-vote console / day-actions panel are open (host).
   const [voting, setVoting] = useState(false)
+  const [dayActions, setDayActions] = useState(false)
   // Players whose Village Recluse protection has been spent (host indicator).
   const [revealedRecluses, setRevealedRecluses] = useState<string[]>([])
 
@@ -279,6 +281,15 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
             {!isNight && (
               <button
                 type="button"
+                onClick={() => setDayActions((v) => !v)}
+                className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
+              >
+                Actions
+              </button>
+            )}
+            {!isNight && (
+              <button
+                type="button"
                 onClick={() => setVoting((v) => !v)}
                 className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
               >
@@ -308,6 +319,16 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
 
       {!previewing && isNight && (
         <NightPanel game={game} players={players} cards={cards} roles={roles} />
+      )}
+
+      {!previewing && !isNight && dayActions && (
+        <DayActions
+          game={game}
+          players={players}
+          cards={cards}
+          roles={roles}
+          onDone={() => setDayActions(false)}
+        />
       )}
 
       {!previewing && !isNight && voting && (

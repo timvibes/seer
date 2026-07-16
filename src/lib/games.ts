@@ -214,6 +214,34 @@ export async function resolveVote(
   if (error) throw error
 }
 
+// Whether the Priest's one-time ability has been used in this game.
+export async function fetchPriestUsed(gameId: string): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('game_events')
+    .select('seq')
+    .eq('game_id', gameId)
+    .eq('type', 'priest')
+    .limit(1)
+  if (error) throw error
+  return (data ?? []).length > 0
+}
+
+// Host: the Priest points at a player. Wolf → their wolf card dies; otherwise
+// the Priest dies instead. One-time. (Not named use* — that's hook-reserved.)
+export async function priestAction(gameId: string, targetId: string): Promise<void> {
+  const { error } = await supabase.rpc('use_priest', { p_game_id: gameId, p_target: targetId })
+  if (error) throw error
+}
+
+// Host: a wolf sacrifices itself — ends the day immediately, straight to night.
+export async function wolfSacrifice(gameId: string, playerId: string): Promise<void> {
+  const { error } = await supabase.rpc('wolf_sacrifice', {
+    p_game_id: gameId,
+    p_player_id: playerId,
+  })
+  if (error) throw error
+}
+
 // Host: end the game (flips status to 'ended'), recording the public result
 // text (who won + why) so every player sees it.
 export async function endGame(gameId: string, result: string): Promise<void> {
