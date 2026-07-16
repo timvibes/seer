@@ -203,6 +203,17 @@ export async function advancePhase(gameId: string): Promise<void> {
   if (error) throw error
 }
 
+// Host: resolve the day vote. `votes` maps a target player id to the ids of the
+// players who voted for them; the server tallies, applies the threshold/tie
+// rules, records the vote, and eliminates the loser (if any).
+export async function resolveVote(
+  gameId: string,
+  votes: Record<string, string[]>,
+): Promise<void> {
+  const { error } = await supabase.rpc('resolve_vote', { p_game_id: gameId, p_votes: votes })
+  if (error) throw error
+}
+
 // Host: end the game (flips status to 'ended'), recording the public result
 // text (who won + why) so every player sees it.
 export async function endGame(gameId: string, result: string): Promise<void> {

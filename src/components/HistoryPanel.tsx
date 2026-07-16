@@ -31,6 +31,15 @@ export function HistoryPanel({ game, players, draftSeq, onJump }: Props) {
     if (e.type === 'death') {
       return { icon: '💀', text: `${name(p.player_id)} — ${causeLabel(p.cause as string)}` }
     }
+    if (e.type === 'vote') {
+      const elim = p.eliminated as string | null
+      return {
+        icon: '🗳️',
+        text: elim
+          ? `Vote — ${name(elim)} voted out (threshold ${p.threshold as number})`
+          : `Vote — no elimination (threshold ${p.threshold as number})`,
+      }
+    }
     if (e.type === 'recluse_reveal') {
       return { icon: '🕯️', text: `${name(p.player_id)} revealed as Village Recluse (survived vote)` }
     }

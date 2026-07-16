@@ -18,6 +18,7 @@ import { ShotsOwed } from './ShotsOwed'
 import { WinCheck } from './WinCheck'
 import { HistoryPanel } from './HistoryPanel'
 import { SettingsView } from './SettingsView'
+import { VotePanel } from './VotePanel'
 import { QuitButton } from './QuitButton'
 import type { Game, Player, Card, PreviewCard, PreviewState } from '../types'
 
@@ -79,6 +80,8 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
   // Whether the history timeline / settings reference are expanded (host).
   const [showHistory, setShowHistory] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  // Whether the day-vote console is open (host).
+  const [voting, setVoting] = useState(false)
   // Players whose Village Recluse protection has been spent (host indicator).
   const [revealedRecluses, setRevealedRecluses] = useState<string[]>([])
 
@@ -273,6 +276,15 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
                 History
               </button>
             )}
+            {!isNight && (
+              <button
+                type="button"
+                onClick={() => setVoting((v) => !v)}
+                className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
+              >
+                Run vote
+              </button>
+            )}
             {!isNight && nextPhaseLabel(game) && (
               <button
                 type="button"
@@ -296,6 +308,10 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
 
       {!previewing && isNight && (
         <NightPanel game={game} players={players} cards={cards} roles={roles} />
+      )}
+
+      {!previewing && !isNight && voting && (
+        <VotePanel game={game} players={players} cards={cards} onDone={() => setVoting(false)} />
       )}
 
       {!previewing && !isNight && <DayReveal game={game} players={players} cards={cards} />}

@@ -62,6 +62,12 @@ phase, scan this list and pull in anything that now fits.
   of the dead card still stays secret). Computable from the just-resolved night's death events.
   (Raised 2026-07-12 during E2 testing — strong candidate for the very next build.)
 
+- **Surface who-voted-for-whom in the history/GM log** — the `vote` event already stores the full
+  assignment map (`{target: [voter ids]}`) plus outcome/threshold/living (migration 0019), so the
+  data is there and reversible. The History row currently only summarises it ("Vote — Anna voted
+  out"). Add an expandable/detail view showing each target and who voted for them. Pure
+  presentation; pairs with the GM game log + history UX items. (Raised 2026-07-13.)
+
 - **GM game log / history view** — a GM-only screen, openable at any time, that lays out the
   whole game phase by phase (Night 1, Day 1, Night 2, …) and what happened in each: who the
   Guardian protected, the wolves' victim, the Seer's target + read, Witch save/kill, votes,
