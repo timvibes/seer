@@ -1,9 +1,47 @@
 import { useEffect, useState } from 'react'
-import { dealGame, fetchPlayers, subscribeToPlayers } from '../lib/games'
+import {
+  DndContext,
+  closestCenter,
+  MouseSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import {
+  SortableContext,
+  arrayMove,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { dealGame, fetchPlayers, setSeatOrder, subscribeToPlayers } from '../lib/games'
 import { DEFAULT_SETTINGS } from '../lib/settings'
 import { QuitButton } from './QuitButton'
 import type { RoleMap } from '../lib/roles'
 import type { Game, GameSettings, Player } from '../types'
+
+// A draggable player row (host only) — drag to match the seating at the table.
+function SeatRow({ player, index }: { player: Player; index: number }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: player.id,
+  })
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      {...attributes}
+      {...listeners}
+      className={`flex touch-none items-center gap-2 rounded bg-slate-800 px-3 py-3 ${
+        isDragging ? 'z-10 opacity-80 ring-2 ring-indigo-500' : ''
+      }`}
+    >
+      <span className="w-5 shrink-0 text-sm font-semibold text-indigo-300">{index + 1}</span>
+      <span className="min-w-0 flex-1 truncate">{player.display_name}</span>
+      <span className="shrink-0 select-none text-slate-500">⠿</span>
+    </li>
+  )
+}
 
 type Props = {
   game: Game
@@ -41,6 +79,28 @@ export function Lobby({ game, isHost, roles, onLeave, onQuit }: Props) {
   const capacity = 2 * players.length - 2 // max non-villager cards (≥1 double villager)
   const villagers = 2 * players.length - chosen.length
   const overfilled = chosen.length > capacity
+
+  // Drag on a phone shouldn't fight scrolling: touch needs a short press-hold,
+  // while a mouse drags immediately.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
+  )
+
+  // Reorder the table and persist seats 1..N.
+  function onDragEnd(e: DragEndEvent) {
+    const { active, over } = e
+    if (!over || active.id === over.id) return
+    const from = players.findIndex((p) => p.id === active.id)
+    const to = players.findIndex((p) => p.id === over.id)
+    if (from < 0 || to < 0) return
+    const next = arrayMove(players, from, to)
+    setPlayers(next)
+    setSeatOrder(
+      game.id,
+      next.map((p) => p.id),
+    ).catch(() => {})
+  }
 
   async function handleDeal() {
     setDealing(true)
@@ -81,17 +141,37 @@ export function Lobby({ game, isHost, roles, onLeave, onQuit }: Props) {
       <div className="text-left">
         <p className="mb-2 text-sm text-slate-400">
           Players ({players.length})
+          {isHost && players.length > 1 && ' — order them to match the table'}
         </p>
-        <ul className="space-y-1">
-          {players.map((p) => (
-            <li key={p.id} className="rounded bg-slate-800 px-3 py-2">
-              {p.display_name}
-            </li>
-          ))}
-          {players.length === 0 && (
-            <li className="px-3 py-2 text-slate-500">Waiting for players…</li>
-          )}
-        </ul>
+        {isHost && players.length > 1 ? (
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+            <SortableContext items={players.map((p) => p.id)} strategy={verticalListSortingStrategy}>
+              <ul className="space-y-1">
+                {players.map((p, i) => (
+                  <SeatRow key={p.id} player={p} index={i} />
+                ))}
+              </ul>
+            </SortableContext>
+          </DndContext>
+        ) : (
+          <ul className="space-y-1">
+            {players.map((p, i) => (
+              <li key={p.id} className="flex items-center gap-2 rounded bg-slate-800 px-3 py-2">
+                <span className="w-5 shrink-0 text-sm font-semibold text-indigo-300">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate">{p.display_name}</span>
+              </li>
+            ))}
+            {players.length === 0 && (
+              <li className="px-3 py-2 text-slate-500">Waiting for players…</li>
+            )}
+          </ul>
+        )}
+        {isHost && players.length > 1 && (
+          <p className="mt-1 text-xs text-slate-500">
+            Drag to match the seating at your table. These numbers are what players signal when
+            voting, and the order the speaking round walks around the circle.
+          </p>
+        )}
       </div>
 
       {isHost ? (
@@ -193,6 +273,47 @@ export function Lobby({ game, isHost, roles, onLeave, onQuit }: Props) {
                 className="w-16 rounded-lg bg-slate-800 px-2 py-1"
               />
             </label>
+            <label className="flex items-center justify-between gap-2 text-sm">
+              <span>Day discussion</span>
+              <select
+                value={settings.discussion_mode}
+                onChange={(e) =>
+                  setSetting('discussion_mode', e.target.value as GameSettings['discussion_mode'])
+                }
+                className="rounded-lg bg-slate-800 px-2 py-1"
+              >
+                <option value="round_robin">Mayor-managed round-robin</option>
+                <option value="free">Free speech</option>
+              </select>
+            </label>
+            {settings.discussion_mode === 'round_robin' && (
+              <>
+                <label className="flex items-center justify-between gap-2 text-sm">
+                  <span>Speaking time per player (s)</span>
+                  <input
+                    type="number"
+                    min={5}
+                    value={settings.speaking_seconds}
+                    onChange={(e) =>
+                      setSetting('speaking_seconds', Math.max(5, Number(e.target.value)))
+                    }
+                    className="w-20 rounded-lg bg-slate-800 px-2 py-1"
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-2 text-sm">
+                  <span>Overall round time (s)</span>
+                  <input
+                    type="number"
+                    min={30}
+                    value={settings.round_seconds}
+                    onChange={(e) =>
+                      setSetting('round_seconds', Math.max(30, Number(e.target.value)))
+                    }
+                    className="w-20 rounded-lg bg-slate-800 px-2 py-1"
+                  />
+                </label>
+              </>
+            )}
             <label className="flex items-center justify-between gap-2 text-sm">
               <span>Village wins after quiet nights =</span>
               <input

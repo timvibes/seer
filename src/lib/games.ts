@@ -11,6 +11,7 @@ import type {
   DeathEvent,
   GameEvent,
   GameSettings,
+  SpeakingRound,
 } from '../types'
 
 // The full role roster (global reference data — DECISIONS D6).
@@ -43,9 +44,42 @@ export async function fetchPlayers(gameId: string): Promise<Player[]> {
     .from('players')
     .select('*')
     .eq('game_id', gameId)
-    .order('created_at', { ascending: true })
+    .order('seat', { ascending: true, nullsFirst: false })
   if (error) throw error
   return data as Player[]
+}
+
+// Host: set the table's seating order — seats become 1..N in this order.
+export async function setSeatOrder(gameId: string, playerIds: string[]): Promise<void> {
+  const { error } = await supabase.rpc('set_seat_order', {
+    p_game_id: gameId,
+    p_player_ids: playerIds,
+  })
+  if (error) throw error
+}
+
+// Host: record a finished speaking round (per-player used seconds).
+export async function recordSpeakingRound(
+  gameId: string,
+  data: SpeakingRound,
+): Promise<void> {
+  const { error } = await supabase.rpc('record_speaking_round', {
+    p_game_id: gameId,
+    p_data: data,
+  })
+  if (error) throw error
+}
+
+// Every recorded speaking round, for cumulative per-player totals.
+export async function fetchSpeakingRounds(gameId: string): Promise<SpeakingRound[]> {
+  const { data, error } = await supabase
+    .from('game_events')
+    .select('payload')
+    .eq('game_id', gameId)
+    .eq('type', 'speaking_round')
+    .order('seq', { ascending: true })
+  if (error) throw error
+  return (data ?? []).map((r) => (r as { payload: SpeakingRound }).payload)
 }
 
 // All games the current identity can rejoin — hosted or joined — that aren't

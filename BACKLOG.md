@@ -100,7 +100,8 @@ phase, scan this list and pull in anything that now fits.
   - **GM day console** — it's accreting toggles (Settings / History / Actions / Run vote /
     Advance) plus stacked panels (DayReveal, ShotsOwed, cause dropdown, player list). Needs a
     coherent information architecture, not a pile of buttons. (Raised 2026-07-13.)
-  - **Day actions panel** (Priest / wolf sacrifice) and the **vote panel** — functional but rough.
+  - **Day actions panel** (Priest / wolf sacrifice), the **vote panel**, the **Mayor election**
+    panel, and the **speaking round** — all functional but rough.
   - **History timeline** — the mechanic is solid (jump to a step, preview, Accept) but the UI is
     confusing: needs clearer structure (group by day/night, indent sub-steps), better labels, an
     obvious "live vs previewed point" indicator, and a cleaner entry/exit from preview mode.

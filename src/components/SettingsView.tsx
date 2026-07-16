@@ -11,6 +11,13 @@ export function SettingsView({ game }: { game: Game }) {
     ['Tell Witch even if Guardian protected victim', s.witch_told_when_protected ? 'yes' : 'no'],
     ['Wolves win: specials remaining ≤', String(s.specials_remaining_to_win)],
     ['Village win: quiet nights =', String(s.quiet_nights_to_win)],
+    ['Day discussion', s.discussion_mode === 'free' ? 'free speech' : 'round-robin'],
+    ...(s.discussion_mode === 'round_robin'
+      ? ([
+          ['Speaking time per player', `${s.speaking_seconds}s`],
+          ['Overall round time', `${s.round_seconds}s`],
+        ] as [string, string][])
+      : []),
   ]
   return (
     <div className="rounded-lg border border-slate-700 p-2 text-left">

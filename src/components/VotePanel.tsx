@@ -22,7 +22,11 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
 
   const isLiving = (pid: string) => cards.some((c) => c.player_id === pid && !c.killed)
   const living = players.filter((p) => isLiving(p.id))
-  const name = (pid: string) => players.find((p) => p.id === pid)?.display_name ?? '—'
+  // Players signal their number, so show it wherever the GM is matching them up.
+  const name = (pid: string) => {
+    const p = players.find((x) => x.id === pid)
+    return p ? `${p.seat}. ${p.display_name}` : '—'
+  }
 
   // The Mayor's vote counts 1.5 — but only against the player they accused,
   // and only when the accusation stands.
@@ -127,7 +131,7 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
                 target === p.id ? 'bg-indigo-700 font-semibold' : 'bg-slate-800 hover:bg-slate-700'
               }`}
             >
-              {p.display_name}
+              {p.seat}. {p.display_name}
               {countFor(p.id) > 0 && ` · ${countFor(p.id)}`}
             </button>
           ))}
@@ -147,7 +151,7 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
                 onClick={() => assign(p.id)}
                 className={`${chip} bg-slate-800 hover:bg-slate-700`}
               >
-                + {p.display_name}
+                + {p.seat}. {p.display_name}
               </button>
             ))}
             {unassigned.length === 0 && (

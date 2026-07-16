@@ -21,7 +21,9 @@ import { SettingsView } from './SettingsView'
 import { VotePanel } from './VotePanel'
 import { DayActions } from './DayActions'
 import { MayorPanel } from './MayorPanel'
+import { SpeakingTimer } from './SpeakingTimer'
 import { QuitButton } from './QuitButton'
+import { gameSettings } from '../lib/settings'
 import type { Game, Player, Card, PreviewCard, PreviewState } from '../types'
 
 type Props = {
@@ -86,6 +88,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
   const [voting, setVoting] = useState(false)
   const [dayActions, setDayActions] = useState(false)
   const [electing, setElecting] = useState(false)
+  const [speaking, setSpeaking] = useState(false)
   // Players whose Village Recluse protection has been spent (host indicator).
   const [revealedRecluses, setRevealedRecluses] = useState<string[]>([])
 
@@ -155,7 +158,8 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
       <div className="w-full max-w-sm space-y-4">
         {me && (
           <p className="text-lg font-semibold">
-            Playing as {me.display_name}
+            <span className="mr-1 text-indigo-300">{me.seat}.</span>
+            {me.display_name}
             {iAmMayor && <span className="ml-2 text-sm text-amber-400">🎖️ Mayor</span>}
           </p>
         )}
@@ -295,6 +299,15 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
                 Mayor
               </button>
             )}
+            {!isNight && gameSettings(game).discussion_mode === 'round_robin' && (
+              <button
+                type="button"
+                onClick={() => setSpeaking((v) => !v)}
+                className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
+              >
+                Speaking
+              </button>
+            )}
             {!isNight && (
               <button
                 type="button"
@@ -336,6 +349,15 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
 
       {!previewing && isNight && (
         <NightPanel game={game} players={players} cards={cards} roles={roles} />
+      )}
+
+      {!previewing && !isNight && speaking && (
+        <SpeakingTimer
+          game={game}
+          players={players}
+          cards={cards}
+          onDone={() => setSpeaking(false)}
+        />
       )}
 
       {!previewing && !isNight && electing && (
@@ -389,6 +411,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
           >
             <div className="min-w-0 space-y-1">
               <p className="truncate font-semibold">
+                <span className="mr-1 text-indigo-300">{player.seat}.</span>
                 {player.display_name}
                 {player.id === game.mayor_player_id && (
                   <span className="ml-2 text-xs text-amber-400">🎖️ Mayor</span>

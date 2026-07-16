@@ -6,6 +6,9 @@ export type GameSettings = {
   specials_remaining_to_win: number
   quiet_nights_to_win: number
   no_first_night_kill: boolean
+  discussion_mode: 'round_robin' | 'free'
+  speaking_seconds: number // per-speaker countdown in the managed round-robin
+  round_seconds: number // overall round countdown
 }
 
 export type Game = {
@@ -41,7 +44,16 @@ export type Player = {
   game_id: string
   user_id: string
   display_name: string
+  seat: number | null // the number they're known by at the table
   created_at: string
+}
+
+// A finished speaking round, recorded on the timeline.
+export type SpeakingRound = {
+  first: string
+  direction: 'cw' | 'ccw'
+  allotted: number
+  times: Record<string, number> // player id -> seconds actually used
 }
 
 export type Card = {

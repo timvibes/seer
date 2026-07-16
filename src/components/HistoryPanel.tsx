@@ -40,6 +40,14 @@ export function HistoryPanel({ game, players, draftSeq, onJump }: Props) {
           : `Vote — no elimination (threshold ${p.threshold as number})`,
       }
     }
+    if (e.type === 'speaking_round') {
+      const times = (p.times ?? {}) as Record<string, number>
+      const total = Object.values(times).reduce((a, b) => a + b, 0)
+      return {
+        icon: '🗣️',
+        text: `Speaking round from ${name(p.first)} (${p.direction === 'ccw' ? '↺' : '↻'}) — ${total}s total`,
+      }
+    }
     if (e.type === 'mayor') {
       const m = p.mayor as string | null
       return { icon: '🎖️', text: m ? `${name(m)} elected Mayor` : 'Mayor election — no Mayor' }

@@ -9,6 +9,9 @@ export const DEFAULT_SETTINGS: GameSettings = {
   specials_remaining_to_win: 1,
   quiet_nights_to_win: 3,
   no_first_night_kill: false,
+  discussion_mode: 'round_robin',
+  speaking_seconds: 60,
+  round_seconds: 600,
 }
 
 // A game's settings, with any missing fields filled from the defaults.
