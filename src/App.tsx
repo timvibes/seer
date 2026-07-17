@@ -106,9 +106,20 @@ function App() {
     return unsub
   }, [game?.id])
 
+  // The GM's console owns the viewport: it's a three-zone spine with a thumb
+  // zone pinned to the bottom, so it can't sit in a centred stack under a title
+  // (D14). Every other screen keeps the centred shell.
+  const consoleMode = ready && !!game && game.status === 'in_play' && isHost
+
   return (
-    <main className="min-h-dvh flex flex-col items-center justify-center gap-6 bg-ground text-ink px-6 text-center">
-      <h1 className="text-3xl font-bold tracking-tight">Seer</h1>
+    <main
+      className={`flex flex-col bg-ground text-ink px-6 ${
+        consoleMode
+          ? 'h-dvh items-center overflow-hidden'
+          : 'min-h-dvh items-center justify-center gap-6 text-center'
+      }`}
+    >
+      {!consoleMode && <h1 className="text-3xl font-bold tracking-tight">Seer</h1>}
 
       {authError && <p className="max-w-sm text-red-400">Connection failed: {authError}</p>}
       {!ready && !authError && <p className="text-slate-400">Connecting…</p>}
@@ -159,7 +170,7 @@ function App() {
         <p className="text-slate-400">Game in progress…</p>
       )}
 
-      {userId && (
+      {userId && !consoleMode && (
         <p className="fixed bottom-2 right-2 text-xs text-slate-600">
           you: {userId.slice(0, 8)}
         </p>

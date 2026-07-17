@@ -390,6 +390,30 @@ downstream inherits it:
 **Verified mechanically:** `--color-ember` does not appear in the built CSS at all — nothing in the
 roster is actionable, so the two-budget rule is now enforced by the build, not just documented.
 
+**Implementation (step 2, 2026-07-17) — the spine.**
+- **The console owns the viewport.** `h-dvh`, and the app's `<h1>Seer</h1>` and the debug user-id are
+  **dropped on the console only** (other screens keep them). A title above the phase line is exactly
+  the chrome D14's top zone forbids, and the debug line collided with the thumb zone.
+- **Three zones:** top = phase label, quiet (`text-label`/`muted`, no longer indigo); middle = roster
+  + whatever panel is open, and **the only scrolling region**; bottom = the thumb zone.
+- **7 toggles → 1 "More" overflow.** Settings / History / Elect Mayor / Speaking round / Day actions
+  / Run vote all move inside, plus **Leave** (which the spine had no other home for). Panels still
+  render inline in the middle zone — step 4 promotes the day ones into a checklist.
+- **Ember arrives, exactly once.** The thumb zone owns it: `Advance to Night N` by day. The night's
+  `Resolve` was lifted to ember too (it was emerald, buried at the bottom of NightPanel) so the
+  invariant — *one ember on screen, and it is the next action* — holds in **both** phases. `bg-ember`
+  appears exactly twice in `src/`, day and night, never co-occurring: the rule is greppable.
+- **The prose help paragraph is gone** ("a hit removes the active card…"). A wall of instructions on
+  the console is the config-screen smell; the GM learns the mechanic once.
+- **Flexbox trap worth remembering:** `min-h-0` is required at every level of the spine. A flex child
+  defaults to `min-height:auto`, so without it the roster grows the column instead of scrolling
+  inside it — shoving the thumb zone off-screen, the one thing it must never do.
+
+**Where the legacy palette now survives on the console: one control.** The **cause dropdown** is the
+only thing left un-migrated in the GM's console (everything else is 100% tokens; the remaining
+`indigo`/`slate` in PlayView is all in the *player* view, which D14 excludes). Fittingly, step 5
+deletes that dropdown outright.
+
 ---
 
 ## D13 — Redesign direction: "The Signal Lamp"; the console is an instrument, the phone is a moment ✅

@@ -208,7 +208,7 @@ export function NightPanel({ game, players, cards, roles }: Props) {
         type="button"
         onClick={resolve}
         disabled={busy}
-        className="w-full rounded-lg bg-emerald-700 px-4 py-3 font-semibold hover:bg-emerald-600 disabled:opacity-50"
+        className="w-full rounded-lg bg-ember px-4 py-4 text-headline text-ground disabled:opacity-50"
       >
         {busy ? 'Resolving…' : `Resolve night → reveal (Day ${game.phase_number})`}
       </button>

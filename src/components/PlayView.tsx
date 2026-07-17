@@ -24,6 +24,7 @@ import { MayorPanel } from './MayorPanel'
 import { SpeakingTimer } from './SpeakingTimer'
 import { QuitButton } from './QuitButton'
 import { Roster } from './Roster'
+import { Overflow, type OverflowItem } from './Overflow'
 import { gameSettings } from '../lib/settings'
 import type { Game, Player, Card, PreviewCard, PreviewState } from '../types'
 
@@ -66,11 +67,7 @@ function nextPhaseLabel(game: Game): string | null {
 
 function PhaseBanner({ label }: { label: string | null }) {
   if (!label) return null
-  return (
-    <p className="text-center text-sm font-semibold uppercase tracking-wide text-indigo-300">
-      {label}
-    </p>
-  )
+  return <p className="text-label uppercase tracking-wide text-muted">{label}</p>
 }
 
 export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props) {
@@ -242,96 +239,59 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
   // Jump the private draft to a chosen timeline point (or back to live).
   const jumpTo = (seq: number) => setDraftSeq(seq >= game.committed_seq ? null : seq)
 
+  // The escape hatches, in one menu (D14): only what's reachable right now.
+  const overflowItems: OverflowItem[] = previewing
+    ? []
+    : [
+        { label: 'Settings', onSelect: () => setShowSettings((v) => !v) },
+        ...(game.committed_seq > 1
+          ? [{ label: 'History', onSelect: () => setShowHistory((s) => !s) }]
+          : []),
+        ...(!isNight && !game.mayor_player_id
+          ? [{ label: 'Elect Mayor', onSelect: () => setElecting((v) => !v) }]
+          : []),
+        ...(!isNight && gameSettings(game).discussion_mode === 'round_robin'
+          ? [{ label: 'Speaking round', onSelect: () => setSpeaking((v) => !v) }]
+          : []),
+        ...(!isNight ? [{ label: 'Day actions', onSelect: () => setDayActions((v) => !v) }] : []),
+        ...(!isNight ? [{ label: 'Run vote', onSelect: () => setVoting((v) => !v) }] : []),
+        { label: 'Leave', onSelect: onLeave },
+      ]
+
   return (
-    <div className="w-full max-w-md space-y-4">
-      {previewing ? (
-        <div className="space-y-3 rounded-lg border border-amber-500 bg-amber-950/40 p-3">
-          <p className="text-center text-sm font-semibold text-amber-300">
-            Previewing {previewPhaseLabel(preview) ?? '…'} — not applied yet. Players still
-            see the latest state.
+    // min-h-0 at every level: a flex child defaults to min-height:auto, which
+    // would let the roster grow the column instead of scrolling inside it —
+    // pushing the thumb zone off-screen, which is the one thing it can't do.
+    <div className="flex min-h-0 w-full max-w-md flex-1 flex-col">
+      {/* TOP — where am I. Quiet; it never competes with the thumb zone. */}
+      <header className="flex items-center justify-between gap-3 py-3">
+        <PhaseBanner label={previewing ? previewPhaseLabel(preview) : phaseLabel(game)} />
+        <Overflow items={overflowItems} />
+      </header>
+
+      {/* MIDDLE — the roster, plus whatever panel is open. Scrolls under the
+          fixed top and bottom zones. */}
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4">
+      {previewing && (
+        <div className="space-y-3 rounded-lg border border-line bg-surface p-3">
+          <p className="text-body text-ink">
+            Previewing — not applied yet. Players still see the latest state.
           </p>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => draftSeq != null && commitTo(game.id, draftSeq)}
-              className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold hover:bg-emerald-600"
+              className="rounded-lg border border-line px-3 py-2 text-label text-ink hover:bg-line"
             >
               Accept this point
             </button>
             <button
               type="button"
               onClick={() => setDraftSeq(null)}
-              className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
+              className="rounded-lg border border-line px-3 py-2 text-label text-muted hover:text-ink"
             >
               Cancel
             </button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex items-center justify-between gap-3">
-          <PhaseBanner label={phaseLabel(game)} />
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => setShowSettings((v) => !v)}
-              className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
-            >
-              Settings
-            </button>
-            {game.committed_seq > 1 && (
-              <button
-                type="button"
-                onClick={() => setShowHistory((s) => !s)}
-                className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
-              >
-                History
-              </button>
-            )}
-            {!isNight && !game.mayor_player_id && (
-              <button
-                type="button"
-                onClick={() => setElecting((v) => !v)}
-                className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
-              >
-                Mayor
-              </button>
-            )}
-            {!isNight && gameSettings(game).discussion_mode === 'round_robin' && (
-              <button
-                type="button"
-                onClick={() => setSpeaking((v) => !v)}
-                className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
-              >
-                Speaking
-              </button>
-            )}
-            {!isNight && (
-              <button
-                type="button"
-                onClick={() => setDayActions((v) => !v)}
-                className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
-              >
-                Actions
-              </button>
-            )}
-            {!isNight && (
-              <button
-                type="button"
-                onClick={() => setVoting((v) => !v)}
-                className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
-              >
-                Run vote
-              </button>
-            )}
-            {!isNight && nextPhaseLabel(game) && (
-              <button
-                type="button"
-                onClick={() => advancePhase(game.id)}
-                className="rounded-lg bg-indigo-700 px-3 py-2 text-sm font-semibold hover:bg-indigo-600"
-              >
-                Advance to {nextPhaseLabel(game)}
-              </button>
-            )}
           </div>
         </div>
       )}
@@ -400,28 +360,31 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
         </label>
       )}
 
-      <Roster
-        rows={rows}
-        roles={roles}
-        mayorPlayerId={game.mayor_player_id}
-        revealedRecluses={revealedRecluses}
-        onHit={
-          !previewing && !isNight ? (playerId) => killActiveCard(playerId, cause) : undefined
-        }
-      />
+        <Roster
+          rows={rows}
+          roles={roles}
+          mayorPlayerId={game.mayor_player_id}
+          revealedRecluses={revealedRecluses}
+          onHit={
+            !previewing && !isNight ? (playerId) => killActiveCard(playerId, cause) : undefined
+          }
+        />
+      </div>
 
-      <p className="text-xs text-slate-500">
-        {previewing
-          ? 'Step back through the timeline privately, then Accept to apply it — that’s the moment every phone updates.'
-          : 'A hit removes the active card; the reserve flips up. A second hit ends the player. Use Step back to reverse a mistake. Announce who was hit yourself.'}
-      </p>
-      <button
-        type="button"
-        onClick={onLeave}
-        className="w-full text-sm text-slate-400 hover:text-slate-200"
-      >
-        Leave
-      </button>
+      {/* BOTTOM — what now. The thumb zone, and the only ember on screen.
+          By day it owns Advance. At night the action still lives inside
+          NightPanel; step 3 moves it here when the night becomes a sequence. */}
+      {!previewing && !isNight && nextPhaseLabel(game) && (
+        <div className="-mx-6 shrink-0 border-t border-line bg-ground px-6 py-3">
+          <button
+            type="button"
+            onClick={() => advancePhase(game.id)}
+            className="w-full rounded-lg bg-ember px-4 py-4 text-headline text-ground"
+          >
+            Advance to {nextPhaseLabel(game)}
+          </button>
+        </div>
+      )}
     </div>
   )
 }
