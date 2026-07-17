@@ -76,11 +76,10 @@ phase, scan this list and pull in anything that now fits.
   so it's mostly a read + presentation layer. Distinct from the player-facing **Public event
   log** above (which shows only public info); this GM log shows everything. (Raised 2026-07-13.)
 
-- **Guided shot resolver (E3 Model A)** — instead of the GM recording each owed shot by hand
-  (current Model B: the app advises via the "Shots owed" banner), have the app auto-prompt the
-  GM for each shot target as a death chain unfolds and apply it step by step. Smoother at the
-  table; deferred because Model B reuses existing controls and is far less to build. Revisit if
-  the manual chain proves clunky in real play. (Raised 2026-07-13 during E3 scoping.)
+- ~~**Guided shot resolver (E3 Model A)**~~ — **PROMOTED INTO SCOPE (2026-07-13, DECISIONS D14).**
+  The redesign's thesis (the console knows the step, so it knows the cause) makes the advise-via-
+  banner + hand-pick-a-cause flow untenable. The chain must prompt for each shot target and apply
+  it step by step. No longer deferred; it's part of the console rebuild.
 
 - **End-game recap — built (2026-07-13).** Game-over screen shows the public result plus a full
   reveal of everyone's two cards (unlocked only once `status='ended'`, RLS migration 0014), with
@@ -93,10 +92,10 @@ phase, scan this list and pull in anything that now fits.
   lightweight GM game log. (This substantially covers the *GM game log / history view* item
   above too; that could still get a dedicated, richer read-only screen later.)
 
-- **UI/UX overhaul (the planned one — after v1 features are complete)** — per DECISIONS D12 the
-  whole app gets one design pass once the day phase (E4/E5) is done, rather than polishing a
-  moving target. The mechanics are all sound; this is purely presentation/clarity. Surfaces that
-  need rework, as flagged during testing:
+- **UI/UX overhaul (the planned one — v1 features are now complete)** — per DECISIONS D12 the
+  whole app gets one design pass. **Direction is now scoped (2026-07-13): see DECISIONS D13 →
+  [PRODUCT.md](PRODUCT.md) + [DESIGN.md](DESIGN.md).** The mechanics are sound; this is purely
+  presentation/clarity. Surfaces that need rework, as flagged during testing:
   - **GM day console** — it's accreting toggles (Settings / History / Actions / Run vote /
     Advance) plus stacked panels (DayReveal, ShotsOwed, cause dropdown, player list). Needs a
     coherent information architecture, not a pile of buttons. (Raised 2026-07-13.)

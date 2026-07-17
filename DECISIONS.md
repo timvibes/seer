@@ -290,6 +290,72 @@ and any spectator/dead-player view — kept out to keep the phase loop thin.
 
 ---
 
+## D14 — The console is a phase machine, not a dashboard ✅
+*2026-07-13*
+
+The confirmed design brief for the **GM's whole journey** (create → lobby → deal → in-play → end),
+shaped with `/impeccable shape` against D13's direction. Scope: production-ready; 6–8 players
+typical (the roster fits one phone screen); player-facing screens are **not** in this brief.
+
+**The thesis.** Today the console exposes every action always — 7 toggles (Settings/History/Mayor/
+Speaking/Actions/Run vote/Advance) plus stacked panels — regardless of phase. That is the disease.
+Instead every screen is one step in a sequence, on a fixed three-zone spine:
+- **Top — where am I:** phase + number, quiet, never competing.
+- **Middle — the roster:** all 6–8 players always visible (seat, name, cards, state).
+- **Bottom (thumb) — what now:** the step's prompt and *the* primary action; the only ember on screen.
+
+**The roster is the input surface.** The single biggest win: the night is currently a form of
+`<select>` dropdowns — indefensible one-handed in the dark. A step says "Guardian protects —" and
+the GM **taps a player in the roster**. One vocabulary everywhere: tap a person.
+
+**Sequence honesty.** Night is a strict rules-defined order (Guardian → Wolves → Seer → Witch →
+resolve), so it steps through, showing only roles that can act. Day is *not* strictly ordered (the
+Priest fires any time; a sacrifice ends it abruptly), so day is a checklist with a suggested path,
+never a wizard that traps you. Setup is a sequence too (who's here → seating → roles → rules →
+deal), so it doesn't feel like a different app.
+
+**This kills the cause dropdown.** If the console knows the step, it knows the cause (`day_vote`,
+`priest`, `hunter_shot`). Asking the GM to pick a cause from a menu is the config-screen smell and a
+fumble waiting to happen. **Consequence:** the backlogged *guided shot resolver* (E3 Model A) is
+**promoted into scope** — the chain must prompt for targets, not advise via banner. Manual hit +
+cause survives only as an explicit override inside the overflow.
+
+**Also:** 7 toggles collapse to **one overflow** (history/settings are escape hatches, not
+fixtures); reversal/preview becomes a full-screen mode you're unmistakably *in*.
+
+---
+
+## D13 — Redesign direction: "The Signal Lamp"; the console is an instrument, the phone is a moment ✅
+*2026-07-13*
+
+Scoped with the `impeccable` skill once v1 was feature-complete (per D12's "build first, then one
+design pass"). **The strategic and visual direction now lives in two dedicated root files —
+[PRODUCT.md](PRODUCT.md) (who/what/why) and [DESIGN.md](DESIGN.md) (how it looks). Read both
+before any UI work; they are the source of truth and this entry is only the pointer + rationale.**
+
+**The decisions that shape everything:**
+- **The GM is the primary user**, on a **phone, one-handed, at a dim table**, with people waiting.
+  Success is *"I never fumble."* When GM and player needs conflict, the GM wins.
+- **Dark is forced by the room, not chosen for style.** A bright screen in low evening light blinds
+  the GM, kills night vision, and shouts across the table.
+- **Two surfaces, opposite colour budgets.** The **console is an instrument** (Restrained: ember
+  ≤10%, reserved for the single next action — colour is information). The **player card screen is a
+  moment** (Committed: ember-drenched; it has nothing to signal, so colour costs nothing there).
+- **Ember/amber anchor**, a deliberate override of the palette seed's olive. Earned by keeping the
+  ground neutral-to-cool: warm ground + warm accent is the reflex that lands in tavern pastiche.
+- **One humanist sans**, no display type; tabular numerals. **Responsive motion** (state only, no
+  choreography), always with a `prefers-reduced-motion` alternative.
+- **Anti-references (all four):** not a SaaS dashboard, not a board-game app, not cliché horror, not
+  a config screen — plus two second-order traps named during scoping: **candlelit tavern** and
+  **phosphor-green terminal**.
+
+**Why it's recorded here:** CLAUDE.md's session ritual only points at DECISIONS.md and BACKLOG.md,
+so without this entry a future session would never discover PRODUCT.md / DESIGN.md and would
+contradict them. DESIGN.md is currently a **seed** — colours and fonts are intentionally unresolved
+until implementation; re-run `/impeccable document` once the redesign lands to capture real tokens.
+
+---
+
 ## D12 — The D9 engine: build the resolution spine first; day/vote/Mayor stay GM-run ✅
 *2026-07-12*
 

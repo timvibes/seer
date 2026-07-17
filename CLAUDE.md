@@ -16,6 +16,15 @@ Before writing any code or making design decisions, read these two files:
 - **[BACKLOG.md](BACKLOG.md)** — future improvements not yet in scope. Check this at the
   start of each new phase to see if any items should be promoted into the plan.
 
+**Before any UI/design work, also read:**
+- **[PRODUCT.md](PRODUCT.md)** — who Seer is for and why (the GM, one-handed at a dim table;
+  "I never fumble"), the positioning, personality, anti-references, and design principles.
+- **[DESIGN.md](DESIGN.md)** — the visual system: the "Signal Lamp" north star, the two colour
+  budgets (console = instrument, player screen = moment), and the named rules. Currently a
+  **seed** — colours/fonts resolve at implementation.
+
+See DECISIONS D13 for the rationale behind both.
+
 Then briefly say where we left off and what this session will tackle, before touching code.
 
 ---
