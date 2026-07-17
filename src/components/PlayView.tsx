@@ -11,8 +11,8 @@ import {
 } from '../lib/games'
 import { roleInfo, type RoleMap } from '../lib/roles'
 import { useOwedShots } from '../lib/useOwedShots'
+import { useNight } from '../lib/useNight'
 import { DEATH_CAUSES } from '../lib/causes'
-import { NightPanel } from './NightPanel'
 import { DayReveal } from './DayReveal'
 import { ShotsOwed } from './ShotsOwed'
 import { WinCheck } from './WinCheck'
@@ -134,6 +134,10 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
     if (!isHost) return
     fetchRevealedRecluses(game.id).then(setRevealedRecluses).catch(() => {})
   }, [game.id, game.committed_seq, isHost])
+
+  // The night sequence (host only). Drives both the roster's selection and the
+  // thumb zone, which is why it's a hook and not state inside a panel.
+  const night = useNight(game, players, cards, roles, isHost)
 
   // Owed on-death shots (host only) — also pre-selects the cause dropdown so a
   // Hunter/BBW/Charming death auto-suggests the right shot cause to record.
@@ -304,9 +308,6 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
 
       {!previewing && <WinCheck game={game} cards={cards} roles={roles} />}
 
-      {!previewing && isNight && (
-        <NightPanel game={game} players={players} cards={cards} roles={roles} />
-      )}
 
       {!previewing && !isNight && speaking && (
         <SpeakingTimer
@@ -368,21 +369,80 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
           onHit={
             !previewing && !isNight ? (playerId) => killActiveCard(playerId, cause) : undefined
           }
+          onSelect={!previewing && isNight && night.takesTarget ? night.select : undefined}
+          selectedId={isNight ? night.selectedId : null}
+          disabledIds={isNight ? night.disabledIds : []}
         />
       </div>
 
-      {/* BOTTOM — what now. The thumb zone, and the only ember on screen.
-          By day it owns Advance. At night the action still lives inside
-          NightPanel; step 3 moves it here when the night becomes a sequence. */}
-      {!previewing && !isNight && nextPhaseLabel(game) && (
-        <div className="-mx-6 shrink-0 border-t border-line bg-ground px-6 py-3">
-          <button
-            type="button"
-            onClick={() => advancePhase(game.id)}
-            className="w-full rounded-lg bg-ember px-4 py-4 text-headline text-ground"
-          >
-            Advance to {nextPhaseLabel(game)}
-          </button>
+      {/* BOTTOM — what now. The thumb zone, and the only ember on screen. */}
+      {!previewing && (isNight || nextPhaseLabel(game)) && (
+        <div className="-mx-6 shrink-0 space-y-2 border-t border-line bg-ground px-6 py-3">
+          {isNight ? (
+            <>
+              {/* Everything the GM needs to act is in this zone — the prompt,
+                  the pending choice, and the line to say out loud. Splitting it
+                  across the screen made them read both ends in the dark. */}
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-label text-muted">
+                  {night.prompt}
+                  {night.choice && <span className="text-ink"> — {night.choice}</span>}
+                </p>
+                <p className="text-label tabular-nums text-muted">
+                  {night.stepIndex + 1}/{night.stepCount}
+                </p>
+              </div>
+              {night.info && <p className="text-body text-ink">{night.info}</p>}
+              {night.spentPotions && <p className="text-label text-muted">{night.spentPotions}</p>}
+              {night.error && <p className="text-body text-ink">{night.error}</p>}
+              {night.witchSave ? (
+                // The night's one true binary: both choices sit under the thumb,
+                // so neither can hide up-screen. Ember acts, neutral declines.
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => night.witchSave?.choose(true)}
+                    className="rounded-lg bg-ember px-4 py-4 text-title text-ground"
+                  >
+                    {night.witchSave.saveLabel}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => night.witchSave?.choose(false)}
+                    className="rounded-lg border border-line px-4 py-4 text-title text-ink hover:border-ink"
+                  >
+                    Don't save
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={night.act}
+                  disabled={night.busy}
+                  className="w-full rounded-lg bg-ember px-4 py-4 text-headline text-ground disabled:opacity-50"
+                >
+                  {night.actionLabel}
+                </button>
+              )}
+              {night.canBack && (
+                <button
+                  type="button"
+                  onClick={night.back}
+                  className="w-full text-label text-muted hover:text-ink"
+                >
+                  Back
+                </button>
+              )}
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => advancePhase(game.id)}
+              className="w-full rounded-lg bg-ember px-4 py-4 text-headline text-ground"
+            >
+              Advance to {nextPhaseLabel(game)}
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -414,6 +414,73 @@ only thing left un-migrated in the GM's console (everything else is 100% tokens;
 `indigo`/`slate` in PlayView is all in the *player* view, which D14 excludes). Fittingly, step 5
 deletes that dropdown outright.
 
+**Implementation (step 3, 2026-07-17) — the night is a sequence; the roster is the input.**
+D14's biggest win lands: **all five night `<select>` dropdowns are gone.** NightPanel drops from
+**217 lines to 42**, and now renders only what the GM must *say out loud* (the Seer's read, the
+Witch's "who was attacked") plus the save potion — the one night choice that isn't a person.
+
+- **`src/lib/useNight.ts`** holds the sequence. It's a hook, not panel state, because the spine
+  splits the night across two zones — roster (middle) and prompt + action (bottom) — and both need
+  the same state. This is why Resolve was stranded in a box in step 2. Matches the `useOwedShots`
+  precedent.
+- **Select, then confirm** (chosen by Tim). Tapping marks a player with an **Ink outline — a choice,
+  not an action**, same vocabulary as the Witch's save toggle. The thumb zone keeps the one ember.
+  Rejected: tap-to-advance, which is one tap fewer but commits a dark-room mis-tap silently, against
+  the "never mis-taps" goal.
+- **The ember button's label carries the choice** — "No one" until you tap someone, then "Protect
+  Cara". So *skip needs no second control* and no step ever shows two actions. Tapping the selected
+  player again clears it, so "no one" is always reachable.
+- **Rules stay enforced by making things untappable, not by failing on tap:** last night's Guardian
+  target and (once the kill potion is spent) the whole roster at the Witch step go dim and inert,
+  with the info line saying why.
+- **Lifecycle trap:** the old panel unmounted at dawn, so its state reset for free. A hook in
+  PlayView never unmounts — so it explicitly resets on phase change, and refetches past nights on
+  phase change too. Without that, night 2 silently inherits night 1's targets and potion state.
+
+**Fixes from Tim's first play-test (2026-07-17):**
+- **🐛 Every night after the first was bricked.** `resolve()` sets `busy` and only clears it on
+  *failure* — fine when the old panel unmounted at dawn and remounted fresh. The hook doesn't
+  unmount, and the reset effect (written for exactly this class of bug!) cleared eight fields and
+  missed `busy`. So a *successful* resolve disabled every subsequent night's action button forever.
+  Diagnosed from Tim's description of the colour: `disabled:opacity-50` on ember reads as **dark
+  orange** on the dark ground — the button wasn't restyled, it was disabled.
+- **The Witch step was the one step with two input mechanisms** (a toggle up-screen *and* a roster
+  tap), which is why it felt wrong: the save drifted far from the thumb, so Tim went straight for
+  the big bottom button and committed "No potion" without seeing there was a decision. A fumble in
+  the core screen. **The Witch is now two steps** — `witch_save` (a true binary: two thumb-sized
+  buttons, ember acts / neutral declines, roster inert) then `witch_kill` (an ordinary tap-a-player
+  step). Committing to the save drops the kill step, so advancing lands on resolve either way. Every
+  step now has exactly one input.
+- **`takesTarget`** makes "does this step aim at a person?" explicit — the roster was tappable at the
+  resolve step and on a quiet first night, where there is nothing to aim at.
+- **🐛 One-potion-per-night was violable via Back:** pick a kill target → Back → "Save Anna" left the
+  stale target set, and since `saving` requires `!witchKill`, the server got a *kill* while the
+  screen said save. Choosing the save now clears the target.
+
+**Fixes from Tim's second play-test (2026-07-17) — the button was lying, and info was split.**
+- **The ember button claimed to *do* the action, but the action had already happened.** Tapping the
+  Seer's target computes the read instantly; by the time "Inspect 5" appeared, the inspection was
+  done — so the button read as an imperative for a thing already finished. (Root cause: the mockup
+  Tim approved said **"Confirm — Cara"**; the build "improved" it to an action verb, which is exactly
+  what broke the honesty.) **The button now means one thing everywhere — advance — and names where
+  it goes: "Next: Witch", and "Resolve night → Day 2" at the end.** It never claims to perform
+  anything. Bonus: it names the role to call next, so the GM can say "Witch, wake up" off the button.
+- **Information was split across both ends of the screen** (prompt at the bottom, the read at the
+  top), forcing the GM to read both ends of a dark screen for one step. **Everything the GM reads or
+  acts on now lives in the thumb zone**: prompt, the pending choice (`— Eve`, live as you tap), the
+  relay line ("Eve reads GOOD"), spent-potion note, and the action. The roster is purely the tap
+  surface. **NightPanel.tsx is deleted** — the spine has no top-half night content left.
+- **General principle banked:** a button label must describe *pressing it*, not the state it produces.
+  If the effect is already visible when the button appears, an action verb on it is a lie. This will
+  govern the day steps too.
+
+**⚠️ Secrecy near-miss, caught pre-commit (D1).** Hooks must run before PlayView's non-host early
+return, so `useNight` initially ran **on player phones** and called `fetchNightEvents` — asking the
+server for every night payload: wolf victim, Seer target, Witch kill, charm. Fixed with an
+`enabled` guard, exactly as `useOwedShots` already did for the same function. **The lesson worth
+keeping: any hook added above that early return is, by default, running on players' devices.**
+Secrets are never sent, not merely hidden.
+
 ---
 
 ## D13 — Redesign direction: "The Signal Lamp"; the console is an instrument, the phone is a moment ✅

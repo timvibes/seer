@@ -10,6 +10,16 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **Night thumb-zone hierarchy is inverted** — the ember button only means "advance", yet it's the
+  biggest thing on screen, while the line that carries the *actual* moment (the Seer read to signal,
+  "tell the Witch X was attacked", the resulting deaths) is set small above it. The eye lands on the
+  least important element. The relay/info line should visually dominate the step; the advance button
+  can recede once the choice is made — it's the payload that matters, not the "next". Possible
+  directions: make the info line the headline of the zone and demote the button to a quieter bar;
+  or fold the button's meaning into the info so there aren't two competing focal points. Whole-night
+  concern, not just the Witch. Ties into D14's "answer 'what now?' before it's asked" — right now the
+  *what* is smaller than the *next*. (Raised by Tim 2026-07-17, after step 3 held in play-testing.)
+
 - **Replace role emoji with monochrome icons** — the role emoji (🐺 🔮 👤 …) are the **only thing on
   the console that can't participate in the token system**. A single-colour SVG inherits
   `currentColor`, so a killed card's icon dims to `muted` with its text for free; an emoji stays
