@@ -107,7 +107,7 @@ function App() {
   }, [game?.id])
 
   return (
-    <main className="min-h-dvh flex flex-col items-center justify-center gap-6 bg-slate-950 text-slate-100 px-6 text-center">
+    <main className="min-h-dvh flex flex-col items-center justify-center gap-6 bg-ground text-ink px-6 text-center">
       <h1 className="text-3xl font-bold tracking-tight">Seer</h1>
 
       {authError && <p className="max-w-sm text-red-400">Connection failed: {authError}</p>}

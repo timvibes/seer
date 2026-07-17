@@ -23,6 +23,7 @@ import { DayActions } from './DayActions'
 import { MayorPanel } from './MayorPanel'
 import { SpeakingTimer } from './SpeakingTimer'
 import { QuitButton } from './QuitButton'
+import { Roster } from './Roster'
 import { gameSettings } from '../lib/settings'
 import type { Game, Player, Card, PreviewCard, PreviewState } from '../types'
 
@@ -238,10 +239,6 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
     const pcards = sourceCards.filter((c) => c.player_id === p.id)
     return { player: p, cards: pcards, ...statusOf(pcards) }
   })
-  // Fixed positions by the player's original pick (base_active first) — cards
-  // never swap sides when one is killed; we only restyle in place.
-  const byPick = (a: PreviewCard, b: PreviewCard) => Number(b.base_active) - Number(a.base_active)
-
   // Jump the private draft to a chosen timeline point (or back to live).
   const jumpTo = (seq: number) => setDraftSeq(seq >= game.committed_seq ? null : seq)
 
@@ -403,54 +400,15 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
         </label>
       )}
 
-      <ul className="space-y-2 text-left">
-        {rows.map(({ player, cards, out }) => (
-          <li
-            key={player.id}
-            className="flex items-center justify-between gap-3 rounded-lg border border-slate-700 p-3"
-          >
-            <div className="min-w-0 space-y-1">
-              <p className="truncate font-semibold">
-                <span className="mr-1 text-indigo-300">{player.seat}.</span>
-                {player.display_name}
-                {player.id === game.mayor_player_id && (
-                  <span className="ml-2 text-xs text-amber-400">🎖️ Mayor</span>
-                )}
-                {out && <span className="ml-2 text-xs text-red-400">OUT</span>}
-                {revealedRecluses.includes(player.id) && (
-                  <span className="ml-2 text-xs text-amber-400">🕯️ Recluse used</span>
-                )}
-              </p>
-              <div className="flex flex-wrap gap-1">
-                {[...cards].sort(byPick).map((c) => {
-                  const info = roleInfo(roles, c.role)
-                  const cls = c.killed
-                    ? 'bg-slate-800 text-slate-500 line-through'
-                    : c.is_active
-                      ? 'bg-indigo-800'
-                      : 'bg-slate-800 text-slate-400'
-                  const tag = c.killed ? 'killed' : c.is_active ? 'active' : 'reserve'
-                  return (
-                    <span key={c.id} className={`rounded px-2 py-1 text-xs ${cls}`}>
-                      {info.emoji} {info.name} · {tag}
-                    </span>
-                  )
-                })}
-                {cards.length === 0 && <span className="text-sm text-slate-500">—</span>}
-              </div>
-            </div>
-            {!previewing && !isNight && !out && (
-              <button
-                type="button"
-                onClick={() => killActiveCard(player.id, cause)}
-                className="shrink-0 rounded-lg bg-red-700 px-3 py-2 text-sm font-semibold hover:bg-red-600"
-              >
-                Hit
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
+      <Roster
+        rows={rows}
+        roles={roles}
+        mayorPlayerId={game.mayor_player_id}
+        revealedRecluses={revealedRecluses}
+        onHit={
+          !previewing && !isNight ? (playerId) => killActiveCard(playerId, cause) : undefined
+        }
+      />
 
       <p className="text-xs text-slate-500">
         {previewing

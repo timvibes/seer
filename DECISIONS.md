@@ -358,6 +358,38 @@ cause survives only as an explicit override inside the overflow.
 **Also:** 7 toggles collapse to **one overflow** (history/settings are escape hatches, not
 fixtures); reversal/preview becomes a full-screen mode you're unmistakably *in*.
 
+**Build order (agreed 2026-07-17):** 1. roster → 2. spine (3 zones + overflow) → 3. night as a
+sequence → 4. day as a checklist → 5. guided shot resolver → 6. setup sequence + reversal mode.
+
+**Implementation (step 1, 2026-07-17) — the roster + the state vocabulary.**
+The console today spends **four accent colours 100×** (indigo 40, red 24, emerald 18, amber 18).
+**Indigo is the de facto primary** — phase banner, seat numbers, active card, Advance — so the
+redesign's real change is not "drop red/green" (as D15 first framed it) but **all four collapse to
+one ember + the neutral ramp**, with ember reserved for the single next action.
+
+**The state vocabulary — "recede + the word"** (chosen by Tim from three options). Everything
+downstream inherits it:
+- **Living row:** Ink name on a `surface` chip with a `line` border. **Out row:** the whole row drops
+  to `muted` on the bare ground, chip gone, labelled "Out". So the GM's #1 glance question — *who's
+  still in?* — is answered by **brightness, before a single character is read** (The Glance Rule).
+- **Cards:** active = Ink; reserve = Muted; killed = Muted + strikethrough. Card state is never
+  actionable, so it never takes ember (The Spent Signal Rule).
+- **The out row keeps a `border-transparent`** so rows never resize as players die — a roster that
+  reflows under the GM's thumb is a mis-tap waiting to happen.
+- **No reordering, ever.** Dead players do *not* sink to the bottom: seat order is load-bearing
+  (E5b seating order + the ordered speaking round), so the roster always reads in seat order.
+- **Badges are words, not emoji** (`Mayor`, `Recluse used`, formerly 🎖️/🕯️). **Role emoji stay for
+  now**, earning their keep as identity at a glance — but they are a known hole: emoji are the only
+  thing on the console that can't ride the ramp (they stay full-colour and full-brightness even on a
+  struck-through killed card, because they ignore `currentColor`). Confirmed 2026-07-17 that they
+  should become monochrome SVG icons → **BACKLOG**.
+- **Per-row "Hit" is deliberately neutral, not ember** — there is one per row, and ember marks *one*
+  thing. The bottom zone claims ember in step 2; Hit disappears in step 3 when the roster itself
+  becomes the input surface.
+
+**Verified mechanically:** `--color-ember` does not appear in the built CSS at all — nothing in the
+roster is actionable, so the two-budget rule is now enforced by the build, not just documented.
+
 ---
 
 ## D13 — Redesign direction: "The Signal Lamp"; the console is an instrument, the phone is a moment ✅

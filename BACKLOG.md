@@ -10,6 +10,18 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **Replace role emoji with monochrome icons** — the role emoji (🐺 🔮 👤 …) are the **only thing on
+  the console that can't participate in the token system**. A single-colour SVG inherits
+  `currentColor`, so a killed card's icon dims to `muted` with its text for free; an emoji stays
+  full-colour and full-brightness regardless, so a struck-through "🐺 Werewolf" still has a bright
+  wolf beside it. That is a hole in the two-budget rule (DESIGN.md), not a taste preference. Also
+  fixes emoji rendering differently per-platform. Notes: **[game-icons.net](https://game-icons.net)**
+  is the strong candidate — it's the one library with real werewolf/seer/witch/guardian
+  iconography, monochrome SVG, permissively licensed; generic sets (Lucide, Phosphor) have the UI
+  glyphs but not the roles. Icons should be inlined/subsetted, not a runtime font. Badge emoji
+  (🎖️ Mayor / 🕯️ Recluse) are already gone — replaced by plain words (DECISIONS D14, step 1).
+  (Raised by Tim 2026-07-17.)
+
 - **Self-host Fira Sans** — the font currently loads from Google Fonts (`index.html`), which is the
   minimum that works and is fine today because there is no service worker yet. **When the PWA lands,
   this must move to self-hosted, subsetted `woff2` files in `public/`** — an offline PWA that
