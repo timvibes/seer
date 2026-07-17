@@ -7,6 +7,41 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D15 — The tokens are resolved: ember on a cool-neutral ground, Fira Sans, fixed 14/16/18/22 ✅
+*2026-07-17*
+
+D13 deliberately left DESIGN.md's colours and fonts as `[to be resolved during implementation]`.
+They are now resolved and live in code as a Tailwind v4 `@theme` block in
+[src/index.css](src/index.css). **[DESIGN.md](DESIGN.md) holds the values + full rationale; this
+entry is the pointer and the consequences.**
+
+**The calls that were made:**
+- **Ember = `oklch(0.74 0.165 62)` (`#f38f17`).** Lightness 0.74 is not arbitrary — it is the
+  crossover where ember hits the same contrast (7.96:1) *as text on the dark* and *as a fill with
+  dark text on it*. So a single token serves both colour budgets: the console's next-action button
+  and the drenched player card screen. No second ember value needed.
+- **The ground is cooler and less blue than stock `slate`** (chroma 0.012 vs ~0.04). Slate reads as
+  *blue*, not *neutral-cool*, and competes with the ember rather than setting it off (The Cold
+  Ground Rule). Ground is also not pure black — black + ember halates on OLED.
+- **Muted sits high on the ramp** (0.72, ≈`slate-400`), because `slate-500` (~0.55) fails the
+  dim-room glance requirement. The console uses `slate-500` 33× today.
+- **Fira Sans**, not Inter. Linear is the positive reference but its font is a neutral grotesque,
+  which contradicts DESIGN.md's explicit "humanist rather than geometric". Fira was drawn for
+  small phone screens, which is the entire brief. Loaded from Google Fonts for now.
+- **Headline breaks the ratio on purpose** (1.22 vs the stated ~1.125–1.2). It is the glance target
+  and has to win; the other three steps stay a tight even block.
+
+**Two consequences for the D14 build:**
+1. **No red, no green.** The resolved palette is ember + the neutral ramp and nothing else. Death /
+   alive / abstained are *state*, not signals, and The Spent Signal Rule puts them on the neutral
+   ramp, shape, or a word. The console currently uses `red` (~20×) and `emerald` (~11×) for exactly
+   these — that is a **behavioural change to make, not a find-and-replace**.
+2. **Nothing is migrated yet, by design.** Components still use stock `slate`/`red`/`emerald`, so
+   the app looks identical today. Tailwind v4 tree-shakes unused theme variables, so the colour
+   tokens don't even emit until a component uses them. `--font-sans` is the exception: Preflight
+   wires it to `--default-font-family`, so **Fira Sans applies document-wide immediately** — the one
+   visible change from this session.
+
 ## D1 — Server-authoritative secrecy is the north star ✅
 *2026-07-06*
 

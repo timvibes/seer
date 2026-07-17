@@ -10,6 +10,13 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **Self-host Fira Sans** — the font currently loads from Google Fonts (`index.html`), which is the
+  minimum that works and is fine today because there is no service worker yet. **When the PWA lands,
+  this must move to self-hosted, subsetted `woff2` files in `public/`** — an offline PWA that
+  fetches its typeface from a third-party CDN will fall back to a system font exactly when the GM
+  has no signal at the table. Also removes a render-blocking cross-origin request on the one screen
+  that has to be readable at a glance. (Deferred 2026-07-17, DECISIONS D15.)
+
 - **QR-code join flow** — a faster way to join than typing a room code. The GM's lobby shows a
   **QR code** encoding a join link (e.g. `/join?code=ABCD`); a player scans it, the app opens
   straight to a "type your name → Join" screen with the room code already filled in, then joins

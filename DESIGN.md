@@ -1,4 +1,5 @@
-<!-- SEED: re-run /impeccable document once there's code to capture the actual tokens and components. -->
+<!-- Tokens (colour + type) are resolved and live in src/index.css. Components are NOT yet captured:
+     re-run /impeccable document once the D14 redesign lands to document the real component set. -->
 ---
 name: Seer
 description: A confident co-pilot for game-mastering Double Werewolf — an instrument in the dark, an ember where it matters.
@@ -28,12 +29,34 @@ Dark is not a style choice; the room chose it. These games are played in low eve
 
 A cold, neutral dark ground carrying a single warm ember that behaves like a light source rather than a paint.
 
+Resolved in OKLCH so lightness and warmth are tuned independently. These live in code as a
+Tailwind `@theme` block in [src/index.css](src/index.css) — that file is the source in code, this
+table is the source of intent. Contrast ratios are against Ground.
+
 ### Primary
-- **Ember** (`[to be resolved during implementation]` — amber/orange family; a deliberate override of the olive palette seed): the one "act here" colour on the console, and the drenching colour on player card screens.
+- **Ember** — `oklch(0.74 0.165 62)` · `#f38f17` · 7.96:1 — amber/orange, a deliberate override of
+  the olive palette seed. The one "act here" colour on the console, and the drenching colour on
+  player card screens. Lightness 0.74 is chosen as the crossover point where ember works *equally*
+  as text on the dark and as a fill with Ground-coloured text on it (both 7.96:1) — so one token
+  serves the console's next-action button and the player's card screen without a second value.
 
 ### Neutral
-- **The Dark** (`[to be resolved during implementation]` — genuinely neutral to cool; never brown): the ground for every surface, tuned so ember reads as light against it in a dim room.
-- **Ink / Muted** (`[to be resolved during implementation]`): text and secondary text, held far enough up the ramp to stay readable at a glance in low light.
+- **Ground** — `oklch(0.17 0.012 260)` · `#0c1015` — the ground for every surface. Chroma 0.012 on a
+  blue hue: cool, but far less blue than Tailwind's stock `slate` (chroma ~0.04), which reads as
+  *blue* rather than *neutral-cool* and competes with the ember instead of setting it off. Not pure
+  black — black plus ember halates on OLED.
+- **Surface** — `oklch(0.22 0.012 260)` · `#171b20` — panels: one value up from Ground, never a
+  shadow (see §4).
+- **Line** — `oklch(0.32 0.012 260)` · `#2f3339` — hairlines and borders.
+- **Muted** — `oklch(0.72 0.014 260)` · `#a0a5ae` · 7.71:1 — secondary text. Deliberately high on the
+  ramp; roughly today's `slate-400`, **not** `slate-500` (~0.55 lightness), which fails the
+  dim-room glance requirement.
+- **Ink** — `oklch(0.97 0.004 260)` · `#f3f5f8` · 17.53:1 — primary text.
+
+**No red, no green.** The palette is ember plus the neutral ramp, and nothing else. Death, alive,
+abstained and confirmed are *state*, not signals — per The Spent Signal Rule they are carried by
+the neutral ramp, shape, or a word. (Today's console uses `red` and `emerald` for exactly these;
+that is a change the redesign has to make, not a rename.)
 
 ### Named Rules
 
@@ -48,8 +71,15 @@ A cold, neutral dark ground carrying a single warm ember that behaves like a lig
 ## 3. Typography
 
 **Display Font:** none. Display type is prohibited in this interface.
-**Body / UI Font:** a single humanist sans `[family to be chosen at implementation]`
+**Body / UI Font:** **Fira Sans** (400, 500, 600) — `"Fira Sans", ui-sans-serif, system-ui, sans-serif`
 **Numerals:** tabular, always.
+
+**Why Fira Sans.** It is humanist, and it was drawn specifically for legibility on small phone
+screens at small sizes — which is the whole brief. It carries warmth without asking to be noticed,
+and it has true tabular figures. Explicitly **not Inter**: Linear is the one positive reference, but
+its font is a neutral grotesque, and taking it would contradict "humanist rather than geometric,
+because this is a game among friends, not a work tool." We borrow Linear's discipline, not its
+typeface.
 
 **Character:** One warm, humanist sans carries headings, buttons, labels and data. Humanist rather than geometric because this is a game among friends, not a work tool — but it is still one voice, tuned and unremarkable. You should never notice the type; you should only ever notice what it says.
 
@@ -57,11 +87,16 @@ A cold, neutral dark ground carrying a single warm ember that behaves like a lig
 
 Fixed rem scale (not fluid/clamped — the GM views at one consistent distance), with a tight ratio of ~1.125–1.2 between steps.
 
-- **Headline** (`[to be resolved]`): the phase and the single next action. The only thing that should win a glance.
-- **Title** (`[to be resolved]`): panel and section names; player names in the list.
-- **Body** (`[to be resolved]`): the rare full sentence — the day-start announcement, an outcome line. Cap prose at 65–75ch.
-- **Label** (`[to be resolved]`): control labels, tags, states. Sentence case.
-- **Numeric** (`[to be resolved]`, tabular): seat numbers, timers, tallies, thresholds.
+- **Headline** (`1.375rem` / 22px, 600, lh 1.2): the phase and the single next action. The only thing that should win a glance.
+- **Title** (`1.125rem` / 18px, 500, lh 1.3): panel and section names; player names in the list.
+- **Body** (`1rem` / 16px, 400, lh 1.5): the rare full sentence — the day-start announcement, an outcome line. Cap prose at 65–75ch.
+- **Label** (`0.875rem` / 14px, 500, lh 1.2): control labels, tags, states. Sentence case.
+- **Numeric** (`1rem` / 16px, tabular, lh 1.2): seat numbers, timers, tallies, thresholds.
+
+Steps are 14 → 16 → 18 → 22. The first three hold the ~1.125 ratio; **Headline breaks it at 1.22 on
+purpose** — it is the glance target and has to win, while the rest stay a tight, even block. Tabular
+is a property, not a size: apply `tabular-nums` to any changing number at *any* step, not only to
+the Numeric one.
 
 ### Named Rules
 
