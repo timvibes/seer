@@ -24,6 +24,7 @@ import { MayorPanel } from './MayorPanel'
 import { SpeakingTimer } from './SpeakingTimer'
 import { QuitButton } from './QuitButton'
 import { Roster } from './Roster'
+import { PhaseTransition } from './PhaseTransition'
 import { Overflow, type OverflowItem } from './Overflow'
 import { gameSettings } from '../lib/settings'
 import type { Game, Player, Card, PreviewCard, PreviewState } from '../types'
@@ -55,6 +56,12 @@ function previewPhaseLabel(preview: PreviewState | null): string | null {
 function phaseLabel(game: Game): string | null {
   if (!game.phase_kind || game.phase_number == null) return null
   return `${game.phase_kind === 'night' ? 'Night' : 'Day'} ${game.phase_number}`
+}
+
+// A stable key for the committed phase, used to fire "The Fall" once per change.
+function phaseKeyOf(game: Game): string | null {
+  if (!game.phase_kind || game.phase_number == null) return null
+  return `${game.phase_kind}:${game.phase_number}`
 }
 
 // The phase the GM's Advance button moves to next.
@@ -89,6 +96,10 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
   const [speaking, setSpeaking] = useState(false)
   // Players whose Village Recluse protection has been spent (host indicator).
   const [revealedRecluses, setRevealedRecluses] = useState<string[]>([])
+  // "The Fall" (D16b): the phase the GM has already entered. Initialised to the
+  // current phase, so a reload lands straight in the phase — the transition
+  // fires only for a phase change observed live (advance / resolve).
+  const [ackedPhase, setAckedPhase] = useState<string | null>(phaseKeyOf(game))
 
   useEffect(() => {
     let active = true
@@ -234,6 +245,22 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
 
   // --- Host view: live play, or a private preview while reversing ---
   const previewing = draftSeq !== null
+
+  // "The Fall": when the committed phase changes under us, take over the whole
+  // viewport with the transition until the GM taps in. Suppressed during a
+  // reversal preview — that's a different context, not a forward beat.
+  const phaseKey = phaseKeyOf(game)
+  if (!previewing && phaseKey && ackedPhase !== phaseKey) {
+    return (
+      <PhaseTransition
+        game={game}
+        players={players}
+        cards={cards}
+        onBegin={() => setAckedPhase(phaseKey)}
+      />
+    )
+  }
+
   const isNight = game.phase_kind === 'night'
   const sourceCards: PreviewCard[] = previewing ? preview?.cards ?? [] : cards
   const rows = players.map((p) => {

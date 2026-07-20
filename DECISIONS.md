@@ -7,6 +7,111 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D16 — The console gets a spine, a moment, and a mask: day is a guided-then-free sequence, the phase transition is the one atmospheric screen, and the night is a fixed ritual that hides the deal ✅
+*2026-07-20*
+
+Reopened during the D14 build (step 4 was next) because Tim's play-testing surfaced that the console
+still *reads* like a player dashboard even where it now *behaves* like a sequence, and that the night
+model leaks the deal. Three connected decisions. **This supersedes parts of D14** (noted inline); the
+roster/spine/token work from D14 steps 1–3 stands.
+
+### 16a — Day is a spine with a free-flow middle, not a checklist (supersedes D14's "day is a checklist")
+
+D14 framed day as *"a checklist with a suggested path, never a wizard."* Tim's actual model is neither
+a checklist nor a wizard — it's a **short guided opening, then the table takes over, with actions
+always on hand and interrupts that hand control back:**
+
+- **Anchored beats (the app drives, in order):** day opens → **announce the dead** → *Day 1 only:*
+  elect Mayor · *other days:* **Mayor names the first speaker** → **speaking round + timer**.
+- **The free-flow middle:** after speaking, the app **stops driving**. Discussion belongs to the
+  table, not the app. **This is the one and only place the roster legitimately owns the screen** —
+  during discussion "who's alive, who's spoken, who's Mayor" genuinely *is* the answer to "what now?".
+  Everywhere else the roster is a tap surface, not the subject.
+- **Anytime actions (always reachable, never sequenced):** **Priest**, **wolf sacrifice**. A Priest
+  firing mid-discussion is a one-thumb moment — these can't be buried in an overflow menu.
+- **Interrupts (the app prompts, then returns to free flow):** a shot **chain** — e.g. the Priest
+  kills a Big Bad Wolf → the app prompts for the BBW's target, resolves it, hands control back. This
+  is the D14 "guided shot resolver" (still promoted into scope), living inside the day spine.
+- **The vote ends the day** → advance to night.
+
+**Why:** matches how the day is actually run — the opening is mechanical (announce, seat, speak), the
+middle is social, and the fiddly bits (chains) are where GM error actually happens. A wizard would trap
+the GM; a flat checklist buries the ordered opening. So: **drive the opening, get out of the way, stay
+reachable.**
+
+### 16b — The phase transition is the console's one atmospheric screen ("The Fall")
+
+The night/day boundary is the most dramatic beat in the game and today it's the least visible thing on
+screen — a small grey label in the corner while the roster holds the view. It becomes a **full-screen
+moment**, chosen from a three-treatment mockup (2026-07-20):
+
+- **Treatment: B's frame + light, C's copy.** Scale (a **display type step ~52px** that exists on no
+  other screen — breaks the 14/16/18/22 scale on purpose, as Headline already does), a **low ember
+  "lamp"** rising from the bottom edge (≤30% alpha, anchored *below* the frame — a light source, not a
+  wash; The Light Source Rule made literal), and a **staged reveal** (word → rule → line, ~340ms;
+  collapses to one crossfade under `prefers-reduced-motion`). The **day** transition leads with **what
+  the GM says aloud** ("Anna lost a card. Ben is out."), not the phase number they already know.
+- **No action button — tap anywhere to proceed.** There's exactly one way forward, so the whole screen
+  is the target (same reasoning that removed the night's separate "skip"). This is what frees ember
+  *honestly*: a control deleted, not decoration added.
+- **No auto-advance.** The GM controls the room's pace; an app that advances itself advances at the
+  wrong moment. Confirmed by Tim.
+- **No imagery, ever** — no moon, wolf, or fog. The PRODUCT.md anti-references hold; atmosphere is
+  scale, light, and timing only. **This is a licensed exception, not a loosening:** the transition
+  qualifies for ember the same way the player card screen does in DESIGN.md — it *has nothing to
+  signal* (one thing to say, no competing action), so colour costs nothing. Operating screens stay the
+  restrained instrument.
+
+### 16c — The night is a fixed ritual that never varies with the deal (supersedes D14 step 3's state-built sequence)
+
+**The leak:** players can't see the GM's screen, but they can see and hear the GM. If the night only
+calls the roles actually in play, the *rhythm of the night is a tell* — skip the Guardian call and the
+table knows there's no Guardian; stop asking the Witch about her potion and the table knows it's spent.
+This is a D1-class secrecy failure one level up from the database: **secrets leak through the GM's
+observable behaviour.**
+
+**The rule:** the night is a **fixed ritual** — same calls, same order, **every night**, independent of
+who was dealt, who is still alive, and what one-shot resources are spent. The set of calls is fixed **at
+setup**: every night-acting role in **this game's configured pool** (the specials the GM selected in the
+lobby = the distinct roles across all dealt cards, killed ones included). Scope chosen by Tim over the
+more conservative "call every role the rules define": the pool is known to the table, the *deal* is the
+secret.
+
+**The app's job inverts.** Today [useNight.ts](src/lib/useNight.ts) *builds* the sequence from live
+state (`guardianActive`, `witchActive`, `saveUsed` decide whether a step exists). Now the sequence is a
+function of the deal, computed once; those same booleans stop deciding *whether a step appears* and
+instead annotate whether it's **real or theatre** — shown **privately to the GM**, who is the trusted
+referee entitled to know everything (D1 refinement). Two states per step:
+- **Real** — normal prompt, live roster, the GM takes an actual target.
+- **Theatre** — "make the call for the room, then continue"; no live input, ignored in resolution.
+
+**Three concrete reversals from the D14 step-3 build:**
+1. **A dead role-holder is still called.** A death never reveals which card died (D10), so a Guardian
+   that was dealt and has since died is still called (theatre). "In play" = *this game could contain
+   it*, not *someone alive holds it*.
+2. **Spent potions are still offered.** D14 step 3 *removes* the Witch save step once the potion is
+   used — a leak. Both Witch prompts fire every night; a spent potion just annotates "already used —
+   call it anyway."
+3. **The Witch's one-potion-per-night collapse is re-thought.** Today choosing the save *drops* the
+   kill step. The rule (one potion a night) stays enforced, but the *call* stays constant: perform
+   both Witch calls; if she saved, the kill step is theatre ("she's used her potion tonight").
+
+Wolves are never a concern (base Werewolf, always present). The pool roles that need masking are
+**Guardian Angel, Charming Wolf, Seer, Witch.** Resolution should also **defensively ignore** inputs
+for theatre steps server-side.
+
+### Build-order consequence
+
+D14's remaining order was: 4 day-checklist → 5 shot-resolver → 6 setup + reversal. Revised:
+1. **Phase transition ("The Fall")** — small, self-contained, fully speced by 16b. Good first landing.
+2. **Night rework** — fixed ritual (16c) + the inverted proportions already flagged in BACKLOG (the
+   step's payload should dominate; the roster demotes to a tap-strip when a step aims at a person).
+3. **Day as a spine** (16a) — the big one; absorbs DayReveal / Mayor / Speaking / Vote / DayActions,
+   folds in the shot resolver (old step 5) as interrupts.
+4. **Setup sequence + reversal mode** (old step 6).
+
+---
+
 ## D15 — The tokens are resolved: ember on a cool-neutral ground, Fira Sans, fixed 14/16/18/22 ✅
 *2026-07-17*
 

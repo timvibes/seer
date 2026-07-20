@@ -10,6 +10,9 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **Night thumb-zone hierarchy is inverted — PROMOTED (2026-07-20, DECISIONS D16, build step 2).**
+  Now part of the night rework (payload should dominate; the advance button recedes). Kept below for
+  the full rationale.
 - **Night thumb-zone hierarchy is inverted** — the ember button only means "advance", yet it's the
   biggest thing on screen, while the line that carries the *actual* moment (the Seer read to signal,
   "tell the Witch X was attacked", the resulting deaths) is set small above it. The eye lands on the
