@@ -112,31 +112,50 @@ export function useNight(
   const attackLine =
     !wolf || hideAttack ? 'no one was attacked' : `${name(wolf)} was attacked`
 
-  // Only the roles that can act, in rules order. The Witch is two steps — a
-  // binary (save?) and a target pick (kill?) — so that every step has exactly
-  // one input, like all the others. Resolve always ends the night.
-  const saveStep = witchActive && canSave
-  // One potion a night: committing to the save removes the kill step entirely.
-  const killStep = witchActive && !killUsed && !save
+  // The night is a FIXED RITUAL (DECISIONS D16c). The step SET is a function of
+  // the game's configured pool — the roles actually dealt — not of who's alive or
+  // what's spent. The GM performs the same calls every night; only this private
+  // screen knows whether a step is real or theatre. A step that vanished when a
+  // role died or a potion ran out would leak that to the whole table.
+  const inPool = (roleKey: string) => cards.some((c) => c.role === roleKey)
+  const wolfInPool = cards.some((c) => isWolf(c.role))
+  // The Witch is always two calls when dealt (heal, then dagger); committing to
+  // the heal no longer deletes the dagger call — it turns it into theatre.
   const steps: NightStep[] = [
-    ...(guardianActive ? (['guardian'] as const) : []),
-    ...(wolvesActive ? (['wolves'] as const) : []),
-    ...(charmActive ? (['charm'] as const) : []),
-    ...(seerActive ? (['seer'] as const) : []),
-    ...(saveStep ? (['witch_save'] as const) : []),
-    ...(killStep ? (['witch_kill'] as const) : []),
+    ...(inPool('guardian_angel') ? (['guardian'] as const) : []),
+    ...(wolfInPool ? (['wolves'] as const) : []),
+    ...(inPool('charming_wolf') ? (['charm'] as const) : []),
+    ...(inPool('seer') ? (['seer'] as const) : []),
+    ...(inPool('witch') ? (['witch_save'] as const) : []),
+    ...(inPool('witch') ? (['witch_kill'] as const) : []),
     'resolve',
   ]
-  const step = steps[Math.min(stepIndex, steps.length - 1)]
+  const stepIdx = Math.min(stepIndex, steps.length - 1)
+  const step = steps[stepIdx]
 
-  // Which steps are answered by tapping a person. The rest leave the roster
-  // inert — there is nothing to aim at.
-  const takesTarget =
-    step === 'guardian' ||
-    step === 'charm' ||
-    step === 'seer' ||
-    step === 'witch_kill' ||
-    (step === 'wolves' && !firstNightQuiet)
+  // Real vs theatre: real = the role can genuinely act right now.
+  const witchSaveReal = canSave // witch alive, potion unspent, a victim to save
+  const witchKillReal = witchActive && !killUsed && !save
+  const stepReal =
+    step === 'guardian'
+      ? guardianActive
+      : step === 'wolves'
+        ? wolvesActive
+        : step === 'charm'
+          ? charmActive
+          : step === 'seer'
+            ? seerActive
+            : step === 'witch_save'
+              ? witchSaveReal
+              : step === 'witch_kill'
+                ? witchKillReal
+                : true
+
+  // The strip shows for every person-targeting step; it's tappable only when the
+  // step is real (and not the quiet first night, when the wolves take no victim).
+  const targetSteps: NightStep[] = ['guardian', 'wolves', 'charm', 'seer', 'witch_kill']
+  const showStrip = targetSteps.includes(step)
+  const stripActive = stepReal && showStrip && !(step === 'wolves' && firstNightQuiet)
 
   const selectedId =
     step === 'guardian'
@@ -163,56 +182,16 @@ export function useNight(
   }
 
   // The Guardian can't protect the same player two nights running.
-  const disabledIds = step === 'guardian' && lastGuard ? [lastGuard] : []
+  const disabledIds = step === 'guardian' && stripActive && lastGuard ? [lastGuard] : []
 
-  const prompt =
-    step === 'guardian'
-      ? 'Guardian protects'
-      : step === 'wolves'
-        ? firstNightQuiet
-          ? 'Wolves wake'
-          : 'Wolves attack'
-        : step === 'charm'
-          ? 'Charming Wolf charms'
-          : step === 'seer'
-            ? 'Seer inspects'
-            : step === 'witch_save'
-              ? 'Witch'
-              : step === 'witch_kill'
-                ? 'Witch kill potion'
-                : `Night ${game.phase_number} complete`
+  // ── Display for Treatment A (D16 step 2): the step owns the screen. `role` and
+  // its call/payload lead; the strip is a subordinate tap surface. When a step is
+  // theatre, these words fill the space the inert strip vacates.
+  const attackSentence = attackLine.charAt(0).toUpperCase() + attackLine.slice(1) + '.'
 
-  // The pending choice, shown beside the prompt and updated as the GM taps.
-  // It lives here rather than on the button because the button must never look
-  // like it performs the action — see actionLabel.
-  const choice =
-    step === 'guardian'
-      ? guardian
-        ? name(guardian)
-        : 'no one'
-      : step === 'wolves'
-        ? firstNightQuiet
-          ? 'no kill tonight'
-          : wolf
-            ? name(wolf)
-            : 'no one'
-        : step === 'charm'
-          ? charm
-            ? name(charm)
-            : 'no one'
-          : step === 'seer'
-            ? seer
-              ? name(seer)
-              : 'no one'
-            : step === 'witch_kill'
-              ? witchKill
-                ? name(witchKill)
-                : 'no one'
-              : null
-
-  const stepName = (st: NightStep) =>
+  const roleOf = (st: NightStep): string | null =>
     st === 'guardian'
-      ? 'Guardian'
+      ? 'Guardian Angel'
       : st === 'wolves'
         ? 'Wolves'
         : st === 'charm'
@@ -221,34 +200,89 @@ export function useNight(
             ? 'Seer'
             : st === 'witch_save' || st === 'witch_kill'
               ? 'Witch'
-              : 'Resolve'
+              : null
+  const role = roleOf(step)
 
-  // The button means one thing everywhere: advance the sequence. It names where
-  // it takes you and never claims to *do* anything — the Seer's read has already
-  // happened by the time you can press it, so "Inspect Eve" was a lie.
+  // The call prompt (`action`) stays visible even in theatre — the GM performs
+  // the same motion whether or not the role is really there. `note` is the muted
+  // parenthetical marking theatre and why ("not active", a spent potion). Only a
+  // *real* step produces an ink `payload` (a read, or the attack line to relay).
+  // `choiceLine` is the thumb's pending-choice summary. (Placeholder wording —
+  // Tim's exact per-role scripts drop into `action` later.)
+  let action: string | null = null
+  let note: string | null = null
+  let payload: string | null = null
+  let relay: string | null = null
+  let choiceLine: string | null = null
+
+  if (step === 'guardian') {
+    action = 'Protect a player.'
+    if (guardianActive) choiceLine = `Protecting ${guardian ? name(guardian) : 'no one'}`
+    else note = 'not active'
+  } else if (step === 'wolves') {
+    if (firstNightQuiet) {
+      action = 'They wake and learn each other — no kill tonight.'
+    } else {
+      action = 'Choose a victim.'
+      if (wolvesActive) choiceLine = `Attacking ${wolf ? name(wolf) : 'no one'}`
+      else note = 'not active'
+    }
+  } else if (step === 'charm') {
+    action = 'Charm a player.'
+    if (charmActive) choiceLine = `Charming ${charm ? name(charm) : 'no one'}`
+    else note = 'not active'
+  } else if (step === 'seer') {
+    if (seerActive && seer) {
+      payload = `${name(seer)} reads ${seerRead?.toUpperCase() ?? ''}`.trim()
+      relay = 'Signal this to the Seer.'
+      choiceLine = `Inspecting ${name(seer)}`
+    } else {
+      action = 'Inspect a player.'
+      if (seerActive) choiceLine = 'Inspecting no one'
+      else note = 'not active'
+    }
+  } else if (step === 'witch_save') {
+    action = 'Her healing potion.'
+    if (witchSaveReal) {
+      payload = attackSentence
+      relay = 'Tell the Witch. Does she save?'
+    } else {
+      note = saveUsed
+        ? 'healing potion already used'
+        : !witchActive
+          ? 'not active'
+          : 'no one was attacked' // witch alive, but nothing to heal
+    }
+  } else if (step === 'witch_kill') {
+    action = 'Her killing potion.'
+    if (witchKillReal) {
+      choiceLine = `Kill potion — ${witchKill ? name(witchKill) : 'no one'}`
+    } else {
+      note = killUsed
+        ? 'killing potion already used'
+        : save
+          ? 'potion used to heal'
+          : 'not active'
+    }
+  } else {
+    payload = `Night ${game.phase_number} complete`
+    relay = `Deaths: ${deaths.length ? deaths.join(', ') : 'none'}`
+  }
+
+  // The advance button only ever means "move on" — never that it performs the
+  // step (the read has already happened when it appears). When the next step is
+  // the same role (Witch heal → Witch dagger) it reads "Continue".
+  const nextStep = steps[stepIdx + 1] ?? 'resolve'
+  const sameRole = !!roleOf(step) && roleOf(nextStep) === roleOf(step)
+  const stepName = (st: NightStep) => roleOf(st) ?? 'Resolve'
   const actionLabel =
     step === 'resolve'
       ? busy
         ? 'Resolving…'
         : `Resolve night → Day ${game.phase_number}`
-      : `Next: ${stepName(steps[stepIndex + 1] ?? 'resolve')}`
-
-  // What the GM has to say out loud at this step, if anything.
-  const info =
-    step === 'guardian' && lastGuard
-      ? `${name(lastGuard)} was protected last night — can't be protected again.`
-      : step === 'wolves' && firstNightQuiet
-        ? 'Quiet first night: the wolves wake and learn each other, but do not kill.'
-        : step === 'seer' && seerRead
-          ? `${name(seer)} reads ${seerRead.toUpperCase()} — signal this to the Seer.`
-          : step === 'witch_save'
-            ? `Tell the Witch: ${attackLine}.`
-            : // Only relay the attack here if there was no save step to do it.
-              step === 'witch_kill' && !saveStep
-              ? `Tell the Witch: ${attackLine}.`
-              : step === 'resolve'
-                ? `Resulting deaths: ${deaths.length ? deaths.join(', ') : 'none'}`
-                : null
+      : sameRole
+        ? 'Continue'
+        : `Next: ${stepName(nextStep)}`
 
   async function resolve() {
     setBusy(true)
@@ -270,44 +304,40 @@ export function useNight(
 
   return {
     step,
-    stepIndex: Math.min(stepIndex, steps.length - 1),
-    stepCount: steps.length,
-    prompt,
-    choice,
-    info,
-    actionLabel,
-    spentPotions:
-      step === 'witch_save' || step === 'witch_kill'
-        ? [saveUsed && 'Save potion spent', killUsed && 'Kill potion spent']
-            .filter(Boolean)
-            .join(' · ') || null
-        : null,
-    takesTarget,
+    role,
+    action,
+    note,
+    payload,
+    relay,
+    choiceLine,
+    showStrip,
+    stripActive,
     selectedId: selectedId || null,
     disabledIds,
     select,
-    // The Witch's save is the one true binary in the night, so it's the one step
-    // that shows two buttons: ember to act, neutral to decline. Choosing the
-    // save drops the kill step, so advancing lands on resolve either way.
+    actionLabel,
+    // The Witch's heal is the night's one true binary — the one step that shows
+    // two buttons (ember heals, neutral declines). Shown only when it's real;
+    // committing to the heal clears any kill target and turns the dagger call to
+    // theatre (reachable via Back — without the clear, the stale target wins
+    // because `saving` requires !witchKill, so she'd kill instead).
     witchSave:
-      step === 'witch_save'
+      step === 'witch_save' && witchSaveReal
         ? {
             saveLabel: `Save ${name(wolf)}`,
             choose: (doSave: boolean) => {
               setSave(doSave)
-              // One potion a night. Reachable via Back: pick a kill target, go
-              // back, then save — without this the stale target wins (`saving`
-              // requires !witchKill) and she kills instead of saving.
               if (doSave) setWitchKill('')
               setStepIndex((i) => i + 1)
             },
           }
         : null,
-    potions: { saveUsed, killUsed },
     act: () => (step === 'resolve' ? resolve() : setStepIndex((i) => i + 1)),
     back: () => setStepIndex((i) => Math.max(0, i - 1)),
-    canBack: stepIndex > 0,
+    canBack: stepIdx > 0,
     busy,
     error,
   }
 }
+
+export type Night = ReturnType<typeof useNight>

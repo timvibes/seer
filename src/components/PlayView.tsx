@@ -24,6 +24,7 @@ import { MayorPanel } from './MayorPanel'
 import { SpeakingTimer } from './SpeakingTimer'
 import { QuitButton } from './QuitButton'
 import { Roster } from './Roster'
+import { NightStage } from './NightStage'
 import { PhaseTransition } from './PhaseTransition'
 import { Overflow, type OverflowItem } from './Overflow'
 import { gameSettings } from '../lib/settings'
@@ -333,7 +334,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
         <HistoryPanel game={game} players={players} draftSeq={draftSeq} onJump={jumpTo} />
       )}
 
-      {!previewing && <WinCheck game={game} cards={cards} roles={roles} />}
+      {!previewing && !isNight && <WinCheck game={game} cards={cards} roles={roles} />}
 
 
       {!previewing && !isNight && speaking && (
@@ -388,18 +389,21 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
         </label>
       )}
 
-        <Roster
-          rows={rows}
-          roles={roles}
-          mayorPlayerId={game.mayor_player_id}
-          revealedRecluses={revealedRecluses}
-          onHit={
-            !previewing && !isNight ? (playerId) => killActiveCard(playerId, cause) : undefined
-          }
-          onSelect={!previewing && isNight && night.takesTarget ? night.select : undefined}
-          selectedId={isNight ? night.selectedId : null}
-          disabledIds={isNight ? night.disabledIds : []}
-        />
+        {isNight && !previewing ? (
+          // The live night: the step owns the screen; the roster is the tap-strip
+          // inside NightStage. The day — and any reversal preview — keeps the full
+          // read-only roster (it's the point during free discussion, and preview
+          // must never be interactive).
+          <NightStage night={night} rows={rows} />
+        ) : (
+          <Roster
+            rows={rows}
+            roles={roles}
+            mayorPlayerId={game.mayor_player_id}
+            revealedRecluses={revealedRecluses}
+            onHit={!previewing && !isNight ? (playerId) => killActiveCard(playerId, cause) : undefined}
+          />
+        )}
       </div>
 
       {/* BOTTOM — what now. The thumb zone, and the only ember on screen. */}
@@ -407,24 +411,12 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
         <div className="-mx-6 shrink-0 space-y-2 border-t border-line bg-ground px-6 py-3">
           {isNight ? (
             <>
-              {/* Everything the GM needs to act is in this zone — the prompt,
-                  the pending choice, and the line to say out loud. Splitting it
-                  across the screen made them read both ends in the dark. */}
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="text-label text-muted">
-                  {night.prompt}
-                  {night.choice && <span className="text-ink"> — {night.choice}</span>}
-                </p>
-                <p className="text-label tabular-nums text-muted">
-                  {night.stepIndex + 1}/{night.stepCount}
-                </p>
-              </div>
-              {night.info && <p className="text-body text-ink">{night.info}</p>}
-              {night.spentPotions && <p className="text-label text-muted">{night.spentPotions}</p>}
-              {night.error && <p className="text-body text-ink">{night.error}</p>}
+              {/* Treatment A: the payload lives up in NightStage; the thumb keeps
+                  only the pending choice and the one action. The advance bar is
+                  Title, not Headline — it cedes the glance to the read above and
+                  keeps the ember without shouting (BACKLOG: night hierarchy). */}
+              {night.choiceLine && <p className="text-label text-muted">{night.choiceLine}</p>}
               {night.witchSave ? (
-                // The night's one true binary: both choices sit under the thumb,
-                // so neither can hide up-screen. Ember acts, neutral declines.
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -446,7 +438,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
                   type="button"
                   onClick={night.act}
                   disabled={night.busy}
-                  className="w-full rounded-lg bg-ember px-4 py-4 text-headline text-ground disabled:opacity-50"
+                  className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
                 >
                   {night.actionLabel}
                 </button>
