@@ -298,6 +298,14 @@ export async function wolfSacrifice(gameId: string, playerId: string): Promise<v
   if (error) throw error
 }
 
+// Host: an owed shot (Hunter / Big Bad Wolf) is declined — the shooter doesn't
+// fire. Records a marker so the resolver stops prompting for it. A hit instead
+// goes through killActiveCard with the shot cause.
+export async function declineShot(gameId: string, cause: string): Promise<void> {
+  const { error } = await supabase.rpc('decline_shot', { p_game_id: gameId, p_cause: cause })
+  if (error) throw error
+}
+
 // Host: end the game (flips status to 'ended'), recording the public result
 // text (who won + why) so every player sees it.
 export async function endGame(gameId: string, result: string): Promise<void> {

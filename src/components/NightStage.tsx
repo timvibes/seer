@@ -1,5 +1,6 @@
 import type { Player } from '../types'
 import type { Night } from '../lib/useNight'
+import { TapStrip } from './TapStrip'
 
 type Props = {
   night: Night
@@ -29,53 +30,14 @@ export function NightStage({ night, rows }: Props) {
       {night.showStrip && (
         // Dimmed and inert on a theatre step: the players are still shown (the
         // room can't tell the GM isn't really choosing) but nothing is tappable.
-        <ul className={`space-y-1.5 pt-1 ${night.stripActive ? '' : 'opacity-40'}`}>
-          {rows.map(({ player, out }) => {
-            const disabled = night.disabledIds.includes(player.id)
-            const selectable = night.stripActive && !out && !disabled
-            const selected = night.selectedId === player.id
-
-            // Selection is Ink, not ember: a choice, not the action — the thumb
-            // zone owns the one ember (DESIGN.md, The Spent Signal Rule). Out rows
-            // drop the chip to the bare ground; the border stays (transparent) so
-            // rows never resize as players die.
-            const shell = `flex w-full items-center gap-2 rounded-lg border px-3 py-2.5 text-left ${
-              out ? 'border-transparent' : selected ? 'border-ink bg-surface' : 'border-line bg-surface'
-            } ${disabled ? 'opacity-50' : ''}`
-
-            const inner = (
-              <>
-                <span className="text-numeric tabular-nums text-muted">{player.seat}</span>
-                <span
-                  className={`truncate text-title ${out || disabled ? 'text-muted' : 'text-ink'}`}
-                >
-                  {player.display_name}
-                </span>
-                {out && <span className="ml-auto text-label text-muted">Out</span>}
-                {disabled && !out && (
-                  <span className="ml-auto text-label text-muted">guarded last night</span>
-                )}
-              </>
-            )
-
-            return (
-              <li key={player.id}>
-                {selectable ? (
-                  <button
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => night.select(player.id)}
-                    className={`${shell} hover:border-ink`}
-                  >
-                    {inner}
-                  </button>
-                ) : (
-                  <div className={shell}>{inner}</div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+        <TapStrip
+          rows={rows}
+          selectedId={night.selectedId}
+          disabledIds={night.disabledIds}
+          onSelect={night.select}
+          active={night.stripActive}
+          disabledLabel="guarded last night"
+        />
       )}
     </div>
   )

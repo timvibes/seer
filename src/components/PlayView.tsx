@@ -8,14 +8,14 @@ import {
   commitTo,
   fetchRevealedRecluses,
   fetchEvents,
+  declineShot,
   subscribeToCards,
 } from '../lib/games'
 import { roleInfo, type RoleMap } from '../lib/roles'
-import { useOwedShots } from '../lib/useOwedShots'
+import { owedShots } from '../lib/shots'
 import { useNight } from '../lib/useNight'
-import { DEATH_CAUSES } from '../lib/causes'
 import { DayReveal } from './DayReveal'
-import { ShotsOwed } from './ShotsOwed'
+import { ShotResolver } from './ShotResolver'
 import { WinCheck } from './WinCheck'
 import { HistoryPanel } from './HistoryPanel'
 import { SettingsView } from './SettingsView'
@@ -90,8 +90,10 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
   // GM is privately previewing that past line (phones stay frozen meanwhile).
   const [draftSeq, setDraftSeq] = useState<number | null>(null)
   const [preview, setPreview] = useState<PreviewState | null>(null)
-  // The cause tagged onto the next hit the GM records.
-  const [cause, setCause] = useState('day_vote')
+  // The target the GM has tapped for the current owed shot (guided resolver),
+  // and any error from resolving it (so a failed RPC isn't silent).
+  const [shotTarget, setShotTarget] = useState('')
+  const [shotError, setShotError] = useState<string | null>(null)
   // Whether the history timeline / settings reference are expanded (host).
   const [showHistory, setShowHistory] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
@@ -180,24 +182,23 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
       setSpeakingSkipped(false)
       setShowActions(false)
     }
-    if (game.committed_seq < prevCommitted) {
-      setVoting(false)
-      setSpeakingSkipped(false)
-      setShowActions(false)
+    if (game.committed_seq !== prevCommitted) {
+      // A reversal (backward) drops choices made further along the timeline.
+      if (game.committed_seq < prevCommitted) {
+        setVoting(false)
+        setSpeakingSkipped(false)
+        setShowActions(false)
+      }
+      // Any commit resolves the current shot, so clear the pending pick + error.
+      setShotTarget('')
+      setShotError(null)
+      setPrevCommitted(game.committed_seq)
     }
-    if (game.committed_seq !== prevCommitted) setPrevCommitted(game.committed_seq)
   }
 
   // The night sequence (host only). Drives both the roster's selection and the
   // thumb zone, which is why it's a hook and not state inside a panel.
   const night = useNight(game, players, cards, roles, isHost)
-
-  // Owed on-death shots (host only) — also pre-selects the cause dropdown so a
-  // Hunter/BBW/Charming death auto-suggests the right shot cause to record.
-  const owed = useOwedShots(game, cards, roles, isHost)
-  useEffect(() => {
-    if (owed.suggestedCause) setCause(owed.suggestedCause)
-  }, [owed.suggestedCause])
 
   // --- Player view: both of their own cards, with clear state ---
   if (!isHost) {
@@ -337,6 +338,19 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
         ? 'speaking'
         : 'hub'
 
+  // Owed on-death shots, in seat order. When any is pending it INTERRUPTS the day
+  // (at day-start from the night, or mid-day from a vote/Priest kill) until the
+  // chain clears, then hands control back.
+  const shots = owedShots(events, players, cards, roles)
+  const currentShot = shots[0] ?? null
+  const seatOf = (pid: string | null) =>
+    pid ? (players.find((p) => p.id === pid)?.seat ?? '?') : '?'
+  // Resolve a shot, surfacing any failure instead of swallowing it.
+  const runShot = (fn: () => Promise<void>) => {
+    setShotError(null)
+    fn().catch((e) => setShotError((e as Error).message))
+  }
+
   // The escape hatches, in one menu (D14): only what's reachable right now.
   const overflowItems: OverflowItem[] = previewing
     ? []
@@ -372,7 +386,11 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => draftSeq != null && commitTo(game.id, draftSeq)}
+              onClick={() => {
+                if (draftSeq == null) return
+                commitTo(game.id, draftSeq)
+                setShowHistory(false)
+              }}
               className="rounded-lg border border-line px-3 py-2 text-label text-ink hover:bg-line"
             >
               Accept this point
@@ -405,6 +423,15 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
         />
       ) : isNight ? (
         <NightStage night={night} rows={rows} />
+      ) : currentShot ? (
+        // Owed shots interrupt the day until the chain clears.
+        <ShotResolver
+          shot={currentShot}
+          players={players}
+          rows={rows}
+          selectedTarget={shotTarget}
+          onSelectTarget={(id) => setShotTarget((cur) => (cur === id ? '' : id))}
+        />
       ) : dayStage === 'mayor' ? (
         // Completion is an event (Elect / No Mayor), so the stage advances via the
         // derivation once it lands — onDone need not push the stage forward.
@@ -428,9 +455,9 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
           onDone={() => setVoting(false)}
         />
       ) : (
-        // The free hub: the roster owns the screen. The night's deaths stay
-        // re-readable, win/shots advisories surface, and an owed shot is still
-        // recorded by hand for now (slice 2 makes that a guided prompt).
+        // The free hub: the roster owns the screen (read-only now — every day
+        // death goes through a panel or the shot resolver, so the manual Hit and
+        // its cause dropdown are gone). The night's deaths stay re-readable.
         <>
           <WinCheck game={game} cards={cards} roles={roles} />
           <DayReveal game={game} players={players} cards={cards} />
@@ -444,27 +471,11 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
               onSacrificed={() => setShowActions(false)}
             />
           )}
-          <ShotsOwed owed={owed} players={players} />
-          <label className="flex items-center justify-between gap-2 text-sm text-slate-400">
-            Cause of next hit
-            <select
-              value={cause}
-              onChange={(e) => setCause(e.target.value)}
-              className="rounded-lg bg-slate-800 px-2 py-1 text-slate-100"
-            >
-              {DEATH_CAUSES.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </label>
           <Roster
             rows={rows}
             roles={roles}
             mayorPlayerId={game.mayor_player_id}
             revealedRecluses={revealedRecluses}
-            onHit={(playerId) => killActiveCard(playerId, cause)}
           />
         </>
       )}
@@ -517,11 +528,55 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
         </div>
       )}
 
+      {/* The guided shot resolver's thumb: a hit records the death with the known
+          cause; a decline records the marker. Charm has no choice — the linked
+          player just dies. The ember carries the pending target. */}
+      {!previewing && !isNight && currentShot && (
+        <div className="-mx-6 shrink-0 space-y-2 border-t border-line bg-ground px-6 py-3">
+          {shotError && <p className="text-label text-ink">{shotError}</p>}
+          {currentShot.kind === 'charm' ? (
+            <button
+              type="button"
+              onClick={() =>
+                currentShot.target &&
+                runShot(() => killActiveCard(currentShot.target!, currentShot.cause))
+              }
+              className="w-full rounded-lg bg-ember px-4 py-4 text-headline text-ground"
+            >
+              Confirm — Player {seatOf(currentShot.target)} dies
+            </button>
+          ) : (
+            <>
+              {shotTarget && (
+                <button
+                  type="button"
+                  onClick={() => runShot(() => killActiveCard(shotTarget, currentShot.cause))}
+                  className="w-full rounded-lg bg-ember px-4 py-4 text-headline text-ground"
+                >
+                  Shoot Player {seatOf(shotTarget)}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => runShot(() => declineShot(game.id, currentShot.cause))}
+                className={
+                  shotTarget
+                    ? 'w-full text-label text-muted hover:text-ink'
+                    : 'w-full rounded-lg border border-line px-4 py-3 text-title text-ink hover:border-ink'
+                }
+              >
+                No shot{shotTarget ? ' instead' : ' — decline →'}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
       {/* The day's free hub: Day actions (Priest / sacrifice) sit quiet; the one
           ember is Run the vote, until the day's decision is made — then it becomes
           Advance. The opening steps (Mayor / speaking / vote) own their own
           actions, so the thumb is theirs, not this bar. */}
-      {!previewing && !isNight && dayStage === 'hub' && (
+      {!previewing && !isNight && !currentShot && dayStage === 'hub' && (
         <div className="-mx-6 shrink-0 space-y-2 border-t border-line bg-ground px-6 py-3">
           <button
             type="button"
