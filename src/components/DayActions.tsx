@@ -9,11 +9,13 @@ type Props = {
   cards: Card[]
   roles: RoleMap
   onDone: () => void
+  // A sacrifice ends the day (no vote), so the hub advances instead of voting.
+  onSacrificed?: () => void
 }
 
 // GM-only day actions (E4b): the Priest's one-time inquisition and a wolf's
 // sacrifice. Only shows the parts that are actually available right now.
-export function DayActions({ game, players, cards, roles, onDone }: Props) {
+export function DayActions({ game, players, cards, roles, onDone, onSacrificed }: Props) {
   const [priestUsed, setPriestUsed] = useState(false)
   const [priestTarget, setPriestTarget] = useState('')
   const [sacrificer, setSacrificer] = useState('')
@@ -41,12 +43,12 @@ export function DayActions({ game, players, cards, roles, onDone }: Props) {
       ? `${name(priestTarget)}'s active card is a Wolf — that wolf card dies.`
       : `${name(priestTarget)} is not a Wolf — the Priest (${priestPlayer?.display_name}) dies instead.`
 
-  async function run(fn: () => Promise<void>) {
+  async function run(fn: () => Promise<void>, after?: () => void) {
     setBusy(true)
     setError(null)
     try {
       await fn()
-      onDone()
+      ;(after ?? onDone)()
     } catch (e) {
       setError((e as Error).message)
       setBusy(false)
@@ -119,7 +121,7 @@ export function DayActions({ game, players, cards, roles, onDone }: Props) {
                     `${name(sacrificer)} sacrifices themselves? This ends the day now — no vote, nothing fires.`,
                   )
                 )
-                  run(() => wolfSacrifice(game.id, sacrificer))
+                  run(() => wolfSacrifice(game.id, sacrificer), onSacrificed)
               }}
               className="w-full rounded-lg bg-red-800 px-3 py-2 text-sm font-semibold hover:bg-red-700 disabled:opacity-50"
             >

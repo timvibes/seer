@@ -7,6 +7,7 @@ import {
   previewState,
   commitTo,
   fetchRevealedRecluses,
+  fetchEvents,
   subscribeToCards,
 } from '../lib/games'
 import { roleInfo, type RoleMap } from '../lib/roles'
@@ -28,7 +29,7 @@ import { NightStage } from './NightStage'
 import { PhaseTransition } from './PhaseTransition'
 import { Overflow, type OverflowItem } from './Overflow'
 import { gameSettings } from '../lib/settings'
-import type { Game, Player, Card, PreviewCard, PreviewState } from '../types'
+import type { Game, Player, Card, PreviewCard, PreviewState, GameEvent } from '../types'
 
 type Props = {
   game: Game
@@ -78,6 +79,10 @@ function PhaseBanner({ label }: { label: string | null }) {
   return <p className="text-label uppercase tracking-wide text-muted">{label}</p>
 }
 
+// The day's stepped spine (D16a): a guided opening (Mayor on Day 1, then the
+// speaking round) that lands in the free `hub`, from which the GM runs the vote.
+type DayStage = 'mayor' | 'speaking' | 'vote' | 'hub'
+
 export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   const [players, setPlayers] = useState<Player[]>([])
@@ -90,11 +95,20 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
   // Whether the history timeline / settings reference are expanded (host).
   const [showHistory, setShowHistory] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
-  // Whether the day-vote console / day-actions panel are open (host).
+  // The day spine (D16a). Its stage is DERIVED from the committed event log
+  // (Mayor election / speaking round / vote events) so history and reversal show
+  // the true step at any point — see the derivation below. Only the transient UI
+  // is local: the vote panel being open, the speaking round skipped this day, and
+  // the Priest/sacrifice panel being open. All three reset each new day.
   const [voting, setVoting] = useState(false)
-  const [dayActions, setDayActions] = useState(false)
-  const [electing, setElecting] = useState(false)
-  const [speaking, setSpeaking] = useState(false)
+  const [speakingSkipped, setSpeakingSkipped] = useState(false)
+  const [showActions, setShowActions] = useState(false)
+  const [dayInited, setDayInited] = useState<string | null>(null)
+  // The committed tip we last reconciled against, to detect a reversal (it moving
+  // backward) and drop transient day UI that must not survive going back in time.
+  const [prevCommitted, setPrevCommitted] = useState(game.committed_seq)
+  // The committed event log, for deriving day progress (host only).
+  const [events, setEvents] = useState<GameEvent[]>([])
   // Players whose Village Recluse protection has been spent (host indicator).
   const [revealedRecluses, setRevealedRecluses] = useState<string[]>([])
   // "The Fall" (D16b): the phase the GM has already entered. Initialised to the
@@ -146,6 +160,33 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
     if (!isHost) return
     fetchRevealedRecluses(game.id).then(setRevealedRecluses).catch(() => {})
   }, [game.id, game.committed_seq, isHost])
+
+  // The committed event log drives the day's derived stage; refetch when the tip
+  // moves (a milestone recorded, or a reversal committed).
+  useEffect(() => {
+    if (!isHost) return
+    fetchEvents(game.id).then(setEvents).catch(() => {})
+  }, [game.id, game.committed_seq, isHost])
+
+  // Reset the day's transient UI (render-time, so it lands before paint). The
+  // stage itself is derived from the log, never reset. Two triggers: a new day,
+  // and a reversal — a skipped speaking round or an open panel is a choice at a
+  // point in time and must not survive stepping back past it.
+  const dayKey = game.phase_kind === 'day' ? String(game.phase_number) : null
+  if (isHost) {
+    if (dayKey && dayKey !== dayInited) {
+      setDayInited(dayKey)
+      setVoting(false)
+      setSpeakingSkipped(false)
+      setShowActions(false)
+    }
+    if (game.committed_seq < prevCommitted) {
+      setVoting(false)
+      setSpeakingSkipped(false)
+      setShowActions(false)
+    }
+    if (game.committed_seq !== prevCommitted) setPrevCommitted(game.committed_seq)
+  }
 
   // The night sequence (host only). Drives both the roster's selection and the
   // thumb zone, which is why it's a hook and not state inside a panel.
@@ -271,6 +312,31 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
   // Jump the private draft to a chosen timeline point (or back to live).
   const jumpTo = (seq: number) => setDraftSeq(seq >= game.committed_seq ? null : seq)
 
+  // The day's stage, DERIVED from the committed log so history/reversal always
+  // shows the true step. This day's events start after its phase marker (the last
+  // 'phase' event at/under the committed tip). Its milestones: a Mayor election, a
+  // speaking round, and a vote or sacrifice (which flips the hub ember to Advance).
+  const lastPhaseSeq = events.reduce(
+    (s, e) => (e.type === 'phase' && e.seq <= game.committed_seq ? e.seq : s),
+    -1,
+  )
+  const dayEvents = events.filter((e) => e.seq > lastPhaseSeq && e.seq <= game.committed_seq)
+  const mayorDone = dayEvents.some((e) => e.type === 'mayor')
+  const speakingDone = dayEvents.some((e) => e.type === 'speaking_round')
+  const voteDone = dayEvents.some(
+    (e) =>
+      e.type === 'vote' ||
+      (e.type === 'death' && (e.payload as { cause?: string }).cause === 'day_sacrifice'),
+  )
+  const roundRobin = gameSettings(game).discussion_mode === 'round_robin'
+  const dayStage: DayStage = voting
+    ? 'vote'
+    : game.phase_number === 1 && !mayorDone
+      ? 'mayor'
+      : roundRobin && !speakingDone && !speakingSkipped
+        ? 'speaking'
+        : 'hub'
+
   // The escape hatches, in one menu (D14): only what's reachable right now.
   const overflowItems: OverflowItem[] = previewing
     ? []
@@ -279,14 +345,8 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
         ...(game.committed_seq > 1
           ? [{ label: 'History', onSelect: () => setShowHistory((s) => !s) }]
           : []),
-        ...(!isNight && !game.mayor_player_id
-          ? [{ label: 'Elect Mayor', onSelect: () => setElecting((v) => !v) }]
-          : []),
-        ...(!isNight && gameSettings(game).discussion_mode === 'round_robin'
-          ? [{ label: 'Speaking round', onSelect: () => setSpeaking((v) => !v) }]
-          : []),
-        ...(!isNight ? [{ label: 'Day actions', onSelect: () => setDayActions((v) => !v) }] : []),
-        ...(!isNight ? [{ label: 'Run vote', onSelect: () => setVoting((v) => !v) }] : []),
+        // Mayor / speaking / day-actions / vote are no longer toggles — they live
+        // in the day spine now (the opening steps + the hub thumb).
         { label: 'Leave', onSelect: onLeave },
       ]
 
@@ -334,126 +394,143 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
         <HistoryPanel game={game} players={players} draftSeq={draftSeq} onJump={jumpTo} />
       )}
 
-      {!previewing && !isNight && <WinCheck game={game} cards={cards} roles={roles} />}
-
-
-      {!previewing && !isNight && speaking && (
-        <SpeakingTimer
-          game={game}
-          players={players}
-          cards={cards}
-          onDone={() => setSpeaking(false)}
-        />
-      )}
-
-      {!previewing && !isNight && electing && (
-        <MayorPanel
-          game={game}
-          players={players}
-          cards={cards}
-          onDone={() => setElecting(false)}
-        />
-      )}
-
-      {!previewing && !isNight && dayActions && (
-        <DayActions
-          game={game}
-          players={players}
-          cards={cards}
+      {/* Live play: a reversal preview is a read-only roster of the past point;
+          the night is the step machine; the day is the stepped spine. */}
+      {previewing ? (
+        <Roster
+          rows={rows}
           roles={roles}
-          onDone={() => setDayActions(false)}
+          mayorPlayerId={game.mayor_player_id}
+          revealedRecluses={revealedRecluses}
         />
-      )}
-
-      {!previewing && !isNight && voting && (
-        <VotePanel game={game} players={players} cards={cards} onDone={() => setVoting(false)} />
-      )}
-
-      {!previewing && !isNight && <DayReveal game={game} players={players} cards={cards} />}
-      {!previewing && !isNight && <ShotsOwed owed={owed} players={players} />}
-
-      {!previewing && !isNight && (
-        <label className="flex items-center justify-between gap-2 text-sm text-slate-400">
-          Cause of next hit
-          <select
-            value={cause}
-            onChange={(e) => setCause(e.target.value)}
-            className="rounded-lg bg-slate-800 px-2 py-1 text-slate-100"
+      ) : isNight ? (
+        <NightStage night={night} rows={rows} />
+      ) : dayStage === 'mayor' ? (
+        // Completion is an event (Elect / No Mayor), so the stage advances via the
+        // derivation once it lands — onDone need not push the stage forward.
+        <MayorPanel game={game} players={players} cards={cards} onDone={() => {}} />
+      ) : dayStage === 'speaking' ? (
+        <>
+          <SpeakingTimer game={game} players={players} cards={cards} onDone={() => {}} />
+          <button
+            type="button"
+            onClick={() => setSpeakingSkipped(true)}
+            className="w-full text-label text-muted hover:text-ink"
           >
-            {DEATH_CAUSES.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-
-        {isNight && !previewing ? (
-          // The live night: the step owns the screen; the roster is the tap-strip
-          // inside NightStage. The day — and any reversal preview — keeps the full
-          // read-only roster (it's the point during free discussion, and preview
-          // must never be interactive).
-          <NightStage night={night} rows={rows} />
-        ) : (
+            Skip the speaking round →
+          </button>
+        </>
+      ) : dayStage === 'vote' ? (
+        <VotePanel
+          game={game}
+          players={players}
+          cards={cards}
+          onDone={() => setVoting(false)}
+        />
+      ) : (
+        // The free hub: the roster owns the screen. The night's deaths stay
+        // re-readable, win/shots advisories surface, and an owed shot is still
+        // recorded by hand for now (slice 2 makes that a guided prompt).
+        <>
+          <WinCheck game={game} cards={cards} roles={roles} />
+          <DayReveal game={game} players={players} cards={cards} />
+          {showActions && (
+            <DayActions
+              game={game}
+              players={players}
+              cards={cards}
+              roles={roles}
+              onDone={() => setShowActions(false)}
+              onSacrificed={() => setShowActions(false)}
+            />
+          )}
+          <ShotsOwed owed={owed} players={players} />
+          <label className="flex items-center justify-between gap-2 text-sm text-slate-400">
+            Cause of next hit
+            <select
+              value={cause}
+              onChange={(e) => setCause(e.target.value)}
+              className="rounded-lg bg-slate-800 px-2 py-1 text-slate-100"
+            >
+              {DEATH_CAUSES.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <Roster
             rows={rows}
             roles={roles}
             mayorPlayerId={game.mayor_player_id}
             revealedRecluses={revealedRecluses}
-            onHit={!previewing && !isNight ? (playerId) => killActiveCard(playerId, cause) : undefined}
+            onHit={(playerId) => killActiveCard(playerId, cause)}
           />
-        )}
+        </>
+      )}
       </div>
 
       {/* BOTTOM — what now. The thumb zone, and the only ember on screen. */}
-      {!previewing && (isNight || nextPhaseLabel(game)) && (
+      {!previewing && isNight && (
         <div className="-mx-6 shrink-0 space-y-2 border-t border-line bg-ground px-6 py-3">
-          {isNight ? (
-            <>
-              {/* Treatment A: the payload lives up in NightStage; the thumb keeps
-                  only the pending choice and the one action. The advance bar is
-                  Title, not Headline — it cedes the glance to the read above and
-                  keeps the ember without shouting (BACKLOG: night hierarchy). */}
-              {night.choiceLine && <p className="text-label text-muted">{night.choiceLine}</p>}
-              {night.witchSave ? (
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => night.witchSave?.choose(true)}
-                    className="rounded-lg bg-ember px-4 py-4 text-title text-ground"
-                  >
-                    {night.witchSave.saveLabel}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => night.witchSave?.choose(false)}
-                    className="rounded-lg border border-line px-4 py-4 text-title text-ink hover:border-ink"
-                  >
-                    Don't save
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={night.act}
-                  disabled={night.busy}
-                  className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
-                >
-                  {night.actionLabel}
-                </button>
-              )}
-              {night.canBack && (
-                <button
-                  type="button"
-                  onClick={night.back}
-                  className="w-full text-label text-muted hover:text-ink"
-                >
-                  Back
-                </button>
-              )}
-            </>
+          {/* Treatment A: the payload lives up in NightStage; the thumb keeps
+              only the pending choice and the one action. The advance bar is
+              Title, not Headline — it cedes the glance to the read above and
+              keeps the ember without shouting (BACKLOG: night hierarchy). */}
+          {night.choiceLine && <p className="text-label text-muted">{night.choiceLine}</p>}
+          {night.witchSave ? (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => night.witchSave?.choose(true)}
+                className="rounded-lg bg-ember px-4 py-4 text-title text-ground"
+              >
+                {night.witchSave.saveLabel}
+              </button>
+              <button
+                type="button"
+                onClick={() => night.witchSave?.choose(false)}
+                className="rounded-lg border border-line px-4 py-4 text-title text-ink hover:border-ink"
+              >
+                Don't save
+              </button>
+            </div>
           ) : (
+            <button
+              type="button"
+              onClick={night.act}
+              disabled={night.busy}
+              className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
+            >
+              {night.actionLabel}
+            </button>
+          )}
+          {night.canBack && (
+            <button
+              type="button"
+              onClick={night.back}
+              className="w-full text-label text-muted hover:text-ink"
+            >
+              Back
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* The day's free hub: Day actions (Priest / sacrifice) sit quiet; the one
+          ember is Run the vote, until the day's decision is made — then it becomes
+          Advance. The opening steps (Mayor / speaking / vote) own their own
+          actions, so the thumb is theirs, not this bar. */}
+      {!previewing && !isNight && dayStage === 'hub' && (
+        <div className="-mx-6 shrink-0 space-y-2 border-t border-line bg-ground px-6 py-3">
+          <button
+            type="button"
+            onClick={() => setShowActions((v) => !v)}
+            className="w-full rounded-lg border border-line px-4 py-3 text-title text-ink hover:border-ink"
+          >
+            Day actions
+          </button>
+          {voteDone ? (
             <button
               type="button"
               onClick={() => advancePhase(game.id)}
@@ -461,6 +538,23 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
             >
               Advance to {nextPhaseLabel(game)}
             </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => setVoting(true)}
+                className="w-full rounded-lg bg-ember px-4 py-4 text-headline text-ground"
+              >
+                Run the vote
+              </button>
+              <button
+                type="button"
+                onClick={() => advancePhase(game.id)}
+                className="w-full text-label text-muted hover:text-ink"
+              >
+                End the day without a vote → {nextPhaseLabel(game)}
+              </button>
+            </>
           )}
         </div>
       )}
