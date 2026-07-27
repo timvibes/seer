@@ -123,6 +123,39 @@ name, matching the shot resolver's "Player N"):
 only at resolve. It's allowed because **the GM's phone is private**: 16c constrains the GM's *observable*
 rhythm, not what this screen may honestly say, so a theatre step can plainly read "Continue".
 
+**The role heading + the spoken line (2026-07-27).** The acting role now reads as a **ceremonial title
+card** — same 22px (headline), but centered, uppercase, letter-spaced, flanked by two short rules —
+chosen over a raw size bump (treatment "B") from a side-by-side mockup. Rationale: it makes "which
+character am I" unmistakable *without* out-shouting the Seer's read (also 22px) or the ember thumb button,
+and it doesn't erode the 52px display step fenced off to The Fall (16b). Directly below sits the **line
+the GM says aloud**, in ink at Title (18px), centered — the "say this" tier. Tim's **per-role scripts**
+(replacing placeholders) each open with the role's wake call: *"Guardian, open your eyes. Who do you want
+to protect this night?"* · *"Wolves… Who do you want to attack…"* · *"Seer… inspect…"* · *"Charming Wolf…
+charm…"* · Witch heal *"Witch, open your eyes. The following player got attacked last night. Do you want
+to save that player?"* then poison *"You also have a poison potion. Do you want to attack a player?"* The
+script is the always-visible `action`, so it shows even on a theatre step (the GM makes the same call).
+
+**The Seer is a reveal, not a commit (2026-07-27).** Every other night step records an *input* (tap →
+"Attack Player 5" → nothing shown until resolve). The Seer is the only step that *outputs* — the read must
+surface live so the GM can signal it back. So it can't wear the commit-button costume: after a tap the
+verb "Inspect Player 5" is a lie (the inspection already happened) and the read floated awkwardly above the
+roster. Fix (chosen from three, over a "keep the roster, read on the row" variant): **the roster collapses
+into a verdict card** — the tapped player's name + **GOOD / EVIL** (ink only, no red/green per DESIGN) +
+"Signal this to the Seer." — and the thumb button becomes **Done** (before any tap it reads **No
+inspection**). **Tapping the card** clears the pick and restores the roster to re-choose (the one-extra-tap
+undo Tim accepted over the always-visible-roster variant). The Seer earns a different button honestly
+because it is a different kind of step.
+
+### 16a addendum — Day 1 elects the Mayor *before* night-death consequences (2026-07-27)
+
+Play-testing (a Hunter killed on night 1) surfaced that the owed-shot interrupt preempted the Day-1 Mayor
+election — the shot resolver is checked before the Mayor panel in the render order. Tim's rule: **on the
+first day only, the Mayor is elected first; then the deaths and anything that follows from them (shots,
+chains) resolve.** Fix: on Day 1, owed shots are held until a `mayor` event lands, then they interrupt as
+normal. Every other day is unchanged (shots interrupt at the top). The atmospheric "Fall" dawn screen may
+still name the deaths before the election — Tim confirmed that's fine as flavour; only the interactive shot
+waits for the Mayor.
+
 ### Build-order consequence
 
 D14's remaining order was: 4 day-checklist → 5 shot-resolver → 6 setup + reversal. Revised:

@@ -153,13 +153,18 @@ export function useNight(
 
   // The strip shows only when it's actually tappable (Tim, 2026-07-27): a theatre
   // step (role not in play) or the quiet first night has nothing to choose, so we
-  // hide the roster rather than render a dead, confusing list. `stripActive` is
-  // therefore the same condition as `showStrip` — kept as two names because
-  // TapStrip's `active` prop is shared with the always-live shot resolver.
+  // hide the roster rather than render a dead, confusing list.
   const targetSteps: NightStep[] = ['guardian', 'wolves', 'charm', 'seer', 'witch_kill']
   const stripActive =
     stepReal && targetSteps.includes(step) && !(step === 'wolves' && firstNightQuiet)
-  const showStrip = stripActive
+  // The Seer is a reveal, not a commit (Idea 1, 2026-07-27): once a player is
+  // tapped the roster collapses into a verdict card (the button turns to "Done").
+  // Tapping the card clears the pick and brings the roster back to re-choose.
+  const seerVerdict =
+    step === 'seer' && seerActive && seer && seerRead
+      ? { name: name(seer), read: seerRead === 'evil' ? 'EVIL' : 'GOOD' }
+      : null
+  const showStrip = stripActive && !seerVerdict
 
   const selectedId =
     step === 'guardian'
@@ -207,44 +212,39 @@ export function useNight(
               : null
   const role = roleOf(step)
 
-  // The call prompt (`action`) stays visible even in theatre — the GM performs
-  // the same motion whether or not the role is really there. `note` is the muted
-  // parenthetical marking theatre and why ("not active", a spent potion). Only a
-  // *real* step produces an ink `payload` (a read, or the attack line to relay).
-  // The pending choice no longer needs its own line — the advance button names it
-  // ("Protect Player 5"; see `actionLabel`). (Placeholder wording — Tim's exact
-  // per-role scripts drop into `action` later.)
+  // The call prompt (`action`) is the line the GM says aloud — Tim's per-role
+  // scripts (DECISIONS 16d), each opening with the role's wake call. It stays
+  // visible even in theatre, because the GM performs the same call whether or not
+  // the role is really there. `note` is the muted parenthetical marking theatre
+  // and why ("not active", a spent potion). Only a *real* step produces the ink
+  // `payload` (the attacked player the Witch must be told); the Seer's read is its
+  // own verdict card (`seerVerdict`), not a payload line.
   let action: string | null = null
   let note: string | null = null
   let payload: string | null = null
   let relay: string | null = null
 
   if (step === 'guardian') {
-    action = 'Protect a player.'
+    action = 'Guardian, open your eyes. Who do you want to protect this night?'
     if (!guardianActive) note = 'not active'
   } else if (step === 'wolves') {
     if (firstNightQuiet) {
-      action = 'They wake and learn each other — no kill tonight.'
+      action = 'Wolves, open your eyes. No kill tonight — they only learn each other.'
     } else {
-      action = 'Choose a victim.'
+      action = 'Wolves, open your eyes. Who do you want to attack this night?'
       if (!wolvesActive) note = 'not active'
     }
   } else if (step === 'charm') {
-    action = 'Charm a player.'
+    action = 'Charming Wolf, open your eyes. Who do you want to charm this night?'
     if (!charmActive) note = 'not active'
   } else if (step === 'seer') {
-    if (seerActive && seer) {
-      payload = `${name(seer)} reads ${seerRead?.toUpperCase() ?? ''}`.trim()
-      relay = 'Signal this to the Seer.'
-    } else {
-      action = 'Inspect a player.'
-      if (!seerActive) note = 'not active'
-    }
+    action = 'Seer, open your eyes. Who do you want to inspect this night?'
+    if (!seerActive) note = 'not active'
   } else if (step === 'witch_save') {
-    action = 'Her healing potion.'
+    action =
+      'Witch, open your eyes. The following player got attacked last night. Do you want to save that player?'
     if (witchSaveReal) {
       payload = attackSentence
-      relay = 'Tell the Witch. Does she save?'
     } else {
       note = saveUsed
         ? 'healing potion already used'
@@ -253,7 +253,7 @@ export function useNight(
           : 'no one was attacked' // witch alive, but nothing to heal
     }
   } else if (step === 'witch_kill') {
-    action = 'Her killing potion.'
+    action = 'You also have a poison potion. Do you want to attack a player?'
     if (!witchKillReal) {
       note = killUsed
         ? 'killing potion already used'
@@ -291,7 +291,9 @@ export function useNight(
             : step === 'charm'
               ? targetLabel('Charm')
               : step === 'seer'
-                ? targetLabel('Inspect')
+                ? selectedId
+                  ? 'Done'
+                  : 'No inspection'
                 : step === 'witch_kill'
                   ? targetLabel('Poison')
                   : 'Continue' // witch_save real → the two-button witchSave drives it
@@ -322,6 +324,7 @@ export function useNight(
     payload,
     relay,
     showStrip,
+    seerVerdict,
     stripActive,
     selectedId: selectedId || null,
     disabledIds,

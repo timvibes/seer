@@ -342,7 +342,12 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
   // (at day-start from the night, or mid-day from a vote/Priest kill) until the
   // chain clears, then hands control back.
   const shots = owedShots(events, players, cards, roles)
-  const currentShot = shots[0] ?? null
+  // Day 1 only: the Mayor is elected before any night-death consequences resolve
+  // (Tim's rule, 2026-07-27). Until the election lands, owed shots wait — otherwise
+  // a Hunter who died on night 1 would preempt the election with their shot. Every
+  // other day, shots interrupt at the top as before.
+  const shotsWaitForMayor = game.phase_number === 1 && !mayorDone
+  const currentShot = shotsWaitForMayor ? null : (shots[0] ?? null)
   const seatOf = (pid: string | null) =>
     pid ? (players.find((p) => p.id === pid)?.seat ?? '?') : '?'
   // Resolve a shot, surfacing any failure instead of swallowing it.
