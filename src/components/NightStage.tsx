@@ -28,8 +28,8 @@ export function NightStage({ night, rows }: Props) {
       {night.error && <p className="text-body text-ink">{night.error}</p>}
 
       {night.showStrip && (
-        // Dimmed and inert on a theatre step: the players are still shown (the
-        // room can't tell the GM isn't really choosing) but nothing is tappable.
+        // Shown only when tappable — a theatre step or the quiet first night
+        // hides the roster entirely rather than show a dead list (Tim, 2026-07-27).
         <TapStrip
           rows={rows}
           selectedId={night.selectedId}

@@ -100,6 +100,29 @@ Wolves are never a concern (base Werewolf, always present). The pool roles that 
 **Guardian Angel, Charming Wolf, Seer, Witch.** Resolution should also **defensively ignore** inputs
 for theatre steps server-side.
 
+### 16d — The night's advance button *is* the committed action (2026-07-27)
+
+The advance button was generic forward motion (`Next: Seer`, `Continue`), with the pending choice on a
+separate grey line above it. Tim's model: **the button should carry the action** — tap a player and the
+button reads **"Protect Player 5"**, so one press both locks the choice and moves on. It updates live as
+the GM taps; the grey choice line is gone (the button says it). Per-role verbs + **seat number** (not
+name, matching the shot resolver's "Player N"):
+
+| Step | Selected | Empty |
+| --- | --- | --- |
+| Guardian | Protect Player N | Protect no one |
+| Wolves | Attack Player N | Attack no one *(quiet night 1 → Continue)* |
+| Charming Wolf | Charm Player N | Charm no one |
+| Seer | Inspect Player N *(one press reveals the read + advances)* | Inspect no one |
+| Witch heal | Save Player N / Don't save *(the night's one two-button step)* | — |
+| Witch poison | Poison Player N | Poison no one |
+| Theatre step | Continue | — |
+| Resolve | Resolve night → Day N | — |
+
+**This does not touch secrecy or resolution** — the label is cosmetic over the same held state, committed
+only at resolve. It's allowed because **the GM's phone is private**: 16c constrains the GM's *observable*
+rhythm, not what this screen may honestly say, so a theatre step can plainly read "Continue".
+
 ### Build-order consequence
 
 D14's remaining order was: 4 day-checklist → 5 shot-resolver → 6 setup + reversal. Revised:

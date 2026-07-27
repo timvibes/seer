@@ -151,11 +151,15 @@ export function useNight(
                 ? witchKillReal
                 : true
 
-  // The strip shows for every person-targeting step; it's tappable only when the
-  // step is real (and not the quiet first night, when the wolves take no victim).
+  // The strip shows only when it's actually tappable (Tim, 2026-07-27): a theatre
+  // step (role not in play) or the quiet first night has nothing to choose, so we
+  // hide the roster rather than render a dead, confusing list. `stripActive` is
+  // therefore the same condition as `showStrip` — kept as two names because
+  // TapStrip's `active` prop is shared with the always-live shot resolver.
   const targetSteps: NightStep[] = ['guardian', 'wolves', 'charm', 'seer', 'witch_kill']
-  const showStrip = targetSteps.includes(step)
-  const stripActive = stepReal && showStrip && !(step === 'wolves' && firstNightQuiet)
+  const stripActive =
+    stepReal && targetSteps.includes(step) && !(step === 'wolves' && firstNightQuiet)
+  const showStrip = stripActive
 
   const selectedId =
     step === 'guardian'
@@ -207,39 +211,34 @@ export function useNight(
   // the same motion whether or not the role is really there. `note` is the muted
   // parenthetical marking theatre and why ("not active", a spent potion). Only a
   // *real* step produces an ink `payload` (a read, or the attack line to relay).
-  // `choiceLine` is the thumb's pending-choice summary. (Placeholder wording —
-  // Tim's exact per-role scripts drop into `action` later.)
+  // The pending choice no longer needs its own line — the advance button names it
+  // ("Protect Player 5"; see `actionLabel`). (Placeholder wording — Tim's exact
+  // per-role scripts drop into `action` later.)
   let action: string | null = null
   let note: string | null = null
   let payload: string | null = null
   let relay: string | null = null
-  let choiceLine: string | null = null
 
   if (step === 'guardian') {
     action = 'Protect a player.'
-    if (guardianActive) choiceLine = `Protecting ${guardian ? name(guardian) : 'no one'}`
-    else note = 'not active'
+    if (!guardianActive) note = 'not active'
   } else if (step === 'wolves') {
     if (firstNightQuiet) {
       action = 'They wake and learn each other — no kill tonight.'
     } else {
       action = 'Choose a victim.'
-      if (wolvesActive) choiceLine = `Attacking ${wolf ? name(wolf) : 'no one'}`
-      else note = 'not active'
+      if (!wolvesActive) note = 'not active'
     }
   } else if (step === 'charm') {
     action = 'Charm a player.'
-    if (charmActive) choiceLine = `Charming ${charm ? name(charm) : 'no one'}`
-    else note = 'not active'
+    if (!charmActive) note = 'not active'
   } else if (step === 'seer') {
     if (seerActive && seer) {
       payload = `${name(seer)} reads ${seerRead?.toUpperCase() ?? ''}`.trim()
       relay = 'Signal this to the Seer.'
-      choiceLine = `Inspecting ${name(seer)}`
     } else {
       action = 'Inspect a player.'
-      if (seerActive) choiceLine = 'Inspecting no one'
-      else note = 'not active'
+      if (!seerActive) note = 'not active'
     }
   } else if (step === 'witch_save') {
     action = 'Her healing potion.'
@@ -255,9 +254,7 @@ export function useNight(
     }
   } else if (step === 'witch_kill') {
     action = 'Her killing potion.'
-    if (witchKillReal) {
-      choiceLine = `Kill potion — ${witchKill ? name(witchKill) : 'no one'}`
-    } else {
+    if (!witchKillReal) {
       note = killUsed
         ? 'killing potion already used'
         : save
@@ -269,20 +266,35 @@ export function useNight(
     relay = `Deaths: ${deaths.length ? deaths.join(', ') : 'none'}`
   }
 
-  // The advance button only ever means "move on" — never that it performs the
-  // step (the read has already happened when it appears). When the next step is
-  // the same role (Witch heal → Witch dagger) it reads "Continue".
-  const nextStep = steps[stepIdx + 1] ?? 'resolve'
-  const sameRole = !!roleOf(step) && roleOf(nextStep) === roleOf(step)
-  const stepName = (st: NightStep) => roleOf(st) ?? 'Resolve'
+  // The advance button carries the committed action (Tim, 2026-07-27): tap a
+  // player and the button names it — "Protect Player 5" — so one press both locks
+  // the choice and moves on. Seat number, matching the shot resolver's "Player N".
+  // A theatre step has nothing to lock, so it just reads "Continue"; the GM still
+  // performs the motion (the phone is private — D16c constrains observable rhythm,
+  // not what this screen may honestly say).
+  const seatOf = (pid: string) => players.find((p) => p.id === pid)?.seat ?? '?'
+  const targetLabel = (verb: string) =>
+    selectedId ? `${verb} Player ${seatOf(selectedId)}` : `${verb} no one`
   const actionLabel =
     step === 'resolve'
       ? busy
         ? 'Resolving…'
         : `Resolve night → Day ${game.phase_number}`
-      : sameRole
+      : !stepReal
         ? 'Continue'
-        : `Next: ${stepName(nextStep)}`
+        : step === 'guardian'
+          ? targetLabel('Protect')
+          : step === 'wolves'
+            ? firstNightQuiet
+              ? 'Continue'
+              : targetLabel('Attack')
+            : step === 'charm'
+              ? targetLabel('Charm')
+              : step === 'seer'
+                ? targetLabel('Inspect')
+                : step === 'witch_kill'
+                  ? targetLabel('Poison')
+                  : 'Continue' // witch_save real → the two-button witchSave drives it
 
   async function resolve() {
     setBusy(true)
@@ -309,7 +321,6 @@ export function useNight(
     note,
     payload,
     relay,
-    choiceLine,
     showStrip,
     stripActive,
     selectedId: selectedId || null,
@@ -324,7 +335,7 @@ export function useNight(
     witchSave:
       step === 'witch_save' && witchSaveReal
         ? {
-            saveLabel: `Save ${name(wolf)}`,
+            saveLabel: `Save Player ${seatOf(wolf)}`,
             choose: (doSave: boolean) => {
               setSave(doSave)
               if (doSave) setWitchKill('')

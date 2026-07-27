@@ -485,10 +485,10 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
       {!previewing && isNight && (
         <div className="-mx-6 shrink-0 space-y-2 border-t border-line bg-ground px-6 py-3">
           {/* Treatment A: the payload lives up in NightStage; the thumb keeps
-              only the pending choice and the one action. The advance bar is
-              Title, not Headline — it cedes the glance to the read above and
-              keeps the ember without shouting (BACKLOG: night hierarchy). */}
-          {night.choiceLine && <p className="text-label text-muted">{night.choiceLine}</p>}
+              only the one action, whose label now carries the pending choice
+              ("Protect Player 5"). The advance bar is Title, not Headline — it
+              cedes the glance to the read above and keeps the ember without
+              shouting (BACKLOG: night hierarchy). */}
           {night.witchSave ? (
             <div className="grid grid-cols-2 gap-2">
               <button
