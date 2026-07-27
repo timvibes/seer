@@ -103,21 +103,25 @@ export function SpeakingTimer({ game, players, cards, onDone }: Props) {
     onDone()
   }
 
-  const big = (n: number) =>
-    `text-2xl font-bold tabular-nums ${n < 0 ? 'text-red-400' : 'text-slate-100'}`
+  // No red for overtime (DESIGN.md) — the leading '+' from fmt carries it.
+  const big = 'text-2xl font-bold tabular-nums text-ink'
+  const dirBtn = (on: boolean) =>
+    `flex-1 rounded-lg border px-3 py-2 text-label ${
+      on ? 'border-ink bg-surface text-ink font-semibold' : 'border-line bg-surface text-ink hover:border-ink'
+    }`
 
   return (
-    <div className="space-y-3 rounded-lg border border-slate-700 p-3 text-left">
-      <p className="text-sm font-semibold text-slate-300">🗣️ Speaking round</p>
+    <div className="space-y-3 rounded-lg border border-line bg-surface p-3 text-left">
+      <p className="text-title text-ink">🗣️ Speaking round</p>
 
       {!running && !done && (
         <div className="space-y-2">
-          <label className="block text-sm text-slate-400">
+          <label className="block text-label text-muted">
             Who speaks first (the Mayor calls it)
             <select
               value={first}
               onChange={(e) => setFirst(e.target.value)}
-              className="mt-1 w-full rounded-lg bg-slate-800 px-3 py-2 text-slate-100"
+              className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink"
             >
               <option value="">— choose —</option>
               {living.map((p) => (
@@ -129,14 +133,7 @@ export function SpeakingTimer({ game, players, cards, onDone }: Props) {
           </label>
           <div className="flex gap-2">
             {(['cw', 'ccw'] as const).map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => setDir(d)}
-                className={`flex-1 rounded-lg px-3 py-2 text-sm ${
-                  dir === d ? 'bg-indigo-700 font-semibold' : 'bg-slate-800 hover:bg-slate-700'
-                }`}
-              >
+              <button key={d} type="button" onClick={() => setDir(d)} className={dirBtn(dir === d)}>
                 {d === 'cw' ? '↻ Clockwise' : '↺ Counter-clockwise'}
               </button>
             ))}
@@ -145,7 +142,7 @@ export function SpeakingTimer({ game, players, cards, onDone }: Props) {
             type="button"
             disabled={!first}
             onClick={start}
-            className="w-full rounded-lg bg-indigo-700 px-3 py-2 text-sm font-semibold hover:bg-indigo-600 disabled:opacity-50"
+            className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
           >
             Start speaking round
           </button>
@@ -156,26 +153,26 @@ export function SpeakingTimer({ game, players, cards, onDone }: Props) {
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-xs text-slate-400">
+              <p className="text-label tabular-nums text-muted">
                 Speaking ({idx + 1} of {order.length})
               </p>
-              <p className="truncate text-lg font-semibold">
+              <p className="truncate text-title text-ink">
                 {seatOf(order[idx].id)}. {order[idx].display_name}
               </p>
-              <p className={big(left)}>{fmt(left)}</p>
+              <p className={big}>{fmt(left)}</p>
             </div>
             <div className="text-right">
-              <p className="text-xs text-slate-400">Round</p>
-              <p className={big(round)}>{fmt(round)}</p>
+              <p className="text-label text-muted">Round</p>
+              <p className={big}>{fmt(round)}</p>
             </div>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-label text-muted">
             Next: {idx + 1 < order.length ? `${seatOf(order[idx + 1].id)}. ${order[idx + 1].display_name}` : '— round ends —'}
           </p>
           <button
             type="button"
             onClick={next}
-            className="w-full rounded-lg bg-indigo-700 px-3 py-2 text-sm font-semibold hover:bg-indigo-600"
+            className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground"
           >
             {idx + 1 < order.length ? 'Next player' : 'End round'}
           </button>
@@ -184,13 +181,13 @@ export function SpeakingTimer({ game, players, cards, onDone }: Props) {
 
       {done && (
         <div className="space-y-2">
-          <p className="text-sm text-emerald-300">
+          <p className="text-body text-ink">
             Round complete — back to {name(first)}. The Mayor may now accuse, then run the vote.
           </p>
           <button
             type="button"
             onClick={finish}
-            className="w-full rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold hover:bg-emerald-600"
+            className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground"
           >
             Save round
           </button>
@@ -198,14 +195,14 @@ export function SpeakingTimer({ game, players, cards, onDone }: Props) {
       )}
 
       {(running || done) && (
-        <div className="space-y-1 border-t border-slate-700 pt-2">
-          <p className="text-xs text-slate-400">This round — used of {s.speaking_seconds}s</p>
+        <div className="space-y-1 border-t border-line pt-2">
+          <p className="text-label tabular-nums text-muted">This round — used of {s.speaking_seconds}s</p>
           {order.map((p) => (
-            <p key={p.id} className="flex justify-between text-xs">
-              <span className="text-slate-400">
+            <p key={p.id} className="flex justify-between text-label tabular-nums">
+              <span className="text-muted">
                 {p.seat}. {p.display_name}
               </span>
-              <span className={(used[p.id] ?? 0) > s.speaking_seconds ? 'text-red-400' : ''}>
+              <span className={(used[p.id] ?? 0) > s.speaking_seconds ? 'text-ink' : 'text-muted'}>
                 {used[p.id] ?? 0}s
               </span>
             </p>
@@ -214,16 +211,16 @@ export function SpeakingTimer({ game, players, cards, onDone }: Props) {
       )}
 
       {Object.keys(totals).length > 0 && (
-        <div className="space-y-1 border-t border-slate-700 pt-2">
-          <p className="text-xs text-slate-400">Total spoken this game</p>
+        <div className="space-y-1 border-t border-line pt-2">
+          <p className="text-label text-muted">Total spoken this game</p>
           {Object.entries(totals)
             .sort((a, b) => b[1] - a[1])
             .map(([pid, secs]) => (
-              <p key={pid} className="flex justify-between text-xs">
-                <span className="text-slate-400">
+              <p key={pid} className="flex justify-between text-label tabular-nums">
+                <span className="text-muted">
                   {seatOf(pid)}. {name(pid)}
                 </span>
-                <span>{fmt(secs)}</span>
+                <span className="text-ink">{fmt(secs)}</span>
               </p>
             ))}
         </div>
@@ -232,7 +229,7 @@ export function SpeakingTimer({ game, players, cards, onDone }: Props) {
       <button
         type="button"
         onClick={onDone}
-        className="w-full text-sm text-slate-400 hover:text-slate-200"
+        className="w-full text-label text-muted hover:text-ink"
       >
         Close
       </button>

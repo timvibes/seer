@@ -32,13 +32,13 @@ export function DayReveal({ game, players, cards }: Props) {
           .join(', and ')}.`
 
   return (
-    <div className="space-y-1 rounded-lg border border-amber-700 bg-amber-950/30 p-3 text-left">
-      <p className="text-xs font-semibold uppercase tracking-wide text-amber-300">
+    <div className="space-y-1 rounded-lg border border-line bg-surface p-3 text-left">
+      <p className="text-label font-semibold uppercase tracking-wide text-muted">
         Day {game.phase_number} — announce
       </p>
-      <p className="text-slate-100">{line}</p>
+      <p className="text-body text-ink">{line}</p>
       {items.length > 0 && (
-        <p className="text-xs text-slate-500">
+        <p className="text-label text-muted">
           Don't reveal which role — only that a card was lost.
         </p>
       )}

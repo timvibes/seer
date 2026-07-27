@@ -71,22 +71,20 @@ export function WinCheck({ game, cards, roles }: Props) {
     .join(' · ')
 
   return (
-    <div className="space-y-1 rounded-lg border border-emerald-500 bg-emerald-950/50 p-3 text-center">
-      <p className="text-xs font-semibold uppercase tracking-wide text-emerald-300">
+    <div className="space-y-1 rounded-lg border border-line bg-surface p-3 text-center">
+      <p className="text-label font-semibold uppercase tracking-wide text-muted">
         Win condition met
       </p>
       {village.length > 0 && (
-        <p className="text-lg font-bold text-slate-100">🎉 Village wins — {village.join(' & ')}</p>
+        <p className="text-title font-semibold text-ink">🎉 Village wins — {village.join(' & ')}</p>
       )}
       {wolves.length > 0 && (
-        <p className="text-lg font-bold text-slate-100">
-          🐺 Werewolves win — {wolves.join(' & ')}
-        </p>
+        <p className="text-title font-semibold text-ink">🐺 Werewolves win — {wolves.join(' & ')}</p>
       )}
       <button
         type="button"
         onClick={() => endGame(game.id, resultText)}
-        className="mt-1 w-full rounded-lg bg-emerald-700 px-4 py-2 font-semibold hover:bg-emerald-600"
+        className="mt-1 w-full rounded-lg bg-ember px-4 py-3 text-title text-ground"
       >
         End game
       </button>

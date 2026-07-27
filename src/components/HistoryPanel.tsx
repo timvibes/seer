@@ -75,8 +75,8 @@ export function HistoryPanel({ game, players, draftSeq, onJump }: Props) {
   }
 
   return (
-    <div className="max-h-64 space-y-1 overflow-y-auto rounded-lg border border-slate-700 p-2 text-left">
-      <p className="px-1 text-xs uppercase tracking-wide text-slate-500">
+    <div className="max-h-64 space-y-1 overflow-y-auto rounded-lg border border-line bg-surface p-2 text-left">
+      <p className="px-1 text-label uppercase tracking-wide text-muted">
         History — click a step to jump there, then Accept
       </p>
       {events.map((e) => {
@@ -88,17 +88,17 @@ export function HistoryPanel({ game, players, draftSeq, onJump }: Props) {
             key={e.seq}
             type="button"
             onClick={() => onJump(e.seq)}
-            className={`flex w-full items-center gap-2 rounded px-2 py-1 text-sm ${
-              isDraft ? 'bg-amber-900/60' : 'hover:bg-slate-800'
+            className={`flex w-full items-center gap-2 rounded px-2 py-1 text-label text-ink ${
+              isDraft ? 'bg-surface ring-1 ring-inset ring-ink' : 'hover:bg-line'
             }`}
           >
             <span>{d.icon}</span>
             <span className="min-w-0 flex-1 truncate">{d.text}</span>
-            {isCommitted && <span className="shrink-0 text-xs text-emerald-400">current</span>}
+            {isCommitted && <span className="shrink-0 text-label text-muted">current</span>}
           </button>
         )
       })}
-      {events.length === 0 && <p className="px-1 text-sm text-slate-500">No history yet.</p>}
+      {events.length === 0 && <p className="px-1 text-label text-muted">No history yet.</p>}
     </div>
   )
 }

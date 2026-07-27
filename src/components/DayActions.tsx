@@ -55,15 +55,15 @@ export function DayActions({ game, players, cards, roles, onDone, onSacrificed }
     }
   }
 
-  const selectCls = 'mt-1 w-full rounded-lg bg-slate-800 px-3 py-2 text-slate-100'
+  const selectCls = 'mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink'
 
   return (
-    <div className="space-y-3 rounded-lg border border-slate-700 p-3 text-left">
-      <p className="text-sm font-semibold text-slate-300">Day actions</p>
+    <div className="space-y-3 rounded-lg border border-line bg-surface p-3 text-left">
+      <p className="text-title text-ink">Day actions</p>
 
       {priestPlayer && !priestUsed ? (
         <div className="space-y-1">
-          <label className="block text-sm text-slate-400">
+          <label className="block text-label text-muted">
             ⛪ Priest points at
             <select
               value={priestTarget}
@@ -78,26 +78,26 @@ export function DayActions({ game, players, cards, roles, onDone, onSacrificed }
               ))}
             </select>
           </label>
-          {priestPreview && <p className="text-xs text-slate-300">{priestPreview}</p>}
+          {priestPreview && <p className="text-label text-muted">{priestPreview}</p>}
           <button
             type="button"
             disabled={!priestTarget || busy}
             onClick={() => run(() => priestAction(game.id, priestTarget))}
-            className="w-full rounded-lg bg-indigo-700 px-3 py-2 text-sm font-semibold hover:bg-indigo-600 disabled:opacity-50"
+            className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
           >
             Use Priest (one time)
           </button>
         </div>
       ) : (
-        <p className="text-xs text-slate-500">
+        <p className="text-label text-muted">
           {priestUsed ? '⛪ Priest ability already used.' : '⛪ No active Priest.'}
         </p>
       )}
 
-      <div className="space-y-1 border-t border-slate-700 pt-3">
+      <div className="space-y-1 border-t border-line pt-3">
         {wolves.length > 0 ? (
           <>
-            <label className="block text-sm text-slate-400">
+            <label className="block text-label text-muted">
               🐺 Wolf sacrifice (ends the day immediately, no vote)
               <select
                 value={sacrificer}
@@ -123,21 +123,21 @@ export function DayActions({ game, players, cards, roles, onDone, onSacrificed }
                 )
                   run(() => wolfSacrifice(game.id, sacrificer), onSacrificed)
               }}
-              className="w-full rounded-lg bg-red-800 px-3 py-2 text-sm font-semibold hover:bg-red-700 disabled:opacity-50"
+              className="w-full rounded-lg border border-line px-4 py-3 text-title text-ink hover:border-ink disabled:opacity-50"
             >
               Sacrifice → end day
             </button>
           </>
         ) : (
-          <p className="text-xs text-slate-500">🐺 No wolf with an active Werewolf card.</p>
+          <p className="text-label text-muted">🐺 No wolf with an active Werewolf card.</p>
         )}
       </div>
 
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-label text-ink">{error}</p>}
       <button
         type="button"
         onClick={onDone}
-        className="w-full text-sm text-slate-400 hover:text-slate-200"
+        className="w-full text-label text-muted hover:text-ink"
       >
         Close
       </button>

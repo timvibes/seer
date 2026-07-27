@@ -78,23 +78,25 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
     }
   }
 
-  const chip = 'rounded-lg px-2 py-1 text-sm'
+  // A chip is a choice, so selection is an Ink ring — never ember (DESIGN.md).
+  const chip = 'rounded-lg border px-2 py-1 text-label tabular-nums'
+  const unsel = 'border-line bg-surface text-ink hover:border-ink'
 
   return (
-    <div className="space-y-3 rounded-lg border border-indigo-800 bg-indigo-950/30 p-3 text-left">
-      <p className="text-sm font-semibold text-indigo-200">
+    <div className="space-y-3 rounded-lg border border-line bg-surface p-3 text-left">
+      <p className="text-title tabular-nums text-ink">
         Day {game.phase_number} vote — threshold {threshold} of {living.length} living
       </p>
 
       {mayorLiving && (
-        <div className="space-y-1 rounded-lg border border-amber-800 bg-amber-950/20 p-2">
-          <p className="text-xs text-amber-300">
+        <div className="space-y-1 rounded-lg border border-line p-2">
+          <p className="text-label text-muted">
             🎖️ Mayor ({name(mayor!)}) — optional end-of-day accusation
           </p>
           <select
             value={accused}
             onChange={(e) => setAccused(e.target.value)}
-            className="w-full rounded-lg bg-slate-800 px-2 py-1 text-sm text-slate-100"
+            className="w-full rounded-lg border border-line bg-surface px-2 py-1 text-label text-ink"
           >
             <option value="">— no accusation —</option>
             {living
@@ -105,14 +107,15 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
                 </option>
               ))}
           </select>
-          <label className="flex items-center gap-2 text-xs">
+          <label className="flex items-center gap-2 text-label">
             <input
               type="checkbox"
               checked={stands && !!accused}
               disabled={!accused}
               onChange={(e) => setStands(e.target.checked)}
+              className="accent-ember"
             />
-            <span className={accused ? '' : 'text-slate-500'}>
+            <span className={accused ? 'text-ink' : 'text-muted'}>
               Accusation stands (Mayor's vote for them counts 1.5)
             </span>
           </label>
@@ -120,16 +123,14 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
       )}
 
       <div>
-        <p className="mb-1 text-xs text-slate-400">1. Tap who's being voted for</p>
+        <p className="mb-1 text-label text-muted">1. Tap who's being voted for</p>
         <div className="flex flex-wrap gap-1">
           {living.map((p) => (
             <button
               key={p.id}
               type="button"
               onClick={() => setTarget(p.id)}
-              className={`${chip} ${
-                target === p.id ? 'bg-indigo-700 font-semibold' : 'bg-slate-800 hover:bg-slate-700'
-              }`}
+              className={`${chip} ${target === p.id ? 'border-ink bg-surface text-ink' : unsel}`}
             >
               {p.seat}. {p.display_name}
               {countFor(p.id) > 0 && ` · ${countFor(p.id)}`}
@@ -140,22 +141,17 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
 
       {target && (
         <div>
-          <p className="mb-1 text-xs text-slate-400">
-            2. Tap everyone who voted for <b>{name(target)}</b>
+          <p className="mb-1 text-label text-muted">
+            2. Tap everyone who voted for <b className="text-ink">{name(target)}</b>
           </p>
           <div className="flex flex-wrap gap-1">
             {unassigned.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => assign(p.id)}
-                className={`${chip} bg-slate-800 hover:bg-slate-700`}
-              >
+              <button key={p.id} type="button" onClick={() => assign(p.id)} className={`${chip} ${unsel}`}>
                 + {p.seat}. {p.display_name}
               </button>
             ))}
             {unassigned.length === 0 && (
-              <span className="text-xs text-slate-500">Everyone has voted.</span>
+              <span className="text-label text-muted">Everyone has voted.</span>
             )}
           </div>
         </div>
@@ -163,17 +159,17 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
 
       {tallies.length > 0 && (
         <div className="space-y-1">
-          <p className="text-xs text-slate-400">Votes so far — tap a voter to remove</p>
+          <p className="text-label text-muted">Votes so far — tap a voter to remove</p>
           {tallies.map(({ target: t, n }) => (
-            <p key={t} className="text-sm">
-              <span className="font-semibold">{name(t)}</span>
-              <span className="text-slate-500"> ({n}) ← </span>
+            <p key={t} className="text-label">
+              <span className="font-semibold text-ink">{name(t)}</span>
+              <span className="tabular-nums text-muted"> ({n}) ← </span>
               {votes[t].map((v) => (
                 <button
                   key={v}
                   type="button"
                   onClick={() => unassign(t, v)}
-                  className="mr-1 rounded bg-slate-800 px-2 py-0.5 text-xs hover:bg-red-900"
+                  className="mr-1 rounded border border-line px-2 py-0.5 text-label text-muted hover:border-ink hover:text-ink"
                 >
                   {name(v)} ✕
                 </button>
@@ -183,26 +179,26 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
         </div>
       )}
 
-      <p className="text-xs text-slate-500">
+      <p className="text-label text-muted">
         Abstaining: {unassigned.length ? unassigned.map((p) => p.display_name).join(', ') : 'none'}
       </p>
-      <p className="text-sm text-slate-100">{outcome}</p>
+      <p className="text-body text-ink">{outcome}</p>
 
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-label text-ink">{error}</p>}
 
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={apply}
           disabled={busy}
-          className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold hover:bg-emerald-600 disabled:opacity-50"
+          className="rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
         >
           {busy ? 'Applying…' : 'Apply vote result'}
         </button>
         <button
           type="button"
           onClick={onDone}
-          className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
+          className="rounded-lg border border-line px-4 py-3 text-title text-ink hover:border-ink"
         >
           Cancel
         </button>

@@ -20,13 +20,13 @@ export function SettingsView({ game }: { game: Game }) {
       : []),
   ]
   return (
-    <div className="rounded-lg border border-slate-700 p-2 text-left">
-      <p className="px-1 text-xs uppercase tracking-wide text-slate-500">Game settings</p>
-      <ul className="mt-1 space-y-1 text-sm">
+    <div className="rounded-lg border border-line bg-surface p-2 text-left">
+      <p className="px-1 text-label uppercase tracking-wide text-muted">Game settings</p>
+      <ul className="mt-1 space-y-1 text-label">
         {rows.map(([k, v]) => (
           <li key={k} className="flex justify-between gap-3 px-1">
-            <span className="text-slate-400">{k}</span>
-            <span className="text-slate-200">{v}</span>
+            <span className="text-muted">{k}</span>
+            <span className="text-ink">{v}</span>
           </li>
         ))}
       </ul>

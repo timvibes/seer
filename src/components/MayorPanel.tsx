@@ -77,30 +77,29 @@ export function MayorPanel({ game, players, cards, onDone }: Props) {
     }
   }
 
-  const chip = 'rounded-lg px-2 py-1 text-sm'
+  // A chip is a choice, so selection is an Ink ring — never ember (DESIGN.md).
+  const chip = 'rounded-lg border px-2 py-1 text-label'
+  const sel = 'border-ink bg-surface text-ink font-semibold'
+  const unsel = 'border-line bg-surface text-ink hover:border-ink'
 
   return (
-    <div className="space-y-3 rounded-lg border border-amber-700 bg-amber-950/20 p-3 text-left">
-      <p className="text-sm font-semibold text-amber-200">🎖️ Mayor election</p>
+    <div className="space-y-3 rounded-lg border border-line bg-surface p-3 text-left">
+      <p className="text-title text-ink">🎖️ Mayor election</p>
 
       <div className="space-y-1">
-        <p className="text-xs text-slate-400">
+        <p className="text-label text-muted">
           1. Set each player's standing (recused players neither stand nor vote)
         </p>
         {living.map((p) => (
           <div key={p.id} className="flex items-center justify-between gap-2">
-            <span className="min-w-0 flex-1 truncate text-sm">{p.display_name}</span>
+            <span className="min-w-0 flex-1 truncate text-label text-ink">{p.display_name}</span>
             <div className="flex shrink-0 gap-1">
               {(['voter', 'candidate', 'recused'] as Standing[]).map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => setP(p.id, s)}
-                  className={`${chip} text-xs ${
-                    standingOf(p.id) === s
-                      ? 'bg-amber-700 font-semibold'
-                      : 'bg-slate-800 hover:bg-slate-700'
-                  }`}
+                  className={`${chip} ${standingOf(p.id) === s ? sel : unsel}`}
                 >
                   {s}
                 </button>
@@ -112,16 +111,14 @@ export function MayorPanel({ game, players, cards, onDone }: Props) {
 
       {candidates.length > 0 && (
         <div>
-          <p className="mb-1 text-xs text-slate-400">2. Tap a candidate, then tap their voters</p>
+          <p className="mb-1 text-label text-muted">2. Tap a candidate, then tap their voters</p>
           <div className="flex flex-wrap gap-1">
             {candidates.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => setTarget(p.id)}
-                className={`${chip} ${
-                  target === p.id ? 'bg-amber-700 font-semibold' : 'bg-slate-800 hover:bg-slate-700'
-                }`}
+                className={`${chip} tabular-nums ${target === p.id ? sel : unsel}`}
               >
                 {p.display_name}
                 {countFor(p.id) > 0 && ` · ${countFor(p.id)}`}
@@ -133,8 +130,8 @@ export function MayorPanel({ game, players, cards, onDone }: Props) {
 
       {target && (
         <div>
-          <p className="mb-1 text-xs text-slate-400">
-            Voters for <b>{name(target)}</b>
+          <p className="mb-1 text-label text-muted">
+            Voters for <b className="text-ink">{name(target)}</b>
           </p>
           <div className="flex flex-wrap gap-1">
             {unassigned.map((p) => (
@@ -144,13 +141,13 @@ export function MayorPanel({ game, players, cards, onDone }: Props) {
                 onClick={() =>
                   setVotes((v) => ({ ...v, [target]: [...(v[target] ?? []), p.id] }))
                 }
-                className={`${chip} bg-slate-800 hover:bg-slate-700`}
+                className={`${chip} ${unsel}`}
               >
                 + {p.display_name}
               </button>
             ))}
             {unassigned.length === 0 && (
-              <span className="text-xs text-slate-500">All voters have voted.</span>
+              <span className="text-label text-muted">All voters have voted.</span>
             )}
           </div>
         </div>
@@ -159,9 +156,9 @@ export function MayorPanel({ game, players, cards, onDone }: Props) {
       {Object.entries(votes)
         .filter(([, vs]) => vs.length > 0)
         .map(([t, vs]) => (
-          <p key={t} className="text-sm">
-            <span className="font-semibold">{name(t)}</span>
-            <span className="text-slate-500"> ({vs.length}) ← </span>
+          <p key={t} className="text-label">
+            <span className="font-semibold text-ink">{name(t)}</span>
+            <span className="tabular-nums text-muted"> ({vs.length}) ← </span>
             {vs.map((v) => (
               <button
                 key={v}
@@ -169,7 +166,7 @@ export function MayorPanel({ game, players, cards, onDone }: Props) {
                 onClick={() =>
                   setVotes((cur) => ({ ...cur, [t]: cur[t].filter((x) => x !== v) }))
                 }
-                className="mr-1 rounded bg-slate-800 px-2 py-0.5 text-xs hover:bg-red-900"
+                className="mr-1 rounded border border-line px-2 py-0.5 text-label text-muted hover:border-ink hover:text-ink"
               >
                 {name(v)} ✕
               </button>
@@ -177,19 +174,19 @@ export function MayorPanel({ game, players, cards, onDone }: Props) {
           </p>
         ))}
 
-      <p className="text-xs text-slate-500">
+      <p className="text-label text-muted">
         Abstaining: {unassigned.length ? unassigned.map((p) => p.display_name).join(', ') : 'none'}
       </p>
-      <p className="text-sm text-slate-100">{outcome}</p>
+      <p className="text-body text-ink">{outcome}</p>
 
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-label text-ink">{error}</p>}
 
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           disabled={!winner || busy}
           onClick={() => submit(winner)}
-          className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold hover:bg-emerald-600 disabled:opacity-50"
+          className="rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
         >
           {winner ? `Elect ${name(winner)}` : 'Elect'}
         </button>
@@ -197,7 +194,7 @@ export function MayorPanel({ game, players, cards, onDone }: Props) {
           type="button"
           disabled={busy}
           onClick={() => submit(null)}
-          className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800"
+          className="rounded-lg border border-line px-4 py-3 text-title text-ink hover:border-ink disabled:opacity-50"
         >
           No Mayor
         </button>
@@ -205,7 +202,7 @@ export function MayorPanel({ game, players, cards, onDone }: Props) {
       <button
         type="button"
         onClick={onDone}
-        className="w-full text-sm text-slate-400 hover:text-slate-200"
+        className="w-full text-label text-muted hover:text-ink"
       >
         Cancel
       </button>
