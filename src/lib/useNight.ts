@@ -309,6 +309,15 @@ export function useNight(
         witch_save: saving,
         witch_kill_target: witchKill || null,
         charm_target: charm || null,
+        // Recorded for the Rewind timeline (real-vs-theatre + the read), not used
+        // by resolution — resolve_night stores the inputs verbatim (DECISIONS 16f).
+        guardian_active: guardianActive,
+        wolves_active: wolvesActive && !firstNightQuiet,
+        seer_active: seerActive,
+        seer_read: seerRead,
+        witch_save_active: witchSaveReal,
+        witch_kill_active: witchKillReal,
+        charm_active: charmActive,
       })
     } catch (e) {
       setError((e as Error).message)

@@ -17,7 +17,7 @@ import { useNight } from '../lib/useNight'
 import { DayReveal } from './DayReveal'
 import { ShotResolver } from './ShotResolver'
 import { WinCheck } from './WinCheck'
-import { HistoryPanel } from './HistoryPanel'
+import { RewindMode } from './RewindMode'
 import { SettingsView } from './SettingsView'
 import { VotePanel } from './VotePanel'
 import { DayActions } from './DayActions'
@@ -94,8 +94,8 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
   // and any error from resolving it (so a failed RPC isn't silent).
   const [shotTarget, setShotTarget] = useState('')
   const [shotError, setShotError] = useState<string | null>(null)
-  // Whether the history timeline / settings reference are expanded (host).
-  const [showHistory, setShowHistory] = useState(false)
+  // The full-screen Rewind mode being open, and the settings reference expanded.
+  const [rewinding, setRewinding] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   // The day spine (D16a). Its stage is DERIVED from the committed event log
   // (Mayor election / speaking round / vote events) so history and reversal show
@@ -313,6 +313,40 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
   // Jump the private draft to a chosen timeline point (or back to live).
   const jumpTo = (seq: number) => setDraftSeq(seq >= game.committed_seq ? null : seq)
 
+  // Restore the game to the previewed point. Destructive (commit_to deletes the
+  // later steps); RewindMode arms the button first. The committed_seq change then
+  // resets draftSeq via the effect above.
+  const restore = () => {
+    if (draftSeq == null) return
+    commitTo(game.id, draftSeq)
+    setRewinding(false)
+  }
+  const closeRewind = () => {
+    setRewinding(false)
+    setDraftSeq(null)
+  }
+
+  // Reversal is its own full-screen place (D16 step 4), not a banner on the live
+  // console — so the GM can't mistake the past for now. Opened from the overflow
+  // ('Rewind'), or entered by jumping the draft. Host-only; phones stay live.
+  if (rewinding || previewing) {
+    return (
+      <RewindMode
+        game={game}
+        players={players}
+        rows={rows}
+        cards={cards}
+        roles={roles}
+        revealedRecluses={revealedRecluses}
+        draftSeq={draftSeq}
+        viewLabel={previewing ? previewPhaseLabel(preview) : phaseLabel(game)}
+        onJump={jumpTo}
+        onRestore={restore}
+        onClose={closeRewind}
+      />
+    )
+  }
+
   // The day's stage, DERIVED from the committed log so history/reversal always
   // shows the true step. This day's events start after its phase marker (the last
   // 'phase' event at/under the committed tip). Its milestones: a Mayor election, a
@@ -357,17 +391,16 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
   }
 
   // The escape hatches, in one menu (D14): only what's reachable right now.
-  const overflowItems: OverflowItem[] = previewing
-    ? []
-    : [
-        { label: 'Settings', onSelect: () => setShowSettings((v) => !v) },
-        ...(game.committed_seq > 1
-          ? [{ label: 'History', onSelect: () => setShowHistory((s) => !s) }]
-          : []),
-        // Mayor / speaking / day-actions / vote are no longer toggles — they live
-        // in the day spine now (the opening steps + the hub thumb).
-        { label: 'Leave', onSelect: onLeave },
-      ]
+  // (Reversal early-returns above, so this only renders in live play.)
+  const overflowItems: OverflowItem[] = [
+    { label: 'Settings', onSelect: () => setShowSettings((v) => !v) },
+    ...(game.committed_seq > 1
+      ? [{ label: 'Rewind', onSelect: () => setRewinding(true) }]
+      : []),
+    // Mayor / speaking / day-actions / vote are no longer toggles — they live
+    // in the day spine now (the opening steps + the hub thumb).
+    { label: 'Leave', onSelect: onLeave },
+  ]
 
   return (
     // min-h-0 at every level: a flex child defaults to min-height:auto, which
@@ -383,50 +416,11 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
       {/* MIDDLE — the roster, plus whatever panel is open. Scrolls under the
           fixed top and bottom zones. */}
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4">
-      {previewing && (
-        <div className="space-y-3 rounded-lg border border-line bg-surface p-3">
-          <p className="text-body text-ink">
-            Previewing — not applied yet. Players still see the latest state.
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                if (draftSeq == null) return
-                commitTo(game.id, draftSeq)
-                setShowHistory(false)
-              }}
-              className="rounded-lg border border-line px-3 py-2 text-label text-ink hover:bg-line"
-            >
-              Accept this point
-            </button>
-            <button
-              type="button"
-              onClick={() => setDraftSeq(null)}
-              className="rounded-lg border border-line px-3 py-2 text-label text-muted hover:text-ink"
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
+      {showSettings && <SettingsView game={game} />}
 
-      {!previewing && showSettings && <SettingsView game={game} />}
-
-      {(showHistory || previewing) && (
-        <HistoryPanel game={game} players={players} draftSeq={draftSeq} onJump={jumpTo} />
-      )}
-
-      {/* Live play: a reversal preview is a read-only roster of the past point;
-          the night is the step machine; the day is the stepped spine. */}
-      {previewing ? (
-        <Roster
-          rows={rows}
-          roles={roles}
-          mayorPlayerId={game.mayor_player_id}
-          revealedRecluses={revealedRecluses}
-        />
-      ) : isNight ? (
+      {/* The night is the step machine; the day is the stepped spine. Reversal is
+          its own full-screen mode (RewindMode), early-returned above. */}
+      {isNight ? (
         <NightStage night={night} rows={rows} />
       ) : currentShot ? (
         // Owed shots interrupt the day until the chain clears.

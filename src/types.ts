@@ -91,6 +91,17 @@ export type NightInputs = {
   witch_save: boolean
   witch_kill_target: string | null
   charm_target: string | null // Charming Wolf's charm (used on its later death)
+  // Recorded for the Rewind timeline (2026-07-29): which steps were really acting
+  // vs theatre that night, plus the Seer's read — so the log can label "skipped"
+  // (active, chose no one) apart from "not active" (theatre) without reconstructing
+  // who was alive. Optional: nights resolved before this addition won't carry them.
+  guardian_active?: boolean
+  wolves_active?: boolean
+  seer_active?: boolean
+  seer_read?: 'good' | 'evil' | null
+  witch_save_active?: boolean
+  witch_kill_active?: boolean
+  charm_active?: boolean
 }
 
 // A death the night produced, stamped into the night record for the day reveal.

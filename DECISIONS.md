@@ -156,6 +156,62 @@ normal. Every other day is unchanged (shots interrupt at the top). The atmospher
 still name the deaths before the election — Tim confirmed that's fine as flavour; only the interactive shot
 waits for the Mayor.
 
+### 16e — Reversal is a full-screen "Rewind" mode, and Restore is guarded-destructive (2026-07-29)
+
+The first slice of build-order step 4. Reversing the game used to render as a **banner layered on the live
+console** (a "Previewing — not applied" strip + Accept/Cancel + the history list + a read-only roster, all
+inside the normal three zones) — mechanically a separate state, but it *looked* almost identical to live
+play, which was the BACKLOG confusion. Now it's its own **full-screen mode** (`RewindMode`, early-returned
+from PlayView the same way "The Fall" takes over the viewport): a distinct top bar (`◄◄ Viewing the past`
++ **Back to now**), the viewed point as a headline, a **dimmed, inert snapshot** of the table at that
+instant (reads as memory, not now), and the clickable **timeline**. It's **cold and ember-free except the
+single Restore action** — the deliberate opposite of The Fall's dawn, and the fastest tell that you're not
+live. Opened from the overflow (renamed **History → Rewind**); host-only and private (phones stay on the
+live state until Restore commits). Chosen name/entry/snapshot all confirmed by Tim.
+
+**Restore stays destructive, guarded (option A, over a true-redo option B).** [commit_to](supabase/migrations/0005_reversal.sql#L186)
+`delete`s every event after the chosen point — there is **no redo**; recovery from a bad Restore is
+replaying. Rather than take on option B (make commit_to non-destructive + have every log-writing RPC
+truncate the abandoned tail on its next append — a broad change across the secrecy-critical functions,
+deferred to BACKLOG), Restore is guarded by an **armed two-tap**: tap one flips the button to
+*"Restore — discards N later steps · tap again"* (naming the cost); tap two commits; moving to another
+point disarms. One-handed, no modal, and impossible to fire blind. Tim chose A now, B later.
+
+### 16f — The Rewind timeline is a phase-grouped tree of readable steps (2026-07-29)
+
+The old timeline was a flat list of raw events with cryptic labels — worst of all a single
+`Night actions — 🐺 Ben, 🛡 Cara, 🔮 Dan, 🧪 kill Eve` row that crammed the whole night into one line.
+Rebuilt (`HistoryPanel`) as a **collapsible accordion grouped by phase** (Night 1 · Day 1 · Night 2 …),
+single-open, auto-opening the phase that holds the live tip (marked "now"). Every label reads
+**"Role — what happened"** in plain words with **seat numbers** (Player N), matching the rest of the UI:
+*Guardian Angel — protected Player 3* · *Wolves — attacked Player 7* · *Seer — inspected Player 2 (evil)* ·
+*Witch (poison) — poisoned Player 5* · *Mayor — Player 2 elected* · *Vote — Player 4 voted out*.
+
+**The night/day asymmetry is load-bearing.** A **day** records each step as its own event, so each is an
+individually **clickable rewind target**. A **night** is one atomic event (all taps resolve together at
+dawn — the Seer-timing rule, 16c), so it can't be split into per-step rewind points: its sub-actions are a
+**read-only breakdown**, with a single **"↩ Rewind to the start of this night"** action (re-run the whole
+night). Days get the same start-of-phase action too. Confirmed with Tim that this is the honest model.
+
+**Skipped vs not-active needs recorded state.** To label an empty night action as **"skipped"** (the role
+was active, GM chose no one) vs **"not active"** (theatre — dead holder or spent potion, 16c), the log must
+know which steps were really acting that night — which can't be reconstructed after the fact without
+replaying who was alive. So `useNight` now records, in the night event's payload at resolve time, per-role
+`*_active` flags **and the Seer's `seer_read`**. **No migration** — `resolve_night` stores the inputs
+verbatim and ignores the extra fields; they're display-only and GM-only (players never read `game_events`).
+Nights resolved before this change lack the flags, so their lines fall back to did/skipped (never
+"not active"). Seat labels and showing skipped + the read all chosen by Tim.
+
+**Day noise removed (option 1, 2026-07-29).** Two structural quirks dumped raw death events into the day:
+the night's pack/potion kills are written at *dawn* (after the Day marker), so they landed in the day; and
+a vote/Priest writes a `death` event *on top of* its `vote`/`priest` action event, so the same kill showed
+twice. Fix: the day lists only genuine decision points — Start of day (first), Mayor, Speaking round, Vote,
+and any day-action kills (wolf sacrifice, Hunter/BBW/charm shots, led by the action). Deaths with cause
+`day_vote`/`priest` (echoes) and `wolf_pack_night`/`witch_kill` (night's) are dropped from the day. The
+night's kills are instead **lifted onto the end of the night** as a read-only dawn-style summary — *"Player 7
+— killed by the wolves · Player 5 — poisoned"*, or *"No one died."* Tim chose the specific per-kill wording
+over a plain out-list.
+
 ### Build-order consequence
 
 D14's remaining order was: 4 day-checklist → 5 shot-resolver → 6 setup + reversal. Revised:

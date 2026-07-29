@@ -10,6 +10,16 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **True "undo the undo" for Rewind (redo) — option B, deferred 2026-07-29 (DECISIONS 16e).** Today
+  Restore is destructive: [commit_to](supabase/migrations/0005_reversal.sql#L186) deletes every event
+  after the restored point, so a mistaken Restore can only be recovered by replaying. Shipped mitigation
+  is option A (an armed two-tap that names how many steps it discards). Option B makes it truly
+  reversible: `commit_to` stops deleting — it only moves `committed_seq` back, leaving the abandoned tail
+  in place — so the GM can jump *forward* again to recover, right up until they take a **new** action,
+  which is when the old future is discarded (a branched timeline). Cost/risk: every log-writing RPC
+  (`resolve_night`, vote, mayor, `record_death`, `advance_phase`, `decline_shot`, recluse, day actions)
+  must truncate `seq > committed_seq` before it inserts — a broad change across the secrecy-critical
+  server functions, so it wants to be its own focused, well-tested step. (Raised by Tim 2026-07-29.)
 - **Night thumb-zone hierarchy is inverted — PROMOTED (2026-07-20, DECISIONS D16, build step 2).**
   Now part of the night rework (payload should dominate; the advance button recedes). Kept below for
   the full rationale.
