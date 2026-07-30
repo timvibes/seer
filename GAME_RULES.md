@@ -63,10 +63,14 @@ ability only works while that role is the player's active (top) card.**
 ### Village team
 
 - **Villager** — no power. Wins by deduction, discussion, and voting out Werewolves.
-  - **[Later feature] Double Villager recognition:** if a player holds **two** Villager cards
-    *and* another player also holds two Villager cards, those two "double villagers" are shown
-    each other **before the game begins**, so they know they can trust one another. *(Planned;
-    not required for the first playable version.)*
+  - **[Later feature] Double Villager recognition (GM-toggled balance option):** if enabled at
+    setup, at the **start of the first night only** the GM wakes **all Double Villagers** (players
+    holding two Villager cards); they open their eyes, see one another, and close them again, so
+    they know they can trust each other. It happens **once**, on night 1, and is never repeated.
+    The GM performs the call **whenever the option is on — even if only one Double Villager exists**
+    — so the sleeping table can never infer how many there are (a fixed-ritual point, like the
+    wolves' night-1 meet; see DECISIONS D16c). *(Planned — see BACKLOG. The deal already guarantees
+    ≥1 Double Villager, so the reveal always has someone to wake.)*
 
 - **Seer** — each night, secretly inspects one player and is privately told whether that
   player is **good or evil**. Key rules:
@@ -268,6 +272,11 @@ later D9 target.)*
    *(The **pack** at the Werewolves step = only players whose **active/top card is a Werewolf**;
    a wolf card sitting in reserve does not join the pack until it flips up. The wolves **meet for
    the first time on night 1** — not at deal — and see each other's **active** identities only.)*
+   *(**Night-1 opener — Double Villager meet [option]:** if the *Double Villagers know each other*
+   setting is on, the first night opens **before the Guardian Angel** with a one-time meet — the GM
+   wakes all Double Villagers to see one another, then they close their eyes. **Night 1 only**,
+   never repeated; performed whenever the option is on, regardless of how many Double Villagers
+   there are. See the Villager role note.)*
 3. The night resolves: apply protection/saves, determine who was hit, remove the active card of
    each hit player (flipping up their reserve card), or fully eliminate them if it was their
    final card.
@@ -377,6 +386,8 @@ shape is:
      speeches, accusation defence). These are indicators to help the GM, **not** hard cutoffs.
    - **Allowed [Wolf + X] card pairings** — which two-card combos pairing a Werewolf with
      another role are permitted this game (see *Forbidden pairings* below).
+   - **Double Villagers know each other** (balance option) — when on, the first night opens with a
+     one-time Double Villager meet (see *Turn structure*). *(Default TBD — proposed off.)*
    - Other per-role options. Some settings are **hardcoded defaults**, others **selectable**;
      which is which is a version-scope decision we'll make together.
 4. **App deals** two cards to each player server-side — random within all constraints (right

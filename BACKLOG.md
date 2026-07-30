@@ -10,6 +10,31 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **▶ NEXT SESSION — "Double Villagers know each other" (night-1 meet, balance option).** A GM-toggled
+  setup option: when on, the **first night opens with a one-time Double Villager meet** — the GM wakes all
+  Double Villagers (players holding two Villager cards) to see one another, then they close their eyes.
+  **Night 1 only, never repeated.** Performed **whenever the option is on, even with only one Double
+  Villager**, so the sleeping table can't infer the count (fixed-ritual, DECISIONS D16c; parallels the
+  wolves' night-1 meet). Already sketched in [GAME_RULES.md](GAME_RULES.md) (Villager role note + Turn
+  structure + Setup) — this promotes it to build. **Implementation surface (no migration — read client-side
+  only, like `double_villager_win`):**
+  1. **Settings** — add `double_villagers_know: boolean` to `GameSettings` (types.ts) + `DEFAULT_SETTINGS`
+     (settings.ts). Default **TBD (proposed off** — it's an added village advantage).
+  2. **Setup UI** — a toggle in the Lobby (proposed category: *Night & deal rules*) + a read-only row in
+     `SettingsView`.
+  3. **Night sequence** — `useNight.ts`: on **night 1 only**, when the toggle is on, **prepend a
+     `double_villagers` step** before the Guardian. It's a reveal/prompt step (script + advance, no roster
+     tap). Compute the Double Villagers (players whose two cards are both `villager`, from `cards`) and show
+     the GM **their seats** so they know whom to wake. Optionally stamp `dv_revealed: true` on the night-1
+     `night` payload (verbatim-stored, still no migration) so the Rewind timeline can show it.
+  4. **Night rendering** — `NightStage`: the step shows the role card + spoken script + the DV seat list;
+     no tap strip. Likely reuses existing display fields with a small addition for the seat list.
+  5. **Timeline (optional)** — `HistoryPanel`: show "Double Villagers — shown each other" in the night-1
+     breakdown if `dv_revealed` is recorded.
+  6. **Docs** — DECISIONS entry when built; GAME_RULES already updated.
+  **Open questions to settle first:** default on/off; which Lobby category; confirm the GM sees the DV seat
+  list on the step; whether to record it for the timeline; and Tim's exact **spoken script** (e.g. "Double
+  Villagers, open your eyes and find each other… close your eyes"). (Raised by Tim 2026-07-30.)
 - **Persist an in-progress setup across a reload — setup slice 3, deferred 2026-07-30 (DECISIONS 16g).**
   The lobby seeds its deck + win thresholds from the chosen table size, but the working config lives only in
   local React state — a mid-setup **page reload** loses the GM's manual overrides (the size selector reseeds
