@@ -5,6 +5,7 @@ export type GameSettings = {
   witch_told_when_protected: boolean
   specials_remaining_to_win: number
   quiet_nights_to_win: number
+  double_villager_win: boolean // wolves win when every Double Villager is fully out
   no_first_night_kill: boolean
   discussion_mode: 'round_robin' | 'free'
   speaking_seconds: number // per-speaker countdown in the managed round-robin

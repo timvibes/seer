@@ -44,7 +44,9 @@ export function WinCheck({ game, cards, roles }: Props) {
     (pc) => pc.length === 2 && pc.every((c) => c.role === 'villager'),
   )
   const allDvOut =
-    doubleVillagers.length > 0 && doubleVillagers.every((pc) => pc.every((c) => c.killed))
+    s.double_villager_win &&
+    doubleVillagers.length > 0 &&
+    doubleVillagers.every((pc) => pc.every((c) => c.killed))
 
   // Wolves — special-role cards down to one (guarded against a low-special deal).
   const totalSpecial = cards.filter((c) => isSpecial(c.role)).length

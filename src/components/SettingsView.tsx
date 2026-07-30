@@ -11,6 +11,7 @@ export function SettingsView({ game }: { game: Game }) {
     ['Tell Witch even if Guardian protected victim', s.witch_told_when_protected ? 'yes' : 'no'],
     ['Wolves win: specials remaining ≤', String(s.specials_remaining_to_win)],
     ['Village win: quiet nights =', String(s.quiet_nights_to_win)],
+    ['Wolves win: all Double Villagers out', s.double_villager_win ? 'yes' : 'no'],
     ['Day discussion', s.discussion_mode === 'free' ? 'free speech' : 'round-robin'],
     ...(s.discussion_mode === 'round_robin'
       ? ([

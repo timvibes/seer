@@ -408,6 +408,14 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
               min={1}
             />
           </div>
+          <label className="flex items-center gap-2 text-label text-ink">
+            <input
+              type="checkbox"
+              checked={settings.double_villager_win}
+              onChange={(e) => setSetting('double_villager_win', e.target.checked)}
+            />
+            <span>Wolves win when every Double Villager is eliminated</span>
+          </label>
         </Section>
 
         <Section

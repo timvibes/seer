@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   witch_told_when_protected: false,
   specials_remaining_to_win: 1,
   quiet_nights_to_win: 3,
+  double_villager_win: true, // client-only win advisory (WinCheck); on by default
   no_first_night_kill: false,
   discussion_mode: 'round_robin',
   speaking_seconds: 60,

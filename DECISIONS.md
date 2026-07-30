@@ -258,6 +258,12 @@ Flow: Lobby **Deal cards →** runs `deal_game` (status `'dealing'`) → the GM 
 **Redeal** to reshuffle or **Start game →** (`start_game`) to begin; players pick their active card meanwhile.
 Only slice 3 (persist a mid-setup reload) remains open.
 
+**Double-Villager win is now a toggle (2026-07-30).** The wolves-win condition "every Double Villager
+eliminated" was hard-on; Tim wanted it optional. Added `double_villager_win` to `GameSettings` (default
+**true**, so existing games keep it via the `gameSettings` merge), a checkbox in the Lobby's Winning
+conditions, a read-only row in `SettingsView`, and gated `allDvOut` in `WinCheck` on it. **No migration** —
+it's read only client-side (the win advisory), never by a server RPC.
+
 ### Build-order consequence
 
 D14's remaining order was: 4 day-checklist → 5 shot-resolver → 6 setup + reversal. Revised:
