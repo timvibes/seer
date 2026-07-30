@@ -2,13 +2,14 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { createGame, joinGame } from '../lib/games'
 import { roleInfo, type RoleMap } from '../lib/roles'
+import { PRESET_SIZES, DEFAULT_SIZE } from '../lib/presets'
 import type { ActiveGame, Game } from '../types'
 
 type Props = {
   activeGames: ActiveGame[]
   roles: RoleMap
   onClose: (gameId: string) => void
-  onEnter: (game: Game, isHost: boolean) => void
+  onEnter: (game: Game, isHost: boolean, size?: number) => void
 }
 
 // "Night 2" / "Day 1" from a game's current phase (nothing before play starts).
@@ -21,6 +22,7 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
   const [mode, setMode] = useState<'choose' | 'join'>('choose')
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
+  const [size, setSize] = useState<number>(DEFAULT_SIZE)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -29,7 +31,8 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
     setError(null)
     try {
       const game = await createGame()
-      onEnter(game, true)
+      // The size seeds the lobby's deck + rules; it's not stored server-side.
+      onEnter(game, true, size)
     } catch (e) {
       setError((e as Error).message)
       setBusy(false)
@@ -54,8 +57,8 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
       {mode === 'choose' && (
         <div className="space-y-3">
           {activeGames.length > 0 && (
-            <div className="space-y-2 rounded-lg border border-slate-700 p-3 text-left">
-              <p className="text-sm text-slate-400">Your active games — tap to rejoin</p>
+            <div className="space-y-2 rounded-lg border border-line bg-surface p-3 text-left">
+              <p className="text-label text-muted">Your active games — tap to rejoin</p>
               {activeGames.map(({ game, isHost, role }) => {
                 const bits = [
                   isHost ? 'GM' : 'player',
@@ -63,34 +66,55 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
                   phaseLabel(game) ?? game.status,
                 ].filter(Boolean)
                 return (
-                <div key={game.id} className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onEnter(game, isHost)}
-                    className="min-w-0 flex-1 rounded-lg bg-slate-800 px-3 py-2 text-left text-sm hover:bg-slate-700"
-                  >
-                    <span className="font-semibold tracking-widest">{game.code}</span>
-                    <span className="text-slate-400"> · {bits.join(' · ')}</span>
-                  </button>
-                  {isHost && (
+                  <div key={game.id} className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => onClose(game.id)}
-                      className="shrink-0 rounded-lg border border-slate-600 px-2 py-2 text-xs text-slate-400 hover:bg-slate-800"
+                      onClick={() => onEnter(game, isHost)}
+                      className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-left text-label hover:border-ink"
                     >
-                      Close
+                      <span className="font-semibold tracking-widest text-ink">{game.code}</span>
+                      <span className="text-muted"> · {bits.join(' · ')}</span>
                     </button>
-                  )}
-                </div>
+                    {isHost && (
+                      <button
+                        type="button"
+                        onClick={() => onClose(game.id)}
+                        className="shrink-0 rounded-lg border border-line px-2 py-2 text-label text-muted hover:border-ink hover:text-ink"
+                      >
+                        Close
+                      </button>
+                    )}
+                  </div>
                 )
               })}
             </div>
           )}
+
+          {/* The table size seeds the deck + win thresholds for the new game. */}
+          <div className="rounded-lg border border-line bg-surface p-3 text-left">
+            <p className="text-label text-muted">Table size — loads a suggested deck &amp; rules</p>
+            <div className="mt-2 grid grid-cols-5 gap-2">
+              {PRESET_SIZES.map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  aria-pressed={size === n}
+                  onClick={() => setSize(n)}
+                  className={`rounded-lg border py-2 text-title ${
+                    size === n ? 'border-ink bg-surface text-ink' : 'border-line text-muted hover:border-ink'
+                  }`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={handleCreate}
             disabled={busy}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-3 font-semibold hover:bg-indigo-500 disabled:opacity-50"
+            className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
           >
             Create game (I'm the GM)
           </button>
@@ -98,7 +122,7 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
             type="button"
             onClick={() => setMode('join')}
             disabled={busy}
-            className="w-full rounded-lg border border-slate-600 px-4 py-3 font-semibold hover:bg-slate-800 disabled:opacity-50"
+            className="w-full rounded-lg border border-line px-4 py-3 text-title text-ink hover:border-ink disabled:opacity-50"
           >
             Join a game
           </button>
@@ -108,28 +132,28 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
       {mode === 'join' && (
         <form onSubmit={handleJoin} className="space-y-3 text-left">
           <label className="block">
-            <span className="text-sm text-slate-400">Room code</span>
+            <span className="text-label text-muted">Room code</span>
             <input
               value={code}
               onChange={(e) => setCode(e.target.value)}
               autoCapitalize="characters"
-              className="mt-1 w-full rounded-lg bg-slate-800 px-3 py-2 uppercase tracking-widest"
+              className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 uppercase tracking-widest text-ink"
               required
             />
           </label>
           <label className="block">
-            <span className="text-sm text-slate-400">Your name</span>
+            <span className="text-label text-muted">Your name</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="mt-1 w-full rounded-lg bg-slate-800 px-3 py-2"
+              className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink"
               required
             />
           </label>
           <button
             type="submit"
             disabled={busy}
-            className="w-full rounded-lg bg-indigo-600 px-4 py-3 font-semibold hover:bg-indigo-500 disabled:opacity-50"
+            className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
           >
             {busy ? 'Joining…' : 'Join'}
           </button>
@@ -137,14 +161,14 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
             type="button"
             onClick={() => setMode('choose')}
             disabled={busy}
-            className="w-full text-sm text-slate-400 hover:text-slate-200"
+            className="w-full text-label text-muted hover:text-ink"
           >
             ← Back
           </button>
         </form>
       )}
 
-      {error && <p className="text-sm text-red-400">{error}</p>}
+      {error && <p className="text-label text-ink">{error}</p>}
     </div>
   )
 }

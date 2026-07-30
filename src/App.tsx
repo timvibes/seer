@@ -23,6 +23,8 @@ function App() {
   const [userId, setUserId] = useState<string | null>(null)
   const [game, setGame] = useState<Game | null>(null)
   const [isHost, setIsHost] = useState(false)
+  // The size the GM picked at creation, to seed the lobby preset (not persisted).
+  const [setupSize, setSetupSize] = useState<number | null>(null)
   const [roles, setRoles] = useState<RoleMap>({})
   const [activeGames, setActiveGames] = useState<ActiveGame[]>([])
 
@@ -72,6 +74,7 @@ function App() {
   function leave() {
     setGame(null)
     setIsHost(false)
+    setSetupSize(null)
   }
 
   async function closeActiveGame(id: string) {
@@ -121,23 +124,31 @@ function App() {
     >
       {!consoleMode && <h1 className="text-3xl font-bold tracking-tight">Seer</h1>}
 
-      {authError && <p className="max-w-sm text-red-400">Connection failed: {authError}</p>}
-      {!ready && !authError && <p className="text-slate-400">Connecting…</p>}
+      {authError && <p className="max-w-sm text-ink">Connection failed: {authError}</p>}
+      {!ready && !authError && <p className="text-muted">Connecting…</p>}
 
       {ready && !game && (
         <Home
           activeGames={activeGames}
           roles={roles}
           onClose={closeActiveGame}
-          onEnter={(g, host) => {
+          onEnter={(g, host, size) => {
             setGame(g)
             setIsHost(host)
+            setSetupSize(size ?? null)
           }}
         />
       )}
 
       {ready && game && game.status === 'lobby' && (
-        <Lobby game={game} isHost={isHost} roles={roles} onLeave={leave} onQuit={quitCurrentGame} />
+        <Lobby
+          game={game}
+          isHost={isHost}
+          roles={roles}
+          initialSize={setupSize ?? undefined}
+          onLeave={leave}
+          onQuit={quitCurrentGame}
+        />
       )}
 
       {ready && game && game.status === 'dealing' && (
@@ -167,11 +178,11 @@ function App() {
       )}
 
       {ready && game && !['lobby', 'dealing', 'in_play', 'ended'].includes(game.status) && (
-        <p className="text-slate-400">Game in progress…</p>
+        <p className="text-muted">Game in progress…</p>
       )}
 
       {userId && !consoleMode && (
-        <p className="fixed bottom-2 right-2 text-xs text-slate-600">
+        <p className="fixed bottom-2 right-2 text-label text-muted opacity-60">
           you: {userId.slice(0, 8)}
         </p>
       )}

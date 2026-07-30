@@ -212,6 +212,33 @@ night's kills are instead **lifted onto the end of the night** as a read-only da
 — killed by the wolves · Player 5 — poisoned"*, or *"No one died."* Tim chose the specific per-kill wording
 over a plain out-list.
 
+### 16g — Setup is size-seeded: pick a table size at creation, load a preset, override freely (2026-07-30)
+
+The last build-order piece (the setup sequence / Lobby, also the last legacy-palette screen). Reworked
+around Tim's model: **the GM picks an expected table size (6–10) when creating the game, which _loads_ a
+preset deck + win thresholds — a one-time seed, never a live rule.** Later joins never re-apply it, so a
+straggler can't clobber the GM's tweaks; everything stays overridable. Deliberately **not dynamic** (Tim's
+anti-clobber point): picking "8" doesn't cap players at 8, it just seeds the rules.
+
+**The presets** (`src/lib/presets.ts`, Tim's balance) — villagers fill the rest of the 2×players cards:
+
+| Size | Wolves | Specials (priority: Seer, Witch, Guardian, Hunter, Priest, Recluse) | Wolves win when specials ≤ |
+| --- | --- | --- | --- |
+| 6 | 2 plain | first 4 | 0 |
+| 7 | 1 plain + 1 BBW | first 5 | 1 |
+| 8 | 3 plain | all 6 | 1 |
+| 9 | 2 plain + 1 BBW | all 6 | 1 |
+| 10 | 1 plain + 1 BBW + 1 Charming | all 6 | 1 |
+
+Quiet-nights-to-win stays 3 at every size; only the specials-remaining threshold varies. Slice 1 (built):
+`presets.ts`; a **size picker on Home's Create** (`onEnter` gained an optional `size`, threaded through App
+as unpersisted `setupSize`); the Lobby **seeds its deck + the two win-threshold settings** from the preset
+and gained a **size selector** that re-applies on demand (handles a reload or a change of mind); Home + Lobby
++ App's stray bits moved onto the design tokens. **Deferred:** slice 2 = the pre-deal preview step (deal is
+already a reshuffle — [deal_game](supabase/migrations/0002_cards.sql#L56) — so Redeal/Start sits naturally on
+a preview screen); slice 3 = persisting the working setup so a mid-setup reload keeps the GM's overrides
+(today the seed survives via the size selector, but manual overrides don't survive a reload).
+
 ### Build-order consequence
 
 D14's remaining order was: 4 day-checklist → 5 shot-resolver → 6 setup + reversal. Revised:
