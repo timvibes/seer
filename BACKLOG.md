@@ -10,6 +10,22 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **▶ NEXT SESSION (discuss first) — make the player views scenic (cosmetic).** Before the first real
+  play-test, Tim wants the **player-facing screens** to feel less like a form and more like a game — the
+  player's own cards should read as **actual cards you select**, not the current bordered buttons/chips.
+  Scope is **the player view only, and mostly cosmetic** (the GM console stays the restrained instrument):
+  - **The card-pick screen** ([CardScreen.tsx](src/components/CardScreen.tsx), non-host) and **the in-play
+    "your cards" view** ([PlayView.tsx](src/components/PlayView.tsx), non-host `!isHost` branch) — today
+    both render the two cards as flat buttons with active/reserve labels. Turn them into **card objects**
+    you tap to pick active vs. reserve.
+  - **Role art:** Tim will supply artwork per role; the cards should show it. (Assets don't exist yet —
+    this is a dependency; also revisit the BACKLOG item "Replace role emoji with monochrome icons," which
+    may be superseded or reconciled with real card art on the player side.)
+  - **"A few other things"** — TBD; Tim will bring specifics to the discussion.
+  This is squarely the **player-card "moment" budget** in [DESIGN.md](DESIGN.md) (committed / drenched /
+  licensed for richer colour + imagery — the deliberate opposite of the console). **Next session: discuss
+  the visual direction (card frame, how art is framed, the pick interaction, light/dark) before building.**
+  (Raised by Tim 2026-07-30.)
 - **▶ NEXT SESSION — "Double Villagers know each other" (night-1 meet, balance option).** A GM-toggled
   setup option: when on, the **first night opens with a one-time Double Villager meet** — the GM wakes all
   Double Villagers (players holding two Villager cards) to see one another, then they close their eyes.
