@@ -387,7 +387,7 @@ shape is:
    - **Allowed [Wolf + X] card pairings** — which two-card combos pairing a Werewolf with
      another role are permitted this game (see *Forbidden pairings* below).
    - **Double Villagers know each other** (balance option) — when on, the first night opens with a
-     one-time Double Villager meet (see *Turn structure*). *(Default TBD — proposed off.)*
+     one-time Double Villager meet (see *Turn structure*). **Off by default.**
    - Other per-role options. Some settings are **hardcoded defaults**, others **selectable**;
      which is which is a version-scope decision we'll make together.
 4. **App deals** two cards to each player server-side — random within all constraints (right

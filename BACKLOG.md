@@ -23,18 +23,19 @@ phase, scan this list and pull in anything that now fits.
   2. **Setup UI** — a toggle in the Lobby (proposed category: *Night & deal rules*) + a read-only row in
      `SettingsView`.
   3. **Night sequence** — `useNight.ts`: on **night 1 only**, when the toggle is on, **prepend a
-     `double_villagers` step** before the Guardian. It's a reveal/prompt step (script + advance, no roster
-     tap). Compute the Double Villagers (players whose two cards are both `villager`, from `cards`) and show
-     the GM **their seats** so they know whom to wake. Optionally stamp `dv_revealed: true` on the night-1
-     `night` payload (verbatim-stored, still no migration) so the Rewind timeline can show it.
-  4. **Night rendering** — `NightStage`: the step shows the role card + spoken script + the DV seat list;
-     no tap strip. Likely reuses existing display fields with a small addition for the seat list.
-  5. **Timeline (optional)** — `HistoryPanel`: show "Double Villagers — shown each other" in the night-1
-     breakdown if `dv_revealed` is recorded.
+     `double_villagers` step** before the Guardian. A reveal/prompt step (spoken script + advance) — **no
+     roster tap and no seat list**; the GM simply calls "all Double Villagers, wake up". Stamp
+     `dv_revealed: true` on the night-1 `night` payload (verbatim-stored, still no migration) so the Rewind
+     timeline records it.
+  4. **Night rendering** — `NightStage`: the step shows the role card + spoken script only — no tap strip,
+     no seat list. Reuses the existing display fields (role + action), like a theatre/prompt step.
+  5. **Timeline** — `HistoryPanel`: show "Double Villagers — acknowledged each other" in the night-1
+     breakdown (reads `dv_revealed`).
   6. **Docs** — DECISIONS entry when built; GAME_RULES already updated.
-  **Open questions to settle first:** default on/off; which Lobby category; confirm the GM sees the DV seat
-  list on the step; whether to record it for the timeline; and Tim's exact **spoken script** (e.g. "Double
-  Villagers, open your eyes and find each other… close your eyes"). (Raised by Tim 2026-07-30.)
+  **Decisions (settled 2026-07-30):** default **off**; toggle lives in **Night & deal rules**; **no seat
+  list** shown (the GM calls all Double Villagers to wake); **record it** in the Rewind timeline; spoken
+  script is **"Double Villagers, please wake up and acknowledge each other."** (Raised + settled by Tim
+  2026-07-30.)
 - **Persist an in-progress setup across a reload — setup slice 3, deferred 2026-07-30 (DECISIONS 16g).**
   The lobby seeds its deck + win thresholds from the chosen table size, but the working config lives only in
   local React state — a mid-setup **page reload** loses the GM's manual overrides (the size selector reseeds
