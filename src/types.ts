@@ -7,6 +7,7 @@ export type GameSettings = {
   quiet_nights_to_win: number
   double_villager_win: boolean // wolves win when every Double Villager is fully out
   no_first_night_kill: boolean
+  double_villagers_know: boolean // night-1 Double Villager meet (balance option)
   discussion_mode: 'round_robin' | 'free'
   speaking_seconds: number // per-speaker countdown in the managed round-robin
   round_seconds: number // overall round countdown
@@ -103,6 +104,7 @@ export type NightInputs = {
   witch_save_active?: boolean
   witch_kill_active?: boolean
   charm_active?: boolean
+  dv_revealed?: boolean // night 1: the Double Villager meet was performed
 }
 
 // A death the night produced, stamped into the night record for the day reveal.

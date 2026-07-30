@@ -5,6 +5,7 @@ import type { RoleMap } from './roles'
 import type { Game, Player, Card, NightInputs } from '../types'
 
 export type NightStep =
+  | 'double_villagers'
   | 'guardian'
   | 'wolves'
   | 'charm'
@@ -100,6 +101,11 @@ export function useNight(
 
   const s = gameSettings(game)
   const firstNightQuiet = s.no_first_night_kill && game.phase_number === 1
+  // Night 1 only, when enabled: open with the one-time Double Villager meet (they
+  // wake and acknowledge each other; GAME_RULES / DECISIONS D16). Performed
+  // regardless of how many Double Villagers there are, so the sleeping table can't
+  // infer the count — the toggle is public, the deal is not (a fixed-ritual point).
+  const dvMeet = game.phase_number === 1 && s.double_villagers_know
   const victimProtected = !!wolf && guardian === wolf
   // The Witch isn't told about a victim the Guardian already saved (unless the
   // game opts in) — so it reads as a quiet night to her.
@@ -122,6 +128,7 @@ export function useNight(
   // The Witch is always two calls when dealt (heal, then dagger); committing to
   // the heal no longer deletes the dagger call — it turns it into theatre.
   const steps: NightStep[] = [
+    ...(dvMeet ? (['double_villagers'] as const) : []),
     ...(inPool('guardian_angel') ? (['guardian'] as const) : []),
     ...(wolfInPool ? (['wolves'] as const) : []),
     ...(inPool('charming_wolf') ? (['charm'] as const) : []),
@@ -199,7 +206,9 @@ export function useNight(
   const attackSentence = attackLine.charAt(0).toUpperCase() + attackLine.slice(1) + '.'
 
   const roleOf = (st: NightStep): string | null =>
-    st === 'guardian'
+    st === 'double_villagers'
+      ? 'Double Villagers'
+      : st === 'guardian'
       ? 'Guardian Angel'
       : st === 'wolves'
         ? 'Wolves'
@@ -224,7 +233,9 @@ export function useNight(
   let payload: string | null = null
   let relay: string | null = null
 
-  if (step === 'guardian') {
+  if (step === 'double_villagers') {
+    action = 'Double Villagers, please wake up and acknowledge each other.'
+  } else if (step === 'guardian') {
     action = 'Guardian, open your eyes. Who do you want to protect this night?'
     if (!guardianActive) note = 'not active'
   } else if (step === 'wolves') {
@@ -318,6 +329,7 @@ export function useNight(
         witch_save_active: witchSaveReal,
         witch_kill_active: witchKillReal,
         charm_active: charmActive,
+        dv_revealed: dvMeet,
       })
     } catch (e) {
       setError((e as Error).message)

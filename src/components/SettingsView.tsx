@@ -8,6 +8,7 @@ export function SettingsView({ game }: { game: Game }) {
     ['Forbid Guardian + Wolf', s.forbid_ga_wolf ? 'yes' : 'no'],
     ['Forbid Seer + Wolf', s.forbid_seer_wolf ? 'yes' : 'no'],
     ['Quiet first night', s.no_first_night_kill ? 'yes' : 'no'],
+    ['Double Villagers meet (night 1)', s.double_villagers_know ? 'yes' : 'no'],
     ['Tell Witch even if Guardian protected victim', s.witch_told_when_protected ? 'yes' : 'no'],
     ['Wolves win: specials remaining ≤', String(s.specials_remaining_to_win)],
     ['Village win: quiet nights =', String(s.quiet_nights_to_win)],

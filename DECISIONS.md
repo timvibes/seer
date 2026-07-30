@@ -7,6 +7,30 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D17 — The Double Villagers meet on night 1 (a GM-toggled balance option) ✅
+*2026-07-30*
+
+A balance option (off by default): when **Double Villagers know each other** is on, the night sequence opens
+— **night 1 only, before the Guardian** — with a one-time **Double Villager meet**. The GM says *"Double
+Villagers, please wake up and acknowledge each other,"* they see one another, and it's never repeated. Spec
+settled with Tim (GAME_RULES has the rule; BACKLOG had the build map).
+
+- **Fixed-ritual aligned (D16c).** The step is performed **whenever the option is on, regardless of how many
+  Double Villagers exist** (the deal guarantees ≥1), so the sleeping table can't infer the count. The option
+  itself is public; the deal stays secret. It's night-1-only by design — a publicly-known one-time beat, like
+  the wolves' night-1 meet — so its presence on night 1 leaks nothing.
+- **A prompt step, not a target step.** No roster tap and **no seat list** (Tim: the GM just calls all Double
+  Villagers to wake). In `useNight` it's a `double_villagers` step prepended to the night-1 sequence
+  (`dvMeet = phase 1 && double_villagers_know`); `NightStage` renders the role title-card + the spoken line;
+  the advance button is "Continue".
+- **Recorded for Rewind.** Resolve stamps `dv_revealed: true` on the night-1 `night` payload, and the timeline
+  shows *"Double Villagers — acknowledged each other"* as the night's first line. **No migration** — like the
+  other night flags and `double_villager_win`, it's stored verbatim and read only client-side.
+- **Setting** `double_villagers_know` (GameSettings, default **false**), toggle in the Lobby's *Night & deal
+  rules* category, read-only row in `SettingsView`.
+
+---
+
 ## D16 — The console gets a spine, a moment, and a mask: day is a guided-then-free sequence, the phase transition is the one atmospheric screen, and the night is a fixed ritual that hides the deal ✅
 *2026-07-20*
 

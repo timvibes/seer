@@ -26,7 +26,7 @@ phase, scan this list and pull in anything that now fits.
   licensed for richer colour + imagery — the deliberate opposite of the console). **Next session: discuss
   the visual direction (card frame, how art is framed, the pick interaction, light/dark) before building.**
   (Raised by Tim 2026-07-30.)
-- **▶ NEXT SESSION — "Double Villagers know each other" (night-1 meet, balance option).** A GM-toggled
+- **"Double Villagers know each other" (night-1 meet) — BUILT 2026-07-30 (DECISIONS D17).** A GM-toggled
   setup option: when on, the **first night opens with a one-time Double Villager meet** — the GM wakes all
   Double Villagers (players holding two Villager cards) to see one another, then they close their eyes.
   **Night 1 only, never repeated.** Performed **whenever the option is on, even with only one Double

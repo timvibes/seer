@@ -465,7 +465,14 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
 
         <Section
           title="Night &amp; deal rules"
-          summary={settings.no_first_night_kill ? 'quiet first night' : 'standard'}
+          summary={
+            [
+              settings.no_first_night_kill && 'quiet first night',
+              settings.double_villagers_know && 'DV meet',
+            ]
+              .filter(Boolean)
+              .join(' · ') || 'standard'
+          }
           open={openSection === 'night'}
           onToggle={() => toggle('night')}
         >
@@ -476,6 +483,14 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
               onChange={(e) => setSetting('no_first_night_kill', e.target.checked)}
             />
             <span>Quiet first night (no pack kill on night 1)</span>
+          </label>
+          <label className="flex items-center gap-2 text-label text-ink">
+            <input
+              type="checkbox"
+              checked={settings.double_villagers_know}
+              onChange={(e) => setSetting('double_villagers_know', e.target.checked)}
+            />
+            <span>Double Villagers know each other (they meet on night 1)</span>
           </label>
           <label className="flex items-center gap-2 text-label text-ink">
             <input

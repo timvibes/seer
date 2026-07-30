@@ -10,6 +10,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   quiet_nights_to_win: 3,
   double_villager_win: true, // client-only win advisory (WinCheck); on by default
   no_first_night_kill: false,
+  double_villagers_know: false, // night-1 Double Villager meet; opt-in balance option
   discussion_mode: 'round_robin',
   speaking_seconds: 60,
   round_seconds: 600,

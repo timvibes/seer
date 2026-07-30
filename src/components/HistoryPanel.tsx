@@ -103,6 +103,11 @@ export function HistoryPanel({ game, players, cards, roles, draftSeq, onJump }: 
     const target = (id: string | null | undefined, verb: string) =>
       id ? `${verb} Player ${seat(id)}` : 'skipped'
 
+    // Night 1 only: the one-time Double Villager meet, if it was performed.
+    if (n.dv_revealed) {
+      lines.push({ role: 'Double Villagers', detail: 'acknowledged each other' })
+    }
+
     if (has('guardian_angel')) {
       lines.push({
         role: 'Guardian Angel',
