@@ -248,6 +248,16 @@ not a wall of ~8 settings; pinned thumb = the deck tally + the one ember Deal. T
 the GM opens a category only to override. Non-host players keep a simple centred waiting screen. Categories
 are provisional — Tim will tune them.
 
+**Slice 2 — the pre-deal review (2026-07-30).** It turned out to already exist: the host's `'dealing'`
+screen ([CardScreen](src/components/CardScreen.tsx)) already had **Redeal** (re-run `deal_game`, a reshuffle)
++ **Start game**. So slice 2 was: give the host view the **console spine** (App `fullHeight` now covers host
+`'dealing'` too), add a **composition summary** ("16 cards — 3 wolves, 6 specials, 7 villagers" — what the
+settings dealt, which is what Tim wanted to see), and restyle both the host and the player card-pick views
+onto the tokens (CardScreen was the actual last legacy-palette screen — the earlier "last" claim missed it).
+Flow: Lobby **Deal cards →** runs `deal_game` (status `'dealing'`) → the GM reviews every hand + the summary,
+**Redeal** to reshuffle or **Start game →** (`start_game`) to begin; players pick their active card meanwhile.
+Only slice 3 (persist a mid-setup reload) remains open.
+
 ### Build-order consequence
 
 D14's remaining order was: 4 day-checklist → 5 shot-resolver → 6 setup + reversal. Revised:

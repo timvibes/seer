@@ -114,7 +114,7 @@ function App() {
   // Both the setup (host lobby) and the in-play console use it; every other screen
   // — players, dealing, ended — keeps the centred shell.
   const fullHeight =
-    ready && !!game && isHost && (game.status === 'in_play' || game.status === 'lobby')
+    ready && !!game && isHost && ['lobby', 'dealing', 'in_play'].includes(game.status)
 
   return (
     <main

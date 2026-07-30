@@ -510,7 +510,7 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
           disabled={dealing || players.length < 2 || overfilled}
           className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
         >
-          {dealing ? 'Dealing…' : players.length < 2 ? 'Need at least 2 players' : 'Deal cards & start'}
+          {dealing ? 'Dealing…' : players.length < 2 ? 'Need at least 2 players' : 'Deal cards →'}
         </button>
         {dealError && <p className="text-label text-ink">{dealError}</p>}
       </div>

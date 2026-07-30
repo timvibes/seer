@@ -49,9 +49,9 @@ export function CardScreen({ game, isHost, roles, userId, onLeave, onQuit }: Pro
     const myName = players.find((p) => p.user_id === userId)?.display_name
     return (
       <div className="w-full max-w-sm space-y-4">
-        {myName && <p className="text-lg font-semibold">Playing as {myName}</p>}
-        <p className="text-sm text-slate-400">
-          Your cards — tap one to make it your <b>active</b> (top) card.
+        {myName && <p className="text-title text-ink">Playing as {myName}</p>}
+        <p className="text-label text-muted">
+          Your cards — tap one to make it your <b className="text-ink">active</b> (top) card.
         </p>
         <div className="space-y-3">
           {cards.map((card) => {
@@ -62,32 +62,20 @@ export function CardScreen({ game, isHost, roles, userId, onLeave, onQuit }: Pro
                 type="button"
                 onClick={() => !card.is_active && setActiveCard(card.id)}
                 className={`flex w-full items-center justify-between rounded-lg border p-4 text-left ${
-                  card.is_active
-                    ? 'border-indigo-500 bg-indigo-950'
-                    : 'border-slate-700 bg-slate-900'
+                  card.is_active ? 'border-ink bg-surface' : 'border-line bg-surface'
                 }`}
               >
-                <span className="text-lg">
+                <span className={`text-title ${card.is_active ? 'text-ink' : 'text-muted'}`}>
                   <span className="mr-2">{info.emoji}</span>
                   {info.name}
                 </span>
-                <span
-                  className={`text-xs ${card.is_active ? 'text-indigo-300' : 'text-slate-500'}`}
-                >
-                  {card.is_active ? 'ACTIVE' : 'reserve'}
-                </span>
+                <span className="text-label text-muted">{card.is_active ? 'active' : 'reserve'}</span>
               </button>
             )
           })}
-          {cards.length === 0 && (
-            <p className="text-slate-500">Waiting for the GM to deal…</p>
-          )}
+          {cards.length === 0 && <p className="text-muted">Waiting for the GM to deal…</p>}
         </div>
-        <button
-          type="button"
-          onClick={onLeave}
-          className="w-full text-sm text-slate-400 hover:text-slate-200"
-        >
+        <button type="button" onClick={onLeave} className="w-full text-label text-muted hover:text-ink">
           Leave
         </button>
         <QuitButton onQuit={onQuit} />
@@ -95,11 +83,16 @@ export function CardScreen({ game, isHost, roles, userId, onLeave, onQuit }: Pro
     )
   }
 
-  // --- Host view: everyone's cards (the trusted referee sees all) ---
+  // --- Host view: the pre-deal review — every card, plus a redeal/start (E-ref) ---
   const byPlayer = players.map((p) => ({
     player: p,
     cards: cards.filter((c) => c.player_id === p.id),
   }))
+
+  // What the settings dealt, at a glance (the GM sees all).
+  const wolves = cards.filter((c) => roles[c.role]?.team === 'werewolf').length
+  const specials = cards.filter((c) => roles[c.role]?.is_special).length
+  const villagers = cards.filter((c) => c.role === 'villager').length
 
   // Re-deal the same composition + settings (roles = the current non-villager cards).
   async function handleRedeal() {
@@ -114,60 +107,69 @@ export function CardScreen({ game, isHost, roles, userId, onLeave, onQuit }: Pro
   }
 
   return (
-    <div className="w-full max-w-md space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-slate-400">Deal — GM view (you see everyone):</p>
-        <div className="flex shrink-0 gap-2">
-          <button
-            type="button"
-            onClick={handleRedeal}
-            disabled={redealing || cards.length === 0}
-            className="rounded-lg border border-slate-600 px-3 py-2 text-sm hover:bg-slate-800 disabled:opacity-50"
-          >
-            {redealing ? 'Redealing…' : 'Redeal'}
-          </button>
-          <button
-            type="button"
-            onClick={() => startGame(game.id)}
-            className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold hover:bg-indigo-500"
-          >
-            Start game →
-          </button>
+    <div className="flex min-h-0 w-full max-w-md flex-1 flex-col text-left">
+      {/* TOP — what the deal produced, and the way out. */}
+      <header className="flex items-start justify-between gap-3 py-3">
+        <div>
+          <p className="text-label uppercase tracking-wide text-muted">Deal — you see every card</p>
+          <p className="text-body text-ink">
+            {cards.length} cards — {wolves} wolves, {specials} specials, {villagers} villagers
+          </p>
         </div>
+        <button type="button" onClick={onLeave} className="text-label text-muted hover:text-ink">
+          Leave
+        </button>
+      </header>
+
+      {/* MIDDLE — every player's hand; "•" marks their active card. */}
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pb-4">
+        <ul className="space-y-2">
+          {byPlayer.map(({ player, cards }) => (
+            <li key={player.id} className="rounded-lg border border-line bg-surface p-3">
+              <p className="text-title text-ink">{player.display_name}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {cards.map((c) => {
+                  const info = roleInfo(roles, c.role)
+                  return (
+                    <span
+                      key={c.id}
+                      className={`rounded-lg border px-2 py-1 text-label ${
+                        c.is_active ? 'border-ink text-ink' : 'border-line text-muted'
+                      }`}
+                    >
+                      {info.emoji} {info.name}
+                      {c.is_active ? ' •' : ''}
+                    </span>
+                  )
+                })}
+                {cards.length === 0 && <span className="text-label text-muted">—</span>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <p className="text-label text-muted">
+          “•” is each player's active card — they can still change theirs before you start.
+        </p>
       </div>
-      <ul className="space-y-2 text-left">
-        {byPlayer.map(({ player, cards }) => (
-          <li key={player.id} className="rounded-lg border border-slate-700 p-3">
-            <p className="font-semibold">{player.display_name}</p>
-            <div className="mt-2 flex gap-2">
-              {cards.map((c) => {
-                const info = roleInfo(roles, c.role)
-                return (
-                  <span
-                    key={c.id}
-                    className={`rounded px-2 py-1 text-sm ${
-                      c.is_active ? 'bg-indigo-800' : 'bg-slate-800 text-slate-400'
-                    }`}
-                  >
-                    {info.emoji} {info.name}
-                    {c.is_active ? ' •' : ''}
-                  </span>
-                )
-              })}
-            </div>
-          </li>
-        ))}
-      </ul>
-      <p className="text-xs text-slate-500">
-        Highlighted “•” = each player’s active card. Players can still change theirs.
-      </p>
-      <button
-        type="button"
-        onClick={onLeave}
-        className="w-full text-sm text-slate-400 hover:text-slate-200"
-      >
-        Leave
-      </button>
+
+      {/* THUMB — reshuffle, or begin the game. */}
+      <div className="-mx-6 shrink-0 grid grid-cols-2 gap-2 border-t border-line bg-ground px-6 py-3">
+        <button
+          type="button"
+          onClick={handleRedeal}
+          disabled={redealing || cards.length === 0}
+          className="rounded-lg border border-line px-4 py-3 text-title text-ink hover:border-ink disabled:opacity-50"
+        >
+          {redealing ? 'Redealing…' : 'Redeal'}
+        </button>
+        <button
+          type="button"
+          onClick={() => startGame(game.id)}
+          className="rounded-lg bg-ember px-4 py-3 text-title text-ground"
+        >
+          Start game →
+        </button>
+      </div>
     </div>
   )
 }
