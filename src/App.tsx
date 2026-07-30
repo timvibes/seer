@@ -124,7 +124,7 @@ function App() {
           : 'min-h-dvh items-center justify-center gap-6 text-center'
       }`}
     >
-      {!fullHeight && <h1 className="text-3xl font-bold tracking-tight">Seer</h1>}
+      {!fullHeight && <h1 className="text-3xl font-bold tracking-tight">Double Werewolf</h1>}
 
       {authError && <p className="max-w-sm text-ink">Connection failed: {authError}</p>}
       {!ready && !authError && <p className="text-muted">Connecting…</p>}
