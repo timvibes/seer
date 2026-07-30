@@ -19,7 +19,7 @@ function phaseLabel(game: Game): string | null {
 }
 
 export function Home({ activeGames, roles, onClose, onEnter }: Props) {
-  const [mode, setMode] = useState<'choose' | 'join'>('choose')
+  const [mode, setMode] = useState<'choose' | 'create' | 'join'>('choose')
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
   const [size, setSize] = useState<number>(DEFAULT_SIZE)
@@ -90,6 +90,25 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
             </div>
           )}
 
+          <button
+            type="button"
+            onClick={() => setMode('create')}
+            className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground"
+          >
+            Create game (I'm the GM)
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('join')}
+            className="w-full rounded-lg border border-line px-4 py-3 text-title text-ink hover:border-ink"
+          >
+            Join a game
+          </button>
+        </div>
+      )}
+
+      {mode === 'create' && (
+        <div className="space-y-3">
           {/* The table size seeds the deck + win thresholds for the new game. */}
           <div className="rounded-lg border border-line bg-surface p-3 text-left">
             <p className="text-label text-muted">Table size — loads a suggested deck &amp; rules</p>
@@ -109,22 +128,21 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
               ))}
             </div>
           </div>
-
           <button
             type="button"
             onClick={handleCreate}
             disabled={busy}
             className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
           >
-            Create game (I'm the GM)
+            {busy ? 'Creating…' : 'Create game'}
           </button>
           <button
             type="button"
-            onClick={() => setMode('join')}
+            onClick={() => setMode('choose')}
             disabled={busy}
-            className="w-full rounded-lg border border-line px-4 py-3 text-title text-ink hover:border-ink disabled:opacity-50"
+            className="w-full text-label text-muted hover:text-ink"
           >
-            Join a game
+            ← Back
           </button>
         </div>
       )}

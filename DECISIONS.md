@@ -239,6 +239,15 @@ already a reshuffle — [deal_game](supabase/migrations/0002_cards.sql#L56) — 
 a preview screen); slice 3 = persisting the working setup so a mid-setup reload keeps the GM's overrides
 (today the seed survives via the size selector, but manual overrides don't survive a reload).
 
+**Phone redesign (2026-07-30).** The seeded one-screen lobby read as a clumsy long scroll on a phone. Reworked
+onto the **same three-zone spine as the console** (App's `fullHeight` now covers the host lobby too, not just
+in-play): fixed top = room code + "N joined"; scrolling middle = the size selector then the config as
+**collapsed categories, each with a one-line summary** (Players & seating · Special roles · Wolves · Winning
+conditions · Discussion & timers · Night & deal rules) — a single-open accordion so it reads as a short list,
+not a wall of ~8 settings; pinned thumb = the deck tally + the one ember Deal. The preset does the work, so
+the GM opens a category only to override. Non-host players keep a simple centred waiting screen. Categories
+are provisional — Tim will tune them.
+
 ### Build-order consequence
 
 D14's remaining order was: 4 day-checklist → 5 shot-resolver → 6 setup + reversal. Revised:

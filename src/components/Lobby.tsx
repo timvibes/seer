@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   DndContext,
   closestCenter,
@@ -20,6 +20,86 @@ import { presetFor, presetSettings, PRESET_SIZES, DEFAULT_SIZE } from '../lib/pr
 import { QuitButton } from './QuitButton'
 import type { RoleMap } from '../lib/roles'
 import type { Game, GameSettings, Player } from '../types'
+
+// A collapsible setup category: a header with a one-line summary of its current
+// state, opening to its controls. All start closed so the screen reads as a short
+// list of sections, not a wall of settings (Tim, 2026-07-30).
+function Section({
+  title,
+  summary,
+  open,
+  onToggle,
+  children,
+}: {
+  title: string
+  summary: string
+  open: boolean
+  onToggle: () => void
+  children: ReactNode
+}) {
+  return (
+    <div className="rounded-lg border border-line bg-surface">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="flex w-full items-center gap-2 px-3 py-2.5 text-left"
+      >
+        <span className="text-muted">{open ? '▾' : '▸'}</span>
+        <span className="flex-1 text-title text-ink">{title}</span>
+        {!open && <span className="shrink-0 truncate text-label text-muted">{summary}</span>}
+      </button>
+      {open && <div className="space-y-2 border-t border-line px-3 py-3">{children}</div>}
+    </div>
+  )
+}
+
+// A thumb-friendly number control: −/+ instead of a keyboard field (Tim,
+// 2026-07-30). Step is per-field (counts by 1, timers by 15/30s); the value never
+// leaves [min, max].
+function Stepper({
+  value,
+  onChange,
+  min = 0,
+  max,
+  step = 1,
+  suffix = '',
+}: {
+  value: number
+  onChange: (v: number) => void
+  min?: number
+  max?: number
+  step?: number
+  suffix?: string
+}) {
+  const btn =
+    'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-line text-headline text-ink hover:border-ink disabled:opacity-40'
+  return (
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        aria-label="Decrease"
+        onClick={() => onChange(Math.max(min, value - step))}
+        disabled={value <= min}
+        className={btn}
+      >
+        −
+      </button>
+      <span className="w-16 text-center text-title tabular-nums text-ink">
+        {value}
+        {suffix}
+      </span>
+      <button
+        type="button"
+        aria-label="Increase"
+        onClick={() => onChange(max != null ? Math.min(max, value + step) : value + step)}
+        disabled={max != null && value >= max}
+        className={btn}
+      >
+        +
+      </button>
+    </div>
+  )
+}
 
 // A draggable player row (host only) — drag to match the seating at the table.
 function SeatRow({ player, index }: { player: Player; index: number }) {
@@ -56,7 +136,7 @@ type Props = {
 export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Props) {
   const [players, setPlayers] = useState<Player[]>([])
   // Seeded from the chosen size's preset; every field stays overridable, and the
-  // size selector below re-applies a preset on demand (never automatically).
+  // size selector re-applies a preset on demand (never automatically).
   const seed = presetFor(initialSize ?? DEFAULT_SIZE)
   const [size, setSize] = useState(initialSize ?? DEFAULT_SIZE)
   const [specials, setSpecials] = useState<Record<string, boolean>>(
@@ -68,7 +148,9 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
   const [settings, setSettings] = useState<GameSettings>(presetSettings(seed))
   const [dealing, setDealing] = useState(false)
   const [dealError, setDealError] = useState<string | null>(null)
+  const [openSection, setOpenSection] = useState<string | null>(null)
 
+  const toggle = (id: string) => setOpenSection((cur) => (cur === id ? null : id))
   const setSetting = <K extends keyof GameSettings>(key: K, value: GameSettings[K]) =>
     setSettings((s) => ({ ...s, [key]: value }))
 
@@ -100,6 +182,8 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
     ...(bbw ? ['big_bad_wolf'] : []),
     ...(charming ? ['charming_wolf'] : []),
   ]
+  const specialsCount = specialRoles.filter((r) => specials[r.key]).length
+  const wolvesTotal = plainWolves + (bbw ? 1 : 0) + (charming ? 1 : 0)
   const capacity = 2 * players.length - 2 // max non-villager cards (≥1 double villager)
   const villagers = 2 * players.length - chosen.length
   const overfilled = chosen.length > capacity
@@ -153,256 +237,283 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
     }
   }, [game.id])
 
-  return (
-    <div className="w-full max-w-sm space-y-6">
-      {isHost && (
-        <div className="rounded-lg border border-line bg-surface p-4">
-          <p className="text-label text-muted">Room code — share this to let players join</p>
-          <p className="mt-1 text-display font-semibold tracking-[0.2em] text-ink">{game.code}</p>
-        </div>
-      )}
-
-      <div className="text-left">
-        <p className="mb-2 text-label text-muted">
-          Players ({players.length})
-          {isHost && players.length > 1 && ' — order them to match the table'}
-        </p>
-        {isHost && players.length > 1 ? (
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-            <SortableContext items={players.map((p) => p.id)} strategy={verticalListSortingStrategy}>
-              <ul className="space-y-1.5">
-                {players.map((p, i) => (
-                  <SeatRow key={p.id} player={p} index={i} />
-                ))}
-              </ul>
-            </SortableContext>
-          </DndContext>
-        ) : (
-          <ul className="space-y-1.5">
-            {players.map((p, i) => (
-              <li
-                key={p.id}
-                className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2.5"
-              >
-                <span className="w-5 shrink-0 text-numeric tabular-nums text-muted">{i + 1}</span>
-                <span className="min-w-0 flex-1 truncate text-ink">{p.display_name}</span>
-              </li>
-            ))}
-            {players.length === 0 && (
-              <li className="px-3 py-2 text-label text-muted">Waiting for players…</li>
-            )}
-          </ul>
-        )}
-        {isHost && players.length > 1 && (
-          <p className="mt-1 text-label text-muted">
-            Drag to match the seating at your table. These numbers are what players signal when voting,
-            and the order the speaking round walks around the circle.
-          </p>
-        )}
+  // --- Player view: a simple waiting screen (centred shell) ---
+  if (!isHost) {
+    return (
+      <div className="w-full max-w-sm space-y-4">
+        <p className="text-title text-ink">You're in. Waiting for the GM to deal.</p>
+        <ul className="space-y-1.5 text-left">
+          {players.map((p, i) => (
+            <li
+              key={p.id}
+              className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2.5"
+            >
+              <span className="w-5 shrink-0 text-numeric tabular-nums text-muted">{i + 1}</span>
+              <span className="min-w-0 flex-1 truncate text-ink">{p.display_name}</span>
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={onLeave} className="w-full text-label text-muted hover:text-ink">
+          Leave
+        </button>
+        <QuitButton onQuit={onQuit} />
       </div>
+    )
+  }
 
-      {isHost ? (
-        <div className="space-y-4 rounded-lg border border-line bg-surface p-4 text-left">
-          {/* Table size seeds the deck + win thresholds; changing it re-applies. */}
-          <div>
-            <p className="mb-2 text-label text-muted">Table size — loads a suggested deck &amp; rules</p>
-            <div className="grid grid-cols-5 gap-2">
-              {PRESET_SIZES.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={size === n}
-                  onClick={() => applyPreset(n)}
-                  className={`rounded-lg border py-2 text-title ${
-                    size === n
-                      ? 'border-ink text-ink'
-                      : 'border-line text-muted hover:border-ink'
-                  }`}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
+  // Summaries shown on each collapsed category header.
+  const timersSummary =
+    settings.discussion_mode === 'free'
+      ? 'free speech'
+      : `round-robin · ${settings.speaking_seconds}s / ${settings.round_seconds}s`
+
+  // --- Host view: the setup spine (top code / scrolling categories / thumb) ---
+  return (
+    <div className="flex min-h-0 w-full max-w-md flex-1 flex-col text-left">
+      {/* TOP — the room code to share, and who's arrived. */}
+      <header className="flex items-start justify-between gap-3 py-3">
+        <div>
+          <p className="text-label uppercase tracking-wide text-muted">Room code</p>
+          <p className="text-headline font-semibold tracking-[0.25em] text-ink">{game.code}</p>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="text-label text-muted">{players.length} joined</span>
+          <button type="button" onClick={onLeave} className="text-label text-muted hover:text-ink">
+            Leave
+          </button>
+        </div>
+      </header>
+
+      {/* MIDDLE — size up top, then the categories, all collapsed by default. */}
+      <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pb-4">
+        <div className="rounded-lg border border-line bg-surface p-3">
+          <p className="mb-2 text-label text-muted">Table size — loads a suggested deck &amp; rules</p>
+          <div className="grid grid-cols-5 gap-2">
+            {PRESET_SIZES.map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={size === n}
+                onClick={() => applyPreset(n)}
+                className={`rounded-lg border py-2 text-title ${
+                  size === n ? 'border-ink text-ink' : 'border-line text-muted hover:border-ink'
+                }`}
+              >
+                {n}
+              </button>
+            ))}
           </div>
+        </div>
 
-          <div className="border-t border-line pt-3">
-            <p className="mb-2 text-label text-muted">Special roles (one card each)</p>
-            <div className="grid grid-cols-2 gap-2">
-              {specialRoles.map((r) => (
-                <label
-                  key={r.key}
-                  className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-label text-ink"
+        <Section
+          title="Players &amp; seating"
+          summary={`${players.length} joined`}
+          open={openSection === 'players'}
+          onToggle={() => toggle('players')}
+        >
+          {players.length > 1 ? (
+            <>
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+                <SortableContext
+                  items={players.map((p) => p.id)}
+                  strategy={verticalListSortingStrategy}
                 >
-                  <input
-                    type="checkbox"
-                    checked={!!specials[r.key]}
-                    onChange={(e) => setSpecials((s) => ({ ...s, [r.key]: e.target.checked }))}
-                  />
-                  <span>
-                    {r.emoji} {r.name}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
+                  <ul className="space-y-1.5">
+                    {players.map((p, i) => (
+                      <SeatRow key={p.id} player={p} index={i} />
+                    ))}
+                  </ul>
+                </SortableContext>
+              </DndContext>
+              <p className="text-label text-muted">
+                Drag to match your table — these seat numbers are what players signal when voting, and
+                the order the speaking round walks the circle.
+              </p>
+            </>
+          ) : (
+            <p className="text-label text-muted">Waiting for players to join…</p>
+          )}
+        </Section>
 
-          <div>
-            <p className="mb-2 text-label text-muted">Wolves</p>
-            <label className="block text-label">
-              <span className="text-muted">Plain werewolves</span>
-              <input
-                type="number"
-                min={0}
-                value={plainWolves}
-                onChange={(e) => setPlainWolves(Math.max(0, Number(e.target.value)))}
-                className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink"
-              />
-            </label>
-            <div className="mt-2 grid grid-cols-2 gap-2">
-              <label className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-label text-ink">
-                <input type="checkbox" checked={bbw} onChange={(e) => setBbw(e.target.checked)} />
-                <span>{roles.big_bad_wolf?.emoji} Big Bad Wolf</span>
-              </label>
-              <label className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-label text-ink">
+        <Section
+          title="Special roles"
+          summary={`${specialsCount} of ${specialRoles.length}`}
+          open={openSection === 'specials'}
+          onToggle={() => toggle('specials')}
+        >
+          <div className="grid grid-cols-2 gap-2">
+            {specialRoles.map((r) => (
+              <label
+                key={r.key}
+                className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-label text-ink"
+              >
                 <input
                   type="checkbox"
-                  checked={charming}
-                  onChange={(e) => setCharming(e.target.checked)}
+                  checked={!!specials[r.key]}
+                  onChange={(e) => setSpecials((s) => ({ ...s, [r.key]: e.target.checked }))}
                 />
-                <span>{roles.charming_wolf?.emoji} Charming Wolf</span>
+                <span>
+                  {r.emoji} {r.name}
+                </span>
               </label>
-            </div>
+            ))}
           </div>
+        </Section>
 
-          <div className="space-y-2 border-t border-line pt-3">
-            <p className="text-label text-muted">Game settings</p>
-            <label className="flex items-center gap-2 text-label text-ink">
+        <Section
+          title="Wolves"
+          summary={`${wolvesTotal} total`}
+          open={openSection === 'wolves'}
+          onToggle={() => toggle('wolves')}
+        >
+          <div className="flex items-center justify-between gap-2 text-label text-ink">
+            <span>Plain werewolves</span>
+            <Stepper value={plainWolves} onChange={setPlainWolves} min={0} />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-label text-ink">
+              <input type="checkbox" checked={bbw} onChange={(e) => setBbw(e.target.checked)} />
+              <span>{roles.big_bad_wolf?.emoji} Big Bad Wolf</span>
+            </label>
+            <label className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-label text-ink">
               <input
                 type="checkbox"
-                checked={settings.forbid_ga_wolf}
-                onChange={(e) => setSetting('forbid_ga_wolf', e.target.checked)}
+                checked={charming}
+                onChange={(e) => setCharming(e.target.checked)}
               />
-              <span>Forbid Guardian Angel + Wolf on one player</span>
-            </label>
-            <label className="flex items-center gap-2 text-label text-ink">
-              <input
-                type="checkbox"
-                checked={settings.forbid_seer_wolf}
-                onChange={(e) => setSetting('forbid_seer_wolf', e.target.checked)}
-              />
-              <span>Forbid Seer + Wolf on one player</span>
-            </label>
-            <label className="flex items-center gap-2 text-label text-ink">
-              <input
-                type="checkbox"
-                checked={settings.no_first_night_kill}
-                onChange={(e) => setSetting('no_first_night_kill', e.target.checked)}
-              />
-              <span>Quiet first night (no pack kill on night 1)</span>
-            </label>
-            <label className="flex items-center gap-2 text-label text-ink">
-              <input
-                type="checkbox"
-                checked={settings.witch_told_when_protected}
-                onChange={(e) => setSetting('witch_told_when_protected', e.target.checked)}
-              />
-              <span>Tell the Witch even when the wolves' victim was protected by the Guardian Angel</span>
-            </label>
-            <label className="flex items-center justify-between gap-2 text-label text-ink">
-              <span>Wolves win when special roles remaining ≤</span>
-              <input
-                type="number"
-                min={0}
-                value={settings.specials_remaining_to_win}
-                onChange={(e) =>
-                  setSetting('specials_remaining_to_win', Math.max(0, Number(e.target.value)))
-                }
-                className="w-16 rounded-lg border border-line bg-surface px-2 py-1 text-ink"
-              />
-            </label>
-            <label className="flex items-center justify-between gap-2 text-label text-ink">
-              <span>Day discussion</span>
-              <select
-                value={settings.discussion_mode}
-                onChange={(e) =>
-                  setSetting('discussion_mode', e.target.value as GameSettings['discussion_mode'])
-                }
-                className="rounded-lg border border-line bg-surface px-2 py-1 text-ink"
-              >
-                <option value="round_robin">Mayor-managed round-robin</option>
-                <option value="free">Free speech</option>
-              </select>
-            </label>
-            {settings.discussion_mode === 'round_robin' && (
-              <>
-                <label className="flex items-center justify-between gap-2 text-label text-ink">
-                  <span>Speaking time per player (s)</span>
-                  <input
-                    type="number"
-                    min={5}
-                    value={settings.speaking_seconds}
-                    onChange={(e) =>
-                      setSetting('speaking_seconds', Math.max(5, Number(e.target.value)))
-                    }
-                    className="w-20 rounded-lg border border-line bg-surface px-2 py-1 text-ink"
-                  />
-                </label>
-                <label className="flex items-center justify-between gap-2 text-label text-ink">
-                  <span>Overall round time (s)</span>
-                  <input
-                    type="number"
-                    min={30}
-                    value={settings.round_seconds}
-                    onChange={(e) =>
-                      setSetting('round_seconds', Math.max(30, Number(e.target.value)))
-                    }
-                    className="w-20 rounded-lg border border-line bg-surface px-2 py-1 text-ink"
-                  />
-                </label>
-              </>
-            )}
-            <label className="flex items-center justify-between gap-2 text-label text-ink">
-              <span>Village wins after quiet nights =</span>
-              <input
-                type="number"
-                min={1}
-                value={settings.quiet_nights_to_win}
-                onChange={(e) =>
-                  setSetting('quiet_nights_to_win', Math.max(1, Number(e.target.value)))
-                }
-                className="w-16 rounded-lg border border-line bg-surface px-2 py-1 text-ink"
-              />
+              <span>{roles.charming_wolf?.emoji} Charming Wolf</span>
             </label>
           </div>
+        </Section>
 
-          <p className={`text-label ${overfilled ? 'text-ink' : 'text-muted'}`}>
-            {chosen.length} role card{chosen.length === 1 ? '' : 's'} + {Math.max(0, villagers)}{' '}
-            villager{villagers === 1 ? '' : 's'} = {2 * players.length} cards for {players.length}{' '}
-            player{players.length === 1 ? '' : 's'}
-            {overfilled && ` — too many; remove ${chosen.length - capacity}`}
-          </p>
+        <Section
+          title="Winning conditions"
+          summary={`wolves ≤ ${settings.specials_remaining_to_win} · ${settings.quiet_nights_to_win} quiet`}
+          open={openSection === 'win'}
+          onToggle={() => toggle('win')}
+        >
+          <div className="flex items-center justify-between gap-2 text-label text-ink">
+            <span>Wolves win when special roles remaining ≤</span>
+            <Stepper
+              value={settings.specials_remaining_to_win}
+              onChange={(v) => setSetting('specials_remaining_to_win', v)}
+              min={0}
+            />
+          </div>
+          <div className="flex items-center justify-between gap-2 text-label text-ink">
+            <span>Village wins after quiet nights =</span>
+            <Stepper
+              value={settings.quiet_nights_to_win}
+              onChange={(v) => setSetting('quiet_nights_to_win', v)}
+              min={1}
+            />
+          </div>
+        </Section>
 
-          <button
-            type="button"
-            onClick={handleDeal}
-            disabled={dealing || players.length < 2 || overfilled}
-            className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
-          >
-            {dealing ? 'Dealing…' : 'Deal cards & start'}
-          </button>
-          {players.length < 2 && (
-            <p className="text-label text-muted">Need at least 2 players to deal.</p>
+        <Section
+          title="Discussion &amp; timers"
+          summary={timersSummary}
+          open={openSection === 'timers'}
+          onToggle={() => toggle('timers')}
+        >
+          <label className="flex items-center justify-between gap-2 text-label text-ink">
+            <span>Day discussion</span>
+            <select
+              value={settings.discussion_mode}
+              onChange={(e) =>
+                setSetting('discussion_mode', e.target.value as GameSettings['discussion_mode'])
+              }
+              className="rounded-lg border border-line bg-surface px-2 py-1 text-ink"
+            >
+              <option value="round_robin">Mayor-managed round-robin</option>
+              <option value="free">Free speech</option>
+            </select>
+          </label>
+          {settings.discussion_mode === 'round_robin' && (
+            <>
+              <div className="flex items-center justify-between gap-2 text-label text-ink">
+                <span>Speaking time per player</span>
+                <Stepper
+                  value={settings.speaking_seconds}
+                  onChange={(v) => setSetting('speaking_seconds', v)}
+                  min={15}
+                  step={15}
+                  suffix="s"
+                />
+              </div>
+              <div className="flex items-center justify-between gap-2 text-label text-ink">
+                <span>Overall round time</span>
+                <Stepper
+                  value={settings.round_seconds}
+                  onChange={(v) => setSetting('round_seconds', v)}
+                  min={60}
+                  step={30}
+                  suffix="s"
+                />
+              </div>
+            </>
           )}
-          {dealError && <p className="text-label text-ink">{dealError}</p>}
-        </div>
-      ) : (
-        <p className="text-label text-muted">You're in. Waiting for the GM to deal.</p>
-      )}
+        </Section>
 
-      <button type="button" onClick={onLeave} className="w-full text-label text-muted hover:text-ink">
-        Leave
-      </button>
-      {!isHost && <QuitButton onQuit={onQuit} />}
+        <Section
+          title="Night &amp; deal rules"
+          summary={settings.no_first_night_kill ? 'quiet first night' : 'standard'}
+          open={openSection === 'night'}
+          onToggle={() => toggle('night')}
+        >
+          <label className="flex items-center gap-2 text-label text-ink">
+            <input
+              type="checkbox"
+              checked={settings.no_first_night_kill}
+              onChange={(e) => setSetting('no_first_night_kill', e.target.checked)}
+            />
+            <span>Quiet first night (no pack kill on night 1)</span>
+          </label>
+          <label className="flex items-center gap-2 text-label text-ink">
+            <input
+              type="checkbox"
+              checked={settings.witch_told_when_protected}
+              onChange={(e) => setSetting('witch_told_when_protected', e.target.checked)}
+            />
+            <span>Tell the Witch even when the wolves' victim was protected by the Guardian Angel</span>
+          </label>
+          <label className="flex items-center gap-2 text-label text-ink">
+            <input
+              type="checkbox"
+              checked={settings.forbid_ga_wolf}
+              onChange={(e) => setSetting('forbid_ga_wolf', e.target.checked)}
+            />
+            <span>Forbid Guardian Angel + Wolf on one player</span>
+          </label>
+          <label className="flex items-center gap-2 text-label text-ink">
+            <input
+              type="checkbox"
+              checked={settings.forbid_seer_wolf}
+              onChange={(e) => setSetting('forbid_seer_wolf', e.target.checked)}
+            />
+            <span>Forbid Seer + Wolf on one player</span>
+          </label>
+        </Section>
+      </div>
+
+      {/* THUMB — the deck tally and the one ember action. */}
+      <div className="-mx-6 shrink-0 space-y-2 border-t border-line bg-ground px-6 py-3">
+        <p className={`text-label ${overfilled ? 'text-ink' : 'text-muted'}`}>
+          {chosen.length} role card{chosen.length === 1 ? '' : 's'} + {Math.max(0, villagers)}{' '}
+          villager{villagers === 1 ? '' : 's'} = {2 * players.length} for {players.length} player
+          {players.length === 1 ? '' : 's'}
+          {overfilled && ` — too many; remove ${chosen.length - capacity}`}
+        </p>
+        <button
+          type="button"
+          onClick={handleDeal}
+          disabled={dealing || players.length < 2 || overfilled}
+          className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
+        >
+          {dealing ? 'Dealing…' : players.length < 2 ? 'Need at least 2 players' : 'Deal cards & start'}
+        </button>
+        {dealError && <p className="text-label text-ink">{dealError}</p>}
+      </div>
     </div>
   )
 }
