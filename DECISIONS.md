@@ -256,7 +256,8 @@ settings dealt, which is what Tim wanted to see), and restyle both the host and 
 onto the tokens (CardScreen was the actual last legacy-palette screen — the earlier "last" claim missed it).
 Flow: Lobby **Deal cards →** runs `deal_game` (status `'dealing'`) → the GM reviews every hand + the summary,
 **Redeal** to reshuffle or **Start game →** (`start_game`) to begin; players pick their active card meanwhile.
-Only slice 3 (persist a mid-setup reload) remains open.
+Slice 3 (persist a mid-setup reload) is **deferred to BACKLOG** — D16 is called done without it (Tim,
+2026-07-30): it only bites on a rare mid-setup browser refresh.
 
 **Double-Villager win is now a toggle (2026-07-30).** The wolves-win condition "every Double Villager
 eliminated" was hard-on; Tim wanted it optional. Added `double_villager_win` to `GameSettings` (default
@@ -266,13 +267,16 @@ it's read only client-side (the win advisory), never by a server RPC.
 
 ### Build-order consequence
 
-D14's remaining order was: 4 day-checklist → 5 shot-resolver → 6 setup + reversal. Revised:
-1. **Phase transition ("The Fall")** — small, self-contained, fully speced by 16b. Good first landing.
-2. **Night rework** — fixed ritual (16c) + the inverted proportions already flagged in BACKLOG (the
-   step's payload should dominate; the roster demotes to a tap-strip when a step aims at a person).
-3. **Day as a spine** (16a) — the big one; absorbs DayReveal / Mayor / Speaking / Vote / DayActions,
-   folds in the shot resolver (old step 5) as interrupts.
-4. **Setup sequence + reversal mode** (old step 6).
+D14's remaining order was: 4 day-checklist → 5 shot-resolver → 6 setup + reversal. Revised (**all done
+2026-07-30** — one exception in BACKLOG):
+1. **Phase transition ("The Fall")** ✅ — small, self-contained, fully speced by 16b. Good first landing.
+2. **Night rework** ✅ — fixed ritual (16c) + inverted proportions; honest buttons (16d) + Tim's scripts +
+   the Seer reveal.
+3. **Day as a spine** (16a) ✅ — absorbs DayReveal / Mayor / Speaking / Vote / DayActions, folds in the
+   shot resolver as interrupts; Day-1 ordering fix.
+4. **Reversal mode** ✅ (16e/f — full-screen Rewind + readable timeline) and **setup sequence** ✅ (16g —
+   size-seeded, category spine, steppers, pre-deal review). Only the reload-persistence polish is deferred
+   (BACKLOG). The whole app is now on the design tokens.
 
 ---
 

@@ -10,6 +10,14 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **Persist an in-progress setup across a reload — setup slice 3, deferred 2026-07-30 (DECISIONS 16g).**
+  The lobby seeds its deck + win thresholds from the chosen table size, but the working config lives only in
+  local React state — a mid-setup **page reload** loses the GM's manual overrides (the size selector reseeds
+  the preset, but hand-tweaks to roles/wolves/settings are gone). Fix: persist the working deck + settings on
+  the game so re-entering the lobby restores them. Needs somewhere to store the pre-deal deck (settings has a
+  column since 0016; the deck does not) — either a new column or a `setup` jsonb, plus a save-on-change (or
+  save-on-leave) path. Low urgency: only bites if the GM refreshes the browser mid-setup, which is rare.
+  (Raised 2026-07-30 while wrapping D16.)
 - **True "undo the undo" for Rewind (redo) — option B, deferred 2026-07-29 (DECISIONS 16e).** Today
   Restore is destructive: [commit_to](supabase/migrations/0005_reversal.sql#L186) deletes every event
   after the restored point, so a mistaken Restore can only be recovered by replaying. Shipped mitigation
