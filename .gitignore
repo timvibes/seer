@@ -28,3 +28,5 @@ supabase/.access_token
 *.njsproj
 *.sln
 *.sw?
+.vercel
+.env*
