@@ -9,6 +9,7 @@ import {
 } from '../lib/games'
 import { gameSettings } from '../lib/settings'
 import { roleInfo, type RoleMap } from '../lib/roles'
+import { PlayerHand } from './PlayerHand'
 import { QuitButton } from './QuitButton'
 import type { Game, Player, Card } from '../types'
 
@@ -51,30 +52,13 @@ export function CardScreen({ game, isHost, roles, userId, onLeave, onQuit }: Pro
       <div className="w-full max-w-sm space-y-4">
         {myName && <p className="text-title text-ink">Playing as {myName}</p>}
         <p className="text-label text-muted">
-          Your cards — tap one to make it your <b className="text-ink">active</b> (top) card.
+          Tap the card behind to make it your <b className="text-ink">active</b> (top) card.
         </p>
-        <div className="space-y-3">
-          {cards.map((card) => {
-            const info = roleInfo(roles, card.role)
-            return (
-              <button
-                key={card.id}
-                type="button"
-                onClick={() => !card.is_active && setActiveCard(card.id)}
-                className={`flex w-full items-center justify-between rounded-lg border p-4 text-left ${
-                  card.is_active ? 'border-ink bg-surface' : 'border-line bg-surface'
-                }`}
-              >
-                <span className={`text-title ${card.is_active ? 'text-ink' : 'text-muted'}`}>
-                  <span className="mr-2">{info.emoji}</span>
-                  {info.name}
-                </span>
-                <span className="text-label text-muted">{card.is_active ? 'active' : 'reserve'}</span>
-              </button>
-            )
-          })}
-          {cards.length === 0 && <p className="text-muted">Waiting for the GM to deal…</p>}
-        </div>
+        {cards.length === 0 ? (
+          <p className="text-muted">Waiting for the GM to deal…</p>
+        ) : (
+          <PlayerHand cards={cards} roles={roles} mode="pick" onSelect={setActiveCard} />
+        )}
         <button type="button" onClick={onLeave} className="w-full text-label text-muted hover:text-ink">
           Leave
         </button>

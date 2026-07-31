@@ -11,7 +11,7 @@ import {
   declineShot,
   subscribeToCards,
 } from '../lib/games'
-import { roleInfo, type RoleMap } from '../lib/roles'
+import { type RoleMap } from '../lib/roles'
 import { owedShots } from '../lib/shots'
 import { useNight } from '../lib/useNight'
 import { DayReveal } from './DayReveal'
@@ -25,6 +25,7 @@ import { MayorPanel } from './MayorPanel'
 import { SpeakingTimer } from './SpeakingTimer'
 import { QuitButton } from './QuitButton'
 import { Roster } from './Roster'
+import { PlayerHand } from './PlayerHand'
 import { NightStage } from './NightStage'
 import { PhaseTransition } from './PhaseTransition'
 import { Overflow, type OverflowItem } from './Overflow'
@@ -200,85 +201,46 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
   // thumb zone, which is why it's a hook and not state inside a panel.
   const night = useNight(game, players, cards, roles, isHost)
 
-  // --- Player view: both of their own cards, with clear state ---
+  // --- Player view: their own two cards as a fanned hand, read-only in play ---
   if (!isHost) {
     const { out } = statusOf(cards)
-    // Fixed positions: the card picked active at the start stays on top (even
-    // once killed); its reserve stays below. We never reorder — only restyle in
-    // place — so unrelated updates can't make the two cards swap.
-    const ordered = [...cards].sort((a, b) => Number(b.base_active) - Number(a.base_active))
-
     const me = players.find((p) => p.user_id === userId)
     const iAmMayor = !!me && me.id === game.mayor_player_id
+    // Day-1 dawn gate (D18): the night's outcome — and a killed player's struck
+    // card — stays hidden until the GM finishes the Mayor election, matching the
+    // GM's "elect first, announce after" order. `night_shown` is false only in that
+    // window; `=== false` so a pre-migration undefined never gates.
+    const dawnGate = game.phase_kind === 'day' && game.night_shown === false
     return (
-      <div className="w-full max-w-sm space-y-4">
+      <div className="w-full max-w-sm space-y-5">
         {me && (
-          <p className="text-lg font-semibold">
-            <span className="mr-1 text-indigo-300">{me.seat}.</span>
-            {me.display_name}
-            {iAmMayor && <span className="ml-2 text-sm text-amber-400">🎖️ Mayor</span>}
+          <p className="flex items-baseline gap-2 text-title">
+            <span className="rounded-md bg-ember px-2 text-numeric tabular-nums text-ground">
+              {me.seat}
+            </span>
+            <span className="font-semibold text-ink">{me.display_name}</span>
+            {iAmMayor && <span className="text-label text-muted">· Mayor</span>}
           </p>
         )}
-        <PhaseBanner label={phaseLabel(game)} />
-        {out && (
-          <p className="text-center text-lg font-semibold text-slate-300">
-            You're out of the game.
-          </p>
+        {dawnGate ? (
+          <div className="space-y-2 py-12 text-center">
+            <p className="text-headline text-ink">Dawn is breaking…</p>
+            <p className="text-body text-muted">
+              The GM is opening the day. Wait to see what the night brought.
+            </p>
+          </div>
+        ) : (
+          <>
+            <PhaseBanner label={phaseLabel(game)} />
+            {cards.length === 0 ? (
+              <p className="text-muted">Waiting…</p>
+            ) : (
+              <PlayerHand cards={cards} roles={roles} mode="play" />
+            )}
+            {out && <p className="text-center text-body text-muted">You're out of the game.</p>}
+          </>
         )}
-        {cards.length === 0 && <p className="text-slate-500">Waiting…</p>}
-
-        <div className="space-y-3">
-          {ordered.map((c) => {
-            const info = roleInfo(roles, c.role)
-
-            if (c.killed) {
-              return (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/50 p-4 opacity-60"
-                >
-                  <span className="text-lg text-slate-400 line-through">
-                    {info.emoji} {info.name}
-                  </span>
-                  <span className="text-xs font-semibold text-red-400">✗ killed</span>
-                </div>
-              )
-            }
-
-            if (c.is_active) {
-              return (
-                <div
-                  key={c.id}
-                  className="flex items-center justify-between rounded-lg border border-indigo-500 bg-indigo-950 p-4"
-                >
-                  <span className="text-2xl font-bold">
-                    {info.emoji} {info.name}
-                  </span>
-                  <span className="text-xs text-indigo-300">ACTIVE</span>
-                </div>
-              )
-            }
-
-            // Alive reserve card — always visible, but understated.
-            return (
-              <div
-                key={c.id}
-                className="flex items-center justify-between rounded-lg border border-slate-700 bg-slate-900 p-4 opacity-80"
-              >
-                <span className="text-base text-slate-300">
-                  {info.emoji} {info.name}
-                </span>
-                <span className="text-xs text-slate-500">reserve</span>
-              </div>
-            )
-          })}
-        </div>
-
-        <button
-          type="button"
-          onClick={onLeave}
-          className="w-full text-sm text-slate-400 hover:text-slate-200"
-        >
+        <button type="button" onClick={onLeave} className="w-full text-label text-muted hover:text-ink">
           Leave
         </button>
         <QuitButton onQuit={onQuit} />

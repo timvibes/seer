@@ -7,6 +7,36 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D18 — The player screen is a hand of illustrated cards, and Day 1 holds its dawn ✅
+*2026-07-31*
+
+The player's own view — the card-pick screen and the in-play view — was a pair of flat buttons; it becomes
+the **"moment"** DESIGN.md always intended: an art-drenched hand of cards, the deliberate opposite of the
+restrained console.
+
+- **The cards.** Each role has a full-bleed illustration (`public/cards/<role>.png` — Tim's muted, pale-on-
+  black pencil/manga sketches: a *stylised* moment, not the banned tabletop skeuomorphism). Role name over
+  the top, a state tab at the foot (`PlayerCard`; art map `cardArt.ts`). The **Villager has two variants**,
+  picked **deterministically from the card id** — stable per card (no flicker), varied across cards, so a
+  Double Villager shows two faces.
+- **The hand.** `PlayerHand` fans the two cards — **active in front (down-left), reserve tucked up-right**
+  with its name peeking so it stays readable; the front/back **swap animates**. On the **pick screen** you
+  tap the reserve to make it active; **in play** it's read-only (the active card only changes on death).
+  Fixed element order (by original pick) so the DOM nodes persist and the swap tweens instead of snapping.
+- **States.** Active wears the single **ember frame**; reserve is quiet; a **lost** card is **"extinguished"**
+  — desaturated + a heavy dark wash + a thicker, brighter strike through the name. Chosen over a "Lost"
+  banner, which fought the art (Tim, 2026-07-31).
+
+**The Day-1 dawn gate.** Night deaths commit at resolution, which flips player phones to the day (and a
+killed player's struck card) immediately — but on Day 1 the GM elects the Mayor *before* announcing the
+night. New `games.night_shown` (migration 0025) gates the **player view only**: `resolve_night` leaves it
+false when it opens Day 1; `elect_mayor` sets it true when the election concludes (elected *or* skipped).
+While false the player sees a **"Dawn is breaking…"** screen. Default true, so day 2+ and existing games are
+unaffected; the death model is untouched (client-read only, `=== false` never gates a pre-migration
+undefined). Chosen over delaying the death commit itself, which would ripple into the win-check and roster.
+
+---
+
 ## D17 — The Double Villagers meet on night 1 (a GM-toggled balance option) ✅
 *2026-07-30*
 

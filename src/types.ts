@@ -24,6 +24,7 @@ export type Game = {
   result: string | null // who won + why, set when the game ends
   settings: Partial<GameSettings> | null
   mayor_player_id: string | null // elected Mayor (derived from the log)
+  night_shown: boolean // false only during Day-1's pre-Mayor window (player dawn gate)
   created_at: string
 }
 
