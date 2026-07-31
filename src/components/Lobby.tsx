@@ -15,6 +15,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { QRCodeSVG } from 'qrcode.react'
 import { dealGame, fetchPlayers, setSeatOrder, subscribeToPlayers } from '../lib/games'
 import { presetFor, presetSettings, PRESET_SIZES, DEFAULT_SIZE } from '../lib/presets'
 import { QuitButton } from './QuitButton'
@@ -261,6 +262,10 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
     )
   }
 
+  // A join link players can scan — their phone camera opens it and drops them
+  // straight onto the "type your name → Join" screen (the code rides in the URL).
+  const joinUrl = `${window.location.origin}/?code=${game.code}`
+
   // Summaries shown on each collapsed category header.
   const timersSummary =
     settings.discussion_mode === 'free'
@@ -270,17 +275,21 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
   // --- Host view: the setup spine (top code / scrolling categories / thumb) ---
   return (
     <div className="flex min-h-0 w-full max-w-md flex-1 flex-col text-left">
-      {/* TOP — the room code to share, and who's arrived. */}
+      {/* TOP — the room code to share (type it or scan it), and who's arrived. */}
       <header className="flex items-start justify-between gap-3 py-3">
         <div>
           <p className="text-label uppercase tracking-wide text-muted">Room code</p>
           <p className="text-headline font-semibold tracking-[0.25em] text-ink">{game.code}</p>
+          <p className="mt-1 text-label text-muted">{players.length} joined</p>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="text-label text-muted">{players.length} joined</span>
+        <div className="flex flex-col items-end gap-1.5">
           <button type="button" onClick={onLeave} className="text-label text-muted hover:text-ink">
             Leave
           </button>
+          <div className="rounded-lg bg-white p-1.5">
+            <QRCodeSVG value={joinUrl} size={100} />
+          </div>
+          <p className="text-label text-muted">Scan to join</p>
         </div>
       </header>
 

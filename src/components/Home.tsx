@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createGame, joinGame } from '../lib/games'
 import { roleInfo, type RoleMap } from '../lib/roles'
@@ -19,8 +19,15 @@ function phaseLabel(game: Game): string | null {
 }
 
 export function Home({ activeGames, roles, onClose, onEnter }: Props) {
-  const [mode, setMode] = useState<'choose' | 'create' | 'join'>('choose')
-  const [code, setCode] = useState('')
+  // A code in the URL means the player scanned the GM's join QR — jump straight to
+  // the join screen with the code captured, so they just type a name.
+  const urlCode = useMemo(
+    () => new URLSearchParams(window.location.search).get('code')?.trim().toUpperCase() ?? '',
+    [],
+  )
+  const fromQr = !!urlCode
+  const [mode, setMode] = useState<'choose' | 'create' | 'join'>(fromQr ? 'join' : 'choose')
+  const [code, setCode] = useState(urlCode)
   const [name, setName] = useState('')
   const [size, setSize] = useState<number>(DEFAULT_SIZE)
   const [error, setError] = useState<string | null>(null)
@@ -45,6 +52,8 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
     setError(null)
     try {
       const game = await joinGame(code.trim(), name.trim())
+      // Clear the scanned code from the URL so a later refresh/leave is clean.
+      if (urlCode) window.history.replaceState(null, '', window.location.pathname)
       onEnter(game, false)
     } catch (e) {
       setError((e as Error).message)
@@ -149,21 +158,28 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
 
       {mode === 'join' && (
         <form onSubmit={handleJoin} className="space-y-3 text-left">
-          <label className="block">
-            <span className="text-label text-muted">Room code</span>
-            <input
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              autoCapitalize="characters"
-              className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 uppercase tracking-widest text-ink"
-              required
-            />
-          </label>
+          {fromQr ? (
+            <p className="text-title text-ink">
+              Joining game <span className="font-semibold tracking-widest">{code}</span>
+            </p>
+          ) : (
+            <label className="block">
+              <span className="text-label text-muted">Room code</span>
+              <input
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                autoCapitalize="characters"
+                className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 uppercase tracking-widest text-ink"
+                required
+              />
+            </label>
+          )}
           <label className="block">
             <span className="text-label text-muted">Your name</span>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
+              autoFocus={fromQr}
               className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink"
               required
             />

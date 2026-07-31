@@ -102,7 +102,8 @@ phase, scan this list and pull in anything that now fits.
   has no signal at the table. Also removes a render-blocking cross-origin request on the one screen
   that has to be readable at a glance. (Deferred 2026-07-17, DECISIONS D15.)
 
-- **QR-code join flow** — a faster way to join than typing a room code. The GM's lobby shows a
+- **QR-code join flow — BUILT 2026-07-31** (`qrcode.react` in the lobby; scan → name-only Join; code
+  read from `?code` on load, then stripped). Original note kept below. A faster way to join than typing a room code. The GM's lobby shows a
   **QR code** encoding a join link (e.g. `/join?code=ABCD`); a player scans it, the app opens
   straight to a "type your name → Join" screen with the room code already filled in, then joins
   the lobby. Complements the typed-code flow (keep both). Notes: needs client-side QR generation
