@@ -7,6 +7,23 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D19 — `game_events` is host-only (RLS secrecy-leak fix) ✅
+*2026-07-31*
+
+An RLS audit (prompted by the public deploy) caught a **D1 break**. `game_events` was **member-readable**
+(policy from 0004, on the assumption "secrets never go in the payload"), but night/death/vote events added
+since carry **the wolves' victim, the Seer's target *and* read, the Witch's actions, the charm target,
+deaths, and full vote tallies** — so any player could read the entire hidden-role log, by direct query *or*
+realtime subscription (the table is in the realtime publication). Fixed in **migration 0026**: reads
+restricted to the **host**. No player feature needs the log — the phase lives on `games`, a player learns of
+their own death via their own `cards` (owner-scoped RLS), and a player-facing event log was explicitly ruled
+out (D1 refinement / BACKLOG). Verified on the live DB: only the `host can read game events` policy remains,
+and RLS is enabled on every sensitive table (`cards`, `game_events`, `games`, `players`). **Rule going
+forward: `game_events` must never be member-readable again** — anything a player legitimately needs belongs
+on `games`/`cards` or a purpose-built, secret-free projection.
+
+---
+
 ## D18 — The player screen is a hand of illustrated cards, and Day 1 holds its dawn ✅
 *2026-07-31*
 
