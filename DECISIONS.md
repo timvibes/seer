@@ -7,6 +7,27 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D20 — The day vote is two big steps: accusation, then target-first on the roster ✅
+*2026-07-31*
+
+The GM day-vote (`VotePanel`) felt clunky — tiny chips, a confusing target→voters mode-switch, and the
+Mayor's accusation crammed above the votes. Rebuilt from an approved interactive mockup; target-first is kept
+(Tim's call) but made big and stepped:
+- **Step 1 — the Mayor's accusation** (only when a Mayor is alive): tap the accused on a big roster, and the
+  **stance button in the thumb** — *"[name] stands · 1.5×"* / *"Doesn't stand"* — both records the stance
+  **and** starts the vote. No separate in-roster "does it stand?" selection, no separate Next. Tap none →
+  *"Start the vote →"*.
+- **Step 2 — voting**, big roster rows: tap a player → a focused screen to tap their voters (add via big
+  rows, remove via pills) → a big **✓ Done** returns to the roster. The **roster is the overview** — each row
+  shows the player, their weighted count, and who voted for them — and **Apply vote result** (with the live
+  outcome) lives there, where you see everything at once.
+
+Data/logic unchanged: same `resolve_vote(votes, accused)` call and 1.5× weighting (auto-applies when the
+Mayor's recorded vote is on the accused and it stands). **Next:** the Mayor election reuses this voting
+pattern, with a light "who's standing" step in place of the accusation.
+
+---
+
 ## D19 — `game_events` is host-only (RLS secrecy-leak fix) ✅
 *2026-07-31*
 

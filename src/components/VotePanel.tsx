@@ -9,67 +9,56 @@ type Props = {
   onDone: () => void
 }
 
-// GM-only day-vote console (E4a). Voting happens offline (players hand-signal);
-// the GM taps a target then taps everyone whose hand is up. Leftovers abstain.
-// The tally/threshold shown here is a live preview — the server re-resolves it.
+// GM-only day-vote console. Two steps: (1) the Mayor's accusation — tap the
+// accused and the stance button (Stands / Doesn't stand) doubles as "start the
+// vote"; (2) voting, target-first on big roster rows — tap a player, tap-tap-tap
+// their voters, Done, and the roster is the who-voted-for-whom overview where you
+// Apply. Voting is offline (players hand-signal); the server re-resolves the tally.
 export function VotePanel({ game, players, cards, onDone }: Props) {
-  const [votes, setVotes] = useState<Record<string, string[]>>({})
-  const [target, setTarget] = useState<string | null>(null)
-  const [accused, setAccused] = useState('')
-  const [stands, setStands] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
   const isLiving = (pid: string) => cards.some((c) => c.player_id === pid && !c.killed)
   const living = players.filter((p) => isLiving(p.id))
-  // Players signal their number, so show it wherever the GM is matching them up.
   const name = (pid: string) => {
     const p = players.find((x) => x.id === pid)
     return p ? `${p.seat}. ${p.display_name}` : '—'
   }
+  const first = (pid: string) => players.find((x) => x.id === pid)?.display_name ?? '—'
 
-  // The Mayor's vote counts 1.5 — but only against the player they accused,
-  // and only when the accusation stands.
   const mayor = game.mayor_player_id
   const mayorLiving = !!mayor && isLiving(mayor)
+
+  const [step, setStep] = useState<'accuse' | 'vote'>(mayorLiving ? 'accuse' : 'vote')
+  const [accused, setAccused] = useState('')
+  const [stands, setStands] = useState(false)
+  const [target, setTarget] = useState<string | null>(null)
+  const [votes, setVotes] = useState<Record<string, string[]>>({})
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // The Mayor's vote counts 1.5 — but only against the accused, and only if it stands.
   const effectiveAccused = stands && accused ? accused : null
-
   const votedIds = Object.values(votes).flat()
-  const unassigned = living.filter((p) => !votedIds.includes(p.id))
-  const weigh = (t: string, vs: string[]) =>
-    vs.length + (effectiveAccused === t && mayor && vs.includes(mayor) ? 0.5 : 0)
-  const countFor = (pid: string) => weigh(pid, votes[pid] ?? [])
+  const weigh = (t: string) =>
+    (votes[t]?.length ?? 0) + (effectiveAccused === t && mayor && votes[t]?.includes(mayor) ? 0.5 : 0)
 
-  const assign = (voterId: string) => {
-    if (!target) return
-    setVotes((v) => ({ ...v, [target]: [...(v[target] ?? []), voterId] }))
-  }
-  const unassign = (targetId: string, voterId: string) =>
-    setVotes((v) => ({ ...v, [targetId]: (v[targetId] ?? []).filter((x) => x !== voterId) }))
-
-  // Live outcome preview: most votes AND >= ceil(living/3); ties → no one out.
+  // Live outcome: most votes AND >= ceil(living/3); a tie means no elimination.
   const threshold = Math.ceil(living.length / 3)
-  const tallies = Object.entries(votes)
-    .map(([t, vs]) => ({ target: t, n: weigh(t, vs) }))
-    .filter((x) => x.n > 0)
+  const tallies = living.map((p) => ({ id: p.id, n: weigh(p.id) })).filter((t) => t.n > 0)
   const top = tallies.length ? Math.max(...tallies.map((t) => t.n)) : 0
   const winners = tallies.filter((t) => t.n === top)
-  const eliminated = top >= threshold && winners.length === 1 ? winners[0].target : null
-
+  const eliminated = top >= threshold && winners.length === 1 ? winners[0].id : null
   const outcome = !tallies.length
-    ? 'No votes cast — no elimination.'
+    ? 'No votes yet.'
     : winners.length > 1
-      ? `Tie at ${top} votes — no elimination.`
+      ? `Tie at ${top} votes — no one out.`
       : top < threshold
-        ? `Top is ${top}, below the threshold of ${threshold} — no elimination.`
+        ? `Top is ${top}, below the threshold of ${threshold} — no one out.`
         : `${name(eliminated!)} is voted out (${top} votes, threshold ${threshold}).`
 
   async function apply() {
     setBusy(true)
     setError(null)
     try {
-      // Only send targets that actually got votes.
-      const payload = Object.fromEntries(tallies.map((t) => [t.target, votes[t.target]]))
+      const payload = Object.fromEntries(tallies.map((t) => [t.id, votes[t.id]]))
       await resolveVote(game.id, payload, effectiveAccused)
       onDone()
     } catch (e) {
@@ -78,128 +67,201 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
     }
   }
 
-  // A chip is a choice, so selection is an Ink ring — never ember (DESIGN.md).
-  const chip = 'rounded-lg border px-2 py-1 text-label tabular-nums'
+  const bigRow = 'flex w-full items-center gap-3 rounded-xl border px-4 py-3.5 text-left'
   const unsel = 'border-line bg-surface text-ink hover:border-ink'
+  const sel = 'border-ink bg-surface text-ink'
 
-  return (
-    <div className="space-y-3 rounded-lg border border-line bg-surface p-3 text-left">
-      <p className="text-title tabular-nums text-ink">
-        Day {game.phase_number} vote — threshold {threshold} of {living.length} living
-      </p>
-
-      {mayorLiving && (
-        <div className="space-y-1 rounded-lg border border-line p-2">
-          <p className="text-label text-muted">
-            🎖️ Mayor ({name(mayor!)}) — optional end-of-day accusation
-          </p>
-          <select
-            value={accused}
-            onChange={(e) => setAccused(e.target.value)}
-            className="w-full rounded-lg border border-line bg-surface px-2 py-1 text-label text-ink"
-          >
-            <option value="">— no accusation —</option>
-            {living
-              .filter((p) => p.id !== mayor)
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.display_name}
-                </option>
-              ))}
-          </select>
-          <label className="flex items-center gap-2 text-label">
-            <input
-              type="checkbox"
-              checked={stands && !!accused}
-              disabled={!accused}
-              onChange={(e) => setStands(e.target.checked)}
-              className="accent-ember"
-            />
-            <span className={accused ? 'text-ink' : 'text-muted'}>
-              Accusation stands (Mayor's vote for them counts 1.5)
-            </span>
-          </label>
+  // ── Step 1: the Mayor's accusation. The stance choice starts the vote. ──
+  if (step === 'accuse') {
+    return (
+      <div className="space-y-3 text-left">
+        <div>
+          <p className="text-title text-ink">The Mayor's accusation</p>
+          <p className="text-label text-muted">Mayor: {name(mayor!)}</p>
         </div>
-      )}
+        <p className="text-label text-muted">
+          Who did {first(mayor!)} accuse? Or start the vote with none.
+        </p>
+        <div className="space-y-1.5">
+          <button
+            type="button"
+            onClick={() => setAccused('')}
+            className={`${bigRow} ${accused === '' ? sel : unsel}`}
+          >
+            <span className="text-title text-muted">No accusation</span>
+          </button>
+          {living
+            .filter((p) => p.id !== mayor)
+            .map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => setAccused(p.id)}
+                className={`${bigRow} ${accused === p.id ? sel : unsel}`}
+              >
+                <span className="text-numeric tabular-nums text-muted">{p.seat}</span>
+                <span className="text-title text-ink">{p.display_name}</span>
+              </button>
+            ))}
+        </div>
 
-      <div>
-        <p className="mb-1 text-label text-muted">1. Tap who's being voted for</p>
-        <div className="flex flex-wrap gap-1">
-          {living.map((p) => (
+        {accused === '' ? (
+          <button
+            type="button"
+            onClick={() => setStep('vote')}
+            className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground"
+          >
+            Start the vote →
+          </button>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
             <button
-              key={p.id}
               type="button"
-              onClick={() => setTarget(p.id)}
-              className={`${chip} ${target === p.id ? 'border-ink bg-surface text-ink' : unsel}`}
+              onClick={() => {
+                setStands(true)
+                setStep('vote')
+              }}
+              className="rounded-lg bg-ember px-3 py-3 text-title leading-tight text-ground"
             >
-              {p.seat}. {p.display_name}
-              {countFor(p.id) > 0 && ` · ${countFor(p.id)}`}
+              {first(accused)} stands
+              <span className="block text-label font-normal opacity-80">1.5× · start vote</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStands(false)
+                setStep('vote')
+              }}
+              className="rounded-lg border border-line px-3 py-3 text-title leading-tight text-ink hover:border-ink"
+            >
+              Doesn't stand
+              <span className="block text-label font-normal text-muted">start vote</span>
+            </button>
+          </div>
+        )}
+        <button type="button" onClick={onDone} className="w-full text-label text-muted hover:text-ink">
+          Cancel
+        </button>
+      </div>
+    )
+  }
+
+  // ── Step 2b: assign voters to the tapped target, then Done back to the roster. ──
+  if (target) {
+    const mine = votes[target] ?? []
+    const remaining = living.filter((p) => p.id !== target && !votedIds.includes(p.id))
+    return (
+      <div className="space-y-3 text-left">
+        <div className="flex items-baseline justify-between border-b border-line pb-2">
+          <p className="text-title text-ink">Votes for {first(target)}</p>
+          <p className="text-title tabular-nums text-ember">{weigh(target)}</p>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          {mine.length === 0 && <span className="text-label text-muted">No voters yet.</span>}
+          {mine.map((v) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() =>
+                setVotes((cur) => ({ ...cur, [target]: cur[target].filter((x) => x !== v) }))
+              }
+              className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1 text-label text-ink hover:border-ink"
+            >
+              {name(v)} <span className="text-muted">✕</span>
             </button>
           ))}
         </div>
+
+        <p className="text-label text-muted">Tap everyone who voted for them:</p>
+        <div className="space-y-1.5">
+          {remaining.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setVotes((cur) => ({ ...cur, [target]: [...(cur[target] ?? []), p.id] }))}
+              className={`${bigRow} border-dashed ${unsel}`}
+            >
+              <span className="text-title font-semibold text-ember">+</span>
+              <span className="text-title text-ink">{p.display_name}</span>
+            </button>
+          ))}
+          {remaining.length === 0 && (
+            <p className="text-label text-muted">Everyone has cast a vote.</p>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setTarget(null)}
+          className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground"
+        >
+          ✓ Done — {first(target)}
+        </button>
+      </div>
+    )
+  }
+
+  // ── Step 2a: the roster overview (who voted for whom) + Apply. ──
+  const overviewRow =
+    'flex w-full flex-col items-start gap-1 rounded-xl border border-line bg-surface px-4 py-3 text-left hover:border-ink'
+  return (
+    <div className="space-y-3 text-left">
+      <div>
+        <p className="text-title tabular-nums text-ink">
+          Day {game.phase_number} vote — threshold {threshold} of {living.length} living
+        </p>
+        {effectiveAccused && (
+          <span className="mt-1 inline-block rounded-full border border-ember px-2 py-0.5 text-label text-ember">
+            Mayor accused {first(effectiveAccused)} · counts 1.5×
+          </span>
+        )}
+      </div>
+      <p className="text-label text-muted">Tap a player to record who voted for them.</p>
+
+      <div className="space-y-1.5">
+        {living.map((p) => {
+          const n = weigh(p.id)
+          const vs = votes[p.id] ?? []
+          return (
+            <button key={p.id} type="button" onClick={() => setTarget(p.id)} className={overviewRow}>
+              <span className="flex w-full items-baseline gap-2">
+                <span className="text-numeric tabular-nums text-muted">{p.seat}</span>
+                <span className="flex-1 text-title text-ink">{p.display_name}</span>
+                {n > 0 && <span className="text-title font-semibold tabular-nums text-ember">{n}</span>}
+              </span>
+              {vs.length > 0 && (
+                <span className="text-label text-muted">← {vs.map((v) => first(v)).join(', ')}</span>
+              )}
+            </button>
+          )
+        })}
       </div>
 
-      {target && (
-        <div>
-          <p className="mb-1 text-label text-muted">
-            2. Tap everyone who voted for <b className="text-ink">{name(target)}</b>
-          </p>
-          <div className="flex flex-wrap gap-1">
-            {unassigned.map((p) => (
-              <button key={p.id} type="button" onClick={() => assign(p.id)} className={`${chip} ${unsel}`}>
-                + {p.seat}. {p.display_name}
-              </button>
-            ))}
-            {unassigned.length === 0 && (
-              <span className="text-label text-muted">Everyone has voted.</span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {tallies.length > 0 && (
-        <div className="space-y-1">
-          <p className="text-label text-muted">Votes so far — tap a voter to remove</p>
-          {tallies.map(({ target: t, n }) => (
-            <p key={t} className="text-label">
-              <span className="font-semibold text-ink">{name(t)}</span>
-              <span className="tabular-nums text-muted"> ({n}) ← </span>
-              {votes[t].map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => unassign(t, v)}
-                  className="mr-1 rounded border border-line px-2 py-0.5 text-label text-muted hover:border-ink hover:text-ink"
-                >
-                  {name(v)} ✕
-                </button>
-              ))}
-            </p>
-          ))}
-        </div>
-      )}
-
-      <p className="text-label text-muted">
-        Abstaining: {unassigned.length ? unassigned.map((p) => p.display_name).join(', ') : 'none'}
-      </p>
       <p className="text-body text-ink">{outcome}</p>
-
       {error && <p className="text-label text-ink">{error}</p>}
 
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={apply}
-          disabled={busy}
-          className="rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
-        >
-          {busy ? 'Applying…' : 'Apply vote result'}
-        </button>
-        <button
-          type="button"
-          onClick={onDone}
-          className="rounded-lg border border-line px-4 py-3 text-title text-ink hover:border-ink"
-        >
+      <button
+        type="button"
+        onClick={apply}
+        disabled={busy}
+        className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
+      >
+        {busy ? 'Applying…' : 'Apply vote result'}
+      </button>
+      <div className="flex items-center justify-between">
+        {mayorLiving ? (
+          <button
+            type="button"
+            onClick={() => setStep('accuse')}
+            className="text-label text-muted hover:text-ink"
+          >
+            ‹ Edit accusation
+          </button>
+        ) : (
+          <span />
+        )}
+        <button type="button" onClick={onDone} className="text-label text-muted hover:text-ink">
           Cancel
         </button>
       </div>
