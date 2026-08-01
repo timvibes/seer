@@ -23,8 +23,14 @@ Mayor's accusation crammed above the votes. Rebuilt from an approved interactive
   outcome) lives there, where you see everything at once.
 
 Data/logic unchanged: same `resolve_vote(votes, accused)` call and 1.5× weighting (auto-applies when the
-Mayor's recorded vote is on the accused and it stands). **Next:** the Mayor election reuses this voting
-pattern, with a light "who's standing" step in place of the accusation.
+Mayor's recorded vote is on the accused and it stands).
+
+**The Mayor election (`MayorPanel`) reuses this voting pattern** — and drops the old voter/candidate/recused
+standing step: whoever receives votes is a candidate. Plurality wins (most votes, no threshold). A **tie for
+the top runs a head-to-head second round** among the tied candidates — client-side rounds (the room re-votes;
+round 2's roster is restricted to the tied set); a clear winner elects, **still tied → No Mayor** (no third
+round). Only the *final* round's votes + result reach `elect_mayor` (no server change; the RPC already
+validates the elected mayor is the outright top of the submitted votes).
 
 ---
 
