@@ -8,6 +8,7 @@ import {
   subscribeToCards,
 } from '../lib/games'
 import { gameSettings } from '../lib/settings'
+import { useVisibilityRefetch } from '../lib/useVisibilityRefetch'
 import { roleInfo, type RoleMap } from '../lib/roles'
 import { PlayerHand } from './PlayerHand'
 import { QuitButton } from './QuitButton'
@@ -44,6 +45,12 @@ export function CardScreen({ game, isHost, roles, userId, onLeave, onQuit }: Pro
       unsub()
     }
   }, [game.id])
+
+  // Re-sync on wake, in case the realtime deal/redeal push was missed.
+  useVisibilityRefetch(() => {
+    fetchVisibleCards(game.id).then(setCards).catch(() => {})
+    fetchPlayers(game.id).then(setPlayers).catch(() => {})
+  })
 
   // --- Player view: only their own two cards (RLS guarantees it) ---
   if (!isHost) {

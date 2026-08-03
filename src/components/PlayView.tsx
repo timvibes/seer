@@ -11,6 +11,7 @@ import {
   declineShot,
   subscribeToCards,
 } from '../lib/games'
+import { useVisibilityRefetch } from '../lib/useVisibilityRefetch'
 import { type RoleMap } from '../lib/roles'
 import { owedShots } from '../lib/shots'
 import { useNight } from '../lib/useNight'
@@ -136,6 +137,11 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
       unsub()
     }
   }, [game.id])
+
+  // Re-sync cards on wake, in case a realtime update was missed on mobile.
+  useVisibilityRefetch(() => {
+    fetchVisibleCards(game.id).then(setCards).catch(() => {})
+  })
 
   // Any change to the committed tip (advance, hit, or our own Accept) snaps the
   // GM back to live view.

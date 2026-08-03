@@ -8,6 +8,7 @@ import {
   fetchRoles,
   subscribeToGame,
 } from './lib/games'
+import { useVisibilityRefetch } from './lib/useVisibilityRefetch'
 import type { RoleMap } from './lib/roles'
 import type { ActiveGame } from './types'
 import { Home } from './components/Home'
@@ -108,6 +109,13 @@ function App() {
     })
     return unsub
   }, [game?.id])
+
+  // Self-heal a phone that missed the realtime push while locked/backgrounded:
+  // re-sync the game on wake so the screen (e.g. lobby -> dealing) catches up
+  // without a manual refresh.
+  useVisibilityRefetch(() => {
+    if (game) fetchGame(game.id).then(setGame).catch(() => {})
+  })
 
   // The GM's own screens own the viewport: a three-zone spine with a thumb zone
   // pinned to the bottom, so it can't sit in a centred stack under a title (D14).
