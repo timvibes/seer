@@ -99,8 +99,10 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
                 onClick={() => setAccused(p.id)}
                 className={`${bigRow} ${accused === p.id ? sel : unsel}`}
               >
-                <span className="text-numeric tabular-nums text-muted">{p.seat}</span>
-                <span className="text-title text-ink">{p.display_name}</span>
+                <span className="w-8 shrink-0 text-headline font-semibold tabular-nums text-ink">
+                  {p.seat}
+                </span>
+                <span className="text-body text-muted">{p.display_name}</span>
               </button>
             ))}
         </div>
@@ -182,8 +184,11 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
               onClick={() => setVotes((cur) => ({ ...cur, [target]: [...(cur[target] ?? []), p.id] }))}
               className={`${bigRow} border-dashed ${unsel}`}
             >
-              <span className="text-title font-semibold text-ember">+</span>
-              <span className="text-title text-ink">{p.display_name}</span>
+              <span className="text-body text-ember">+</span>
+              <span className="w-8 shrink-0 text-headline font-semibold tabular-nums text-ink">
+                {p.seat}
+              </span>
+              <span className="text-body text-muted">{p.display_name}</span>
             </button>
           ))}
           {remaining.length === 0 && (
@@ -226,8 +231,10 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
           return (
             <button key={p.id} type="button" onClick={() => setTarget(p.id)} className={overviewRow}>
               <span className="flex w-full items-baseline gap-2">
-                <span className="text-numeric tabular-nums text-muted">{p.seat}</span>
-                <span className="flex-1 text-title text-ink">{p.display_name}</span>
+                <span className="w-8 shrink-0 text-headline font-semibold tabular-nums text-ink">
+                  {p.seat}
+                </span>
+                <span className="flex-1 text-body text-muted">{p.display_name}</span>
                 {n > 0 && <span className="text-title font-semibold tabular-nums text-ember">{n}</span>}
               </span>
               {vs.length > 0 && (
