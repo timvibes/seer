@@ -99,6 +99,8 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
   // The full-screen Rewind mode being open, and the settings reference expanded.
   const [rewinding, setRewinding] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
+  // The players overview (who's who, roles, state) opened from the menu (host).
+  const [showRoster, setShowRoster] = useState(false)
   // The day spine (D16a). Its stage is DERIVED from the committed event log
   // (Mayor election / speaking round / vote events) so history and reversal show
   // the true step at any point — see the derivation below. Only the transient UI
@@ -361,6 +363,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
   // The escape hatches, in one menu (D14): only what's reachable right now.
   // (Reversal early-returns above, so this only renders in live play.)
   const overflowItems: OverflowItem[] = [
+    { label: 'Players', onSelect: () => setShowRoster((v) => !v) },
     { label: 'Settings', onSelect: () => setShowSettings((v) => !v) },
     ...(game.committed_seq > 1
       ? [{ label: 'Rewind', onSelect: () => setRewinding(true) }]
@@ -384,6 +387,19 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
       {/* MIDDLE — the roster, plus whatever panel is open. Scrolls under the
           fixed top and bottom zones. */}
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-4">
+      {showRoster && (
+        <div className="space-y-2">
+          <p className="px-1 text-label uppercase tracking-wide text-muted">
+            Players — roles &amp; state
+          </p>
+          <Roster
+            rows={rows}
+            roles={roles}
+            mayorPlayerId={game.mayor_player_id}
+            revealedRecluses={revealedRecluses}
+          />
+        </div>
+      )}
       {showSettings && <SettingsView game={game} />}
 
       {/* The night is the step machine; the day is the stepped spine. Reversal is
