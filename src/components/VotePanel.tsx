@@ -217,12 +217,15 @@ export function VotePanel({ game, players, cards, onDone }: Props) {
           Day {game.phase_number} vote — threshold {threshold} of {living.length} living
         </p>
         {effectiveAccused && (
-          <span className="mt-1 inline-block rounded-full border border-ember px-2 py-0.5 text-label text-ember">
-            Mayor accused {first(effectiveAccused)} · counts 1.5×
-          </span>
+          <p className="mt-1 text-label text-muted">
+            <span className="text-ember">Mayor accused {first(effectiveAccused)}.</span> Their vote for{' '}
+            {first(effectiveAccused)} counts 1.5× — applied automatically; just record the vote as usual.
+          </p>
         )}
       </div>
-      <p className="text-label text-muted">Tap a player to record who voted for them.</p>
+      <p className="text-label text-muted">
+        Record the day vote — tap whoever received votes, then who voted for them.
+      </p>
 
       <div className="space-y-1.5">
         {living.map((p) => {
