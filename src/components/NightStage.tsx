@@ -27,19 +27,27 @@ export function NightStage({ night, rows }: Props) {
       {night.role && (
         <div className="flex items-center justify-center gap-3 pt-1">
           <span className="h-0.5 w-5 rounded bg-line" />
-          <span className="text-headline uppercase tracking-[0.12em] text-ink">{night.role}</span>
+          <span data-testid="night-role" className="text-headline uppercase tracking-[0.12em] text-ink">
+            {night.role}
+          </span>
           <span className="h-0.5 w-5 rounded bg-line" />
         </div>
       )}
       {night.action && (
-        <p className="text-balance text-center text-title text-ink">{night.action}</p>
+        <p data-testid="night-script" className="text-balance text-center text-title text-ink">
+          {night.action}
+        </p>
       )}
       {/* Theatre marker: the role is called but can't really act (absent, dead,
           or out of a potion). The GM performs the call anyway. */}
       {night.note && <p className="text-center text-label text-muted">({night.note})</p>}
       {showRule && <hr className="my-2 w-8 border-0 border-t-2 border-line" />}
       {night.payload && <p className="text-headline text-ink">{night.payload}</p>}
-      {night.relay && <p className="text-label text-muted">{night.relay}</p>}
+      {night.relay && (
+        <p data-testid="night-relay" className="text-label text-muted">
+          {night.relay}
+        </p>
+      )}
       {night.error && <p className="text-body text-ink">{night.error}</p>}
 
       {/* The Seer's answer takes the stage (Idea 1, 2026-07-27): the roster
@@ -49,6 +57,7 @@ export function NightStage({ night, rows }: Props) {
       {night.seerVerdict && (
         <button
           type="button"
+          data-testid="seer-verdict"
           onClick={() => night.selectedId && night.select(night.selectedId)}
           className="w-full space-y-2 rounded-lg border border-line bg-surface px-4 py-6 text-center"
         >

@@ -101,6 +101,7 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
 
           <button
             type="button"
+            data-testid="home-create"
             onClick={() => setMode('create')}
             className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground"
           >
@@ -108,6 +109,7 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
           </button>
           <button
             type="button"
+            data-testid="home-join"
             onClick={() => setMode('join')}
             className="w-full rounded-lg border border-line px-4 py-3 text-title text-ink hover:border-ink"
           >
@@ -127,6 +129,7 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
                   key={n}
                   type="button"
                   aria-pressed={size === n}
+                  data-testid={`size-${n}`}
                   onClick={() => setSize(n)}
                   className={`rounded-lg border py-2 text-title ${
                     size === n ? 'border-ink bg-surface text-ink' : 'border-line text-muted hover:border-ink'
@@ -139,6 +142,7 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
           </div>
           <button
             type="button"
+            data-testid="create-confirm"
             onClick={handleCreate}
             disabled={busy}
             className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
@@ -166,6 +170,7 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
             <label className="block">
               <span className="text-label text-muted">Room code</span>
               <input
+                data-testid="join-code"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 autoCapitalize="characters"
@@ -177,6 +182,7 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
           <label className="block">
             <span className="text-label text-muted">Your name</span>
             <input
+              data-testid="join-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={24}
@@ -187,6 +193,7 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
           </label>
           <button
             type="submit"
+            data-testid="join-submit"
             disabled={busy}
             className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
           >

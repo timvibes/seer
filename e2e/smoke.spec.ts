@@ -1,0 +1,217 @@
+import { test, expect, type Page } from '@playwright/test'
+import {
+  NAMES,
+  createGame,
+  expectInThumbZone,
+  isWolf,
+  join,
+  openPhone,
+  pickActive,
+  readDeal,
+  recordVotes,
+  snap,
+  type DealtPlayer,
+} from './support/table.ts'
+
+// The smoke test (DECISIONS D21): a GM and 8 players on phone-sized screens play
+// from "Create game" to Night 2 through the real app, checking at each beat that
+// the right screen and buttons appear on the right phone. Runs every release.
+//
+// The deal is random, so the test reads it from the GM's review screen (the GM
+// sees everything) and casts the night around it: who protects, who's attacked,
+// whom the Seer inspects, who is voted out.
+
+const SIZE = 8
+
+// The cast for a scriptable game: the three night roles on three different
+// players, a wolf (one wolf card) for the Seer to catch and the village to vote
+// out, and a villager for the wolves to attack. null = this deal can't host it.
+function castFor(deal: DealtPlayer[]) {
+  const holder = (role: string) => deal.find((p) => p.cards.some((c) => c.role === role))
+  const guardian = holder('guardian_angel')
+  const seer = holder('seer')
+  const witch = holder('witch')
+  if (!guardian || !seer || !witch || new Set([guardian, seer, witch]).size < 3) return null
+  const taken = new Set([guardian, seer, witch])
+  const wolf = deal.find((p) => !taken.has(p) && p.cards.filter((c) => isWolf(c.role)).length === 1)
+  if (!wolf) return null
+  taken.add(wolf)
+  const victim = deal.find(
+    (p) => !taken.has(p) && p.cards.some((c) => c.role === 'villager') && !p.cards.some((c) => isWolf(c.role)),
+  )
+  if (!victim) return null
+  taken.add(victim)
+  const rest = deal.filter((p) => !taken.has(p))
+  return { guardian, seer, witch, wolf, victim, mayor: rest[0], rest }
+}
+
+test('a full table plays from create to Night 2', async ({ browser }) => {
+  test.setTimeout(300_000)
+  const gm = await openPhone(browser)
+  const phones: Page[] = []
+  for (let i = 0; i < SIZE; i++) phones.push(await openPhone(browser))
+  const phoneOf = (name: string) => phones[NAMES.indexOf(name)]
+  const gmAction = gm.getByTestId('night-action')
+
+  const code = await test.step('GM creates an 8-player game', async () => {
+    const code = await createGame(gm, SIZE)
+    expect(code).toMatch(/^[A-HJ-NP-Z]{6}$/)
+    return code
+  })
+
+  await test.step('8 players join — half type the code, half use the QR link', async () => {
+    for (let i = 0; i < SIZE; i++) await join(phones[i], code, NAMES[i], i % 2 ? 'qr' : 'code')
+    await expect(gm.getByTestId('joined-count')).toHaveText(`${SIZE} joined`)
+    await expectInThumbZone(gm, gm.getByTestId('deal'))
+    await snap('Lobby', { GM: gm, [NAMES[0]]: phones[0] })
+  })
+
+  let deal = await test.step('GM deals; every phone gets exactly its own two cards', async () => {
+    await gm.getByTestId('deal').click()
+    await expect(gm.getByTestId('deal-card')).toHaveCount(2 * SIZE)
+    const deal = await readDeal(gm)
+    for (const p of deal) {
+      const hand = phoneOf(p.name).getByTestId('hand-card')
+      await expect(hand).toHaveCount(2)
+      const roles = await hand.evaluateAll((els) => els.map((e) => e.getAttribute('data-role')).sort())
+      expect(roles, `${p.name}'s phone shows the wrong cards`).toEqual(p.cards.map((c) => c.role).sort())
+    }
+    await expectInThumbZone(gm, gm.getByTestId('start-game'))
+    return deal
+  })
+
+  // Redeal until the cast fits (usually the first or second deal).
+  let cast = castFor(deal)
+  for (let tries = 0; !cast && tries < 15; tries++) {
+    const before = JSON.stringify(deal)
+    await gm.getByTestId('redeal').click()
+    await expect.poll(async () => JSON.stringify(await readDeal(gm))).not.toBe(before)
+    deal = await readDeal(gm)
+    cast = castFor(deal)
+  }
+  if (!cast) throw new Error('No scriptable deal after 15 redeals')
+  const c = cast
+  const wolfRole = c.wolf.cards.find((card) => isWolf(card.role))!.role
+
+  await test.step('players choose their active cards on the pick screen', async () => {
+    const picks: [DealtPlayer, string][] = [
+      [c.guardian, 'guardian_angel'],
+      [c.seer, 'seer'],
+      [c.witch, 'witch'],
+      [c.wolf, wolfRole],
+      [c.victim, 'villager'],
+    ]
+    for (const [p, role] of picks) await pickActive(phoneOf(p.name), role)
+    // The GM's review reflects every choice live.
+    await expect
+      .poll(async () => {
+        const now = await readDeal(gm)
+        return picks.every(([p, role]) =>
+          now.find((x) => x.name === p.name)!.cards.some((card) => card.role === role && card.active),
+        )
+      })
+      .toBe(true)
+    await snap('Pick screen', { GM: gm, [c.seer.name]: phoneOf(c.seer.name) })
+  })
+
+  await test.step('GM starts the game — Night 1', async () => {
+    await gm.getByTestId('start-game').click()
+    await expect(gm.getByTestId('night-role')).toHaveText('Guardian Angel')
+    for (const phone of phones) await expect(phone.getByText('Night 1', { exact: true })).toBeVisible()
+  })
+
+  await test.step('Night 1: Guardian Angel protects', async () => {
+    await expect(gm.getByTestId('night-script')).toContainText('protect')
+    await expect(gmAction).toHaveText('Protect no one')
+    await gm.locator(`[data-testid="tap-row"][data-seat="${c.seer.seat}"]`).click()
+    await expect(gmAction).toHaveText(`Protect Player ${c.seer.seat}`)
+    await expectInThumbZone(gm, gmAction)
+    await snap('Night 1 — Guardian', { GM: gm, [c.guardian.name]: phoneOf(c.guardian.name) })
+    await gmAction.click()
+  })
+
+  await test.step('Night 1: the wolves attack', async () => {
+    await expect(gm.getByTestId('night-role')).toHaveText('Wolves')
+    await gm.locator(`[data-testid="tap-row"][data-seat="${c.victim.seat}"]`).click()
+    await expect(gmAction).toHaveText(`Attack Player ${c.victim.seat}`)
+    await gmAction.click()
+  })
+
+  await test.step('Night 1: the Seer inspects a wolf and sees EVIL', async () => {
+    await expect(gm.getByTestId('night-role')).toHaveText('Seer')
+    await expect(gmAction).toHaveText('No inspection')
+    await gm.locator(`[data-testid="tap-row"][data-seat="${c.wolf.seat}"]`).click()
+    await expect(gm.getByTestId('seer-verdict')).toContainText(c.wolf.name)
+    await expect(gm.getByTestId('seer-verdict')).toContainText('EVIL')
+    await expect(gmAction).toHaveText('Done')
+    await snap('Night 1 — Seer verdict', { GM: gm })
+    await gmAction.click()
+  })
+
+  await test.step("Night 1: the Witch is told the victim, doesn't save, doesn't poison", async () => {
+    await expect(gm.getByTestId('night-role')).toHaveText('Witch')
+    await expect(gm.getByText(`${c.victim.name} was attacked.`)).toBeVisible()
+    await expect(gm.getByTestId('witch-save')).toHaveText(`Save Player ${c.victim.seat}`)
+    await gm.getByTestId('witch-no-save').click()
+    await expect(gmAction).toHaveText('Poison no one')
+    await gmAction.click()
+  })
+
+  await test.step('Night 1 resolves: the victim is the one death', async () => {
+    await expect(gm.getByTestId('night-relay')).toHaveText(`Deaths: ${c.victim.name}`)
+    await expect(gmAction).toHaveText('Resolve night → Day 1')
+    await gmAction.click()
+    await expect(gm.getByTestId('phase-transition')).toContainText('Day 1')
+    await expect(gm.getByTestId('phase-transition')).toContainText(`${c.victim.name} lost a card.`)
+  })
+
+  await test.step('Dawn holds every phone until the Mayor is elected', async () => {
+    for (const phone of phones) await expect(phone.getByTestId('dawn-gate')).toBeVisible()
+    // The victim's phone must not reveal the loss before the GM announces it.
+    await expect(phoneOf(c.victim.name).getByTestId('hand-card')).toHaveCount(0)
+    await snap('Dawn', { GM: gm, [c.victim.name]: phoneOf(c.victim.name) })
+    await gm.getByTestId('phase-transition').click()
+  })
+
+  await test.step('Day 1: the Mayor election', async () => {
+    const voters = [c.rest[1] ?? c.guardian, c.guardian, c.witch].map((p) => p.seat)
+    await recordVotes(gm, c.mayor.seat, voters)
+    await expect(gm.getByTestId('vote-outcome')).toContainText('has the most votes')
+    await expect(gm.getByTestId('mayor-elect')).toHaveText(`Elect ${c.mayor.name}`)
+    await snap('Mayor election', { GM: gm })
+    await gm.getByTestId('mayor-elect').click()
+  })
+
+  await test.step('After the election: dawn lifts, the victim sees their lost card, the Mayor is marked', async () => {
+    for (const phone of phones) await expect(phone.getByTestId('dawn-gate')).toBeHidden()
+    const victimHand = phoneOf(c.victim.name).getByTestId('hand-card')
+    await expect(victimHand.and(phoneOf(c.victim.name).locator('[data-state="killed"]'))).toHaveCount(1)
+    await expect(phoneOf(c.mayor.name).getByTestId('mayor-badge')).toBeVisible()
+    await snap('Day 1', { [c.victim.name]: phoneOf(c.victim.name), [c.mayor.name]: phoneOf(c.mayor.name) })
+  })
+
+  await test.step('Day 1: the village votes out the wolf', async () => {
+    await gm.getByTestId('skip-speaking').click()
+    await expectInThumbZone(gm, gm.getByTestId('run-vote'))
+    await gm.getByTestId('run-vote').click()
+    await gm.getByTestId('accuse-start').click() // the Mayor accuses no one
+    await recordVotes(gm, c.wolf.seat, [c.guardian, c.seer, c.witch, c.victim].map((p) => p.seat))
+    await expect(gm.getByTestId('vote-outcome')).toContainText(`${c.wolf.name} is voted out`)
+    await snap('Day vote', { GM: gm })
+    await gm.getByTestId('vote-apply').click()
+    const wolfPhone = phoneOf(c.wolf.name)
+    await expect(wolfPhone.getByTestId('hand-card').and(wolfPhone.locator('[data-state="killed"]'))).toHaveCount(1)
+  })
+
+  await test.step('GM advances to Night 2', async () => {
+    const advance = gm.getByTestId('advance-phase')
+    await expect(advance).toHaveText('Advance to Night 2')
+    await expectInThumbZone(gm, advance)
+    await advance.click()
+    await expect(gm.getByTestId('phase-transition')).toContainText('Night 2')
+    await gm.getByTestId('phase-transition').click()
+    await expect(gm.getByTestId('night-role')).toHaveText('Guardian Angel')
+    for (const phone of phones) await expect(phone.getByText('Night 2', { exact: true })).toBeVisible()
+    await snap('Night 2', { GM: gm, [c.wolf.name]: phoneOf(c.wolf.name) })
+  })
+})

@@ -23,6 +23,7 @@ export function PhaseTransition({ game, players, cards, onBegin }: Props) {
   return (
     <button
       type="button"
+      data-testid="phase-transition"
       onClick={onBegin}
       className="fall-lamp relative flex min-h-0 w-full max-w-md flex-1 flex-col px-6 py-8 text-left"
     >

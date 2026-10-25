@@ -75,6 +75,32 @@ and shouldn't litter live data or fail when live is paused.
 - It pauses after ~7 idle days like live — restore it in the dashboard before a test run after a break.
 - Run on demand from Tim's machine for now; CI on push is a later option.
 
+**Running them (from the project folder):**
+- `npm run test:e2e` — everything (~30 s): it starts its own copy of the app on port 5174 in `test`
+  mode, so it never touches live and doesn't clash with a normal `npm run dev`.
+- `npm run test:e2e:headed` — the same, with the browser windows visible.
+- `npm run test:report` — opens the HTML report: pass/fail per step, screenshots of the GM and players
+  at each beat, and on a failure the screenshots of every phone at that moment.
+
+**What exists (2026-10-25):**
+- `e2e/security.spec.ts` — 13 server-side cheat attempts (D22); each must be refused and leave the game
+  untouched.
+- `e2e/smoke.spec.ts` — GM + 8 phone-sized players through the real app: create (6-letter code) → join
+  (half by code, half by QR link) → deal (each phone shows exactly its own two cards) → pick active cards
+  → Night 1 (Guardian protects, wolves attack, Seer reads a wolf as EVIL, Witch told the victim) →
+  dawn gate holds every phone → Mayor election → dawn lifts, victim sees the lost card → day vote voting
+  out the wolf → Night 2; key buttons checked to sit in the thumb zone. The deal is random, so the test
+  reads it from the GM's review and casts the night around it (redealing if needed).
+- Elements the tests use carry `data-testid` labels (invisible), so the tests survive the redesign.
+  Keep them when restyling.
+
+**Proven useful on day one:** the smoke test failed ~1 run in 4 and exposed a real race: a realtime
+refetch and a wake-up refetch (`useVisibilityRefetch`) of the game row could answer out of order; the
+stale row made `committed_seq` step backwards, which the GM console reads as a Rewind, resetting the day
+(GM bounced back to the speaking round after applying a vote). Fix: `src/lib/latest.ts` — only the most
+recently started fetch may apply (game row in App, card lists in PlayView/CardScreen); 8/8 runs pass
+after. A deliberately planted bug (Seer reads inverted) was caught at the Seer step with a clear message.
+
 ---
 
 ## D20 — The day vote is two big steps: accusation, then target-first on the roster ✅

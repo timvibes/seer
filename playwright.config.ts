@@ -22,6 +22,10 @@ export default defineConfig({
   use: {
     ...devices['Pixel 7'],
     baseURL: `http://localhost:${PORT}`,
+    // A click that can't happen fails fast and names the button, instead of
+    // hanging until the whole test times out.
+    actionTimeout: 15_000,
+    navigationTimeout: 30_000,
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',
   },

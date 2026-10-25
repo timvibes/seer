@@ -242,7 +242,9 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
   if (!isHost) {
     return (
       <div className="w-full max-w-sm space-y-4">
-        <p className="text-title text-ink">You're in. Waiting for the GM to deal.</p>
+        <p data-testid="lobby-waiting" className="text-title text-ink">
+          You're in. Waiting for the GM to deal.
+        </p>
         <ul className="space-y-1.5 text-left">
           {players.map((p, i) => (
             <li
@@ -279,8 +281,12 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
       <header className="flex items-start justify-between gap-3 py-3">
         <div>
           <p className="text-label uppercase tracking-wide text-muted">Room code</p>
-          <p className="text-headline font-semibold tracking-[0.25em] text-ink">{game.code}</p>
-          <p className="mt-1 text-label text-muted">{players.length} joined</p>
+          <p data-testid="room-code" className="text-headline font-semibold tracking-[0.25em] text-ink">
+            {game.code}
+          </p>
+          <p data-testid="joined-count" className="mt-1 text-label text-muted">
+            {players.length} joined
+          </p>
         </div>
         <div className="flex flex-col items-end gap-1.5">
           <button type="button" onClick={onLeave} className="text-label text-muted hover:text-ink">
@@ -538,6 +544,7 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
         </p>
         <button
           type="button"
+          data-testid="deal"
           onClick={handleDeal}
           disabled={dealing || players.length < 2 || overfilled}
           className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"

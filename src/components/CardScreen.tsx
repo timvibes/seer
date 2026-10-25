@@ -9,6 +9,7 @@ import {
 } from '../lib/games'
 import { gameSettings } from '../lib/settings'
 import { useVisibilityRefetch } from '../lib/useVisibilityRefetch'
+import { makeLatest } from '../lib/latest'
 import { roleInfo, type RoleMap } from '../lib/roles'
 import { PlayerHand } from './PlayerHand'
 import { QuitButton } from './QuitButton'
@@ -25,13 +26,15 @@ type Props = {
 
 export function CardScreen({ game, isHost, roles, userId, onLeave, onQuit }: Props) {
   const [cards, setCards] = useState<Card[]>([])
+  // Card refetches can overlap (realtime + wake); only the newest answer applies.
+  const [cardFetch] = useState(makeLatest)
   const [players, setPlayers] = useState<Player[]>([])
   const [redealing, setRedealing] = useState(false)
 
   useEffect(() => {
     let active = true
     const load = () => {
-      fetchVisibleCards(game.id).then((c) => {
+      cardFetch.run(fetchVisibleCards(game.id), (c) => {
         if (active) setCards(c)
       })
     }
@@ -44,11 +47,11 @@ export function CardScreen({ game, isHost, roles, userId, onLeave, onQuit }: Pro
       active = false
       unsub()
     }
-  }, [game.id])
+  }, [game.id, cardFetch])
 
   // Re-sync on wake, in case the realtime deal/redeal push was missed.
   useVisibilityRefetch(() => {
-    fetchVisibleCards(game.id).then(setCards).catch(() => {})
+    cardFetch.run(fetchVisibleCards(game.id), setCards)
     fetchPlayers(game.id).then(setPlayers).catch(() => {})
   })
 
@@ -116,7 +119,13 @@ export function CardScreen({ game, isHost, roles, userId, onLeave, onQuit }: Pro
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pb-4">
         <ul className="space-y-2">
           {byPlayer.map(({ player, cards }) => (
-            <li key={player.id} className="rounded-lg border border-line bg-surface p-3">
+            <li
+              key={player.id}
+              data-testid="deal-player"
+              data-name={player.display_name}
+              data-seat={player.seat}
+              className="rounded-lg border border-line bg-surface p-3"
+            >
               <p className="text-title text-ink">{player.display_name}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {cards.map((c) => {
@@ -124,6 +133,9 @@ export function CardScreen({ game, isHost, roles, userId, onLeave, onQuit }: Pro
                   return (
                     <span
                       key={c.id}
+                      data-testid="deal-card"
+                      data-role={c.role}
+                      data-active={c.is_active}
                       className={`rounded-lg border px-2 py-1 text-label ${
                         c.is_active ? 'border-ink text-ink' : 'border-line text-muted'
                       }`}
@@ -147,6 +159,7 @@ export function CardScreen({ game, isHost, roles, userId, onLeave, onQuit }: Pro
       <div className="-mx-6 shrink-0 grid grid-cols-2 gap-2 border-t border-line bg-ground px-6 py-3">
         <button
           type="button"
+          data-testid="redeal"
           onClick={handleRedeal}
           disabled={redealing || cards.length === 0}
           className="rounded-lg border border-line px-4 py-3 text-title text-ink hover:border-ink disabled:opacity-50"
@@ -155,6 +168,7 @@ export function CardScreen({ game, isHost, roles, userId, onLeave, onQuit }: Pro
         </button>
         <button
           type="button"
+          data-testid="start-game"
           onClick={() => startGame(game.id)}
           className="rounded-lg bg-ember px-4 py-3 text-title text-ground"
         >

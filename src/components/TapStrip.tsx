@@ -45,6 +45,8 @@ export function TapStrip({ rows, selectedId, disabledIds, onSelect, active, disa
             {selectable ? (
               <button
                 type="button"
+                data-testid="tap-row"
+                data-seat={player.seat}
                 aria-pressed={selected}
                 onClick={() => onSelect(player.id)}
                 className={`${shell} hover:border-ink`}

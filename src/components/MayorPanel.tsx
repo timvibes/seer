@@ -107,6 +107,8 @@ export function MayorPanel({ game, players, cards, onDone }: Props) {
             <button
               key={p.id}
               type="button"
+              data-testid="voter"
+              data-seat={p.seat}
               onClick={() => setVotes((cur) => ({ ...cur, [target]: [...(cur[target] ?? []), p.id] }))}
               className={`${bigRow} border-dashed ${unsel}`}
             >
@@ -124,6 +126,7 @@ export function MayorPanel({ game, players, cards, onDone }: Props) {
 
         <button
           type="button"
+          data-testid="voters-done"
           onClick={() => setTarget(null)}
           className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground"
         >
@@ -153,7 +156,14 @@ export function MayorPanel({ game, players, cards, onDone }: Props) {
           const n = count(p.id)
           const vs = votes[p.id] ?? []
           return (
-            <button key={p.id} type="button" onClick={() => setTarget(p.id)} className={overviewRow}>
+            <button
+              key={p.id}
+              type="button"
+              data-testid="vote-target"
+              data-seat={p.seat}
+              onClick={() => setTarget(p.id)}
+              className={overviewRow}
+            >
               <span className="flex w-full items-baseline gap-2">
                 <span className="w-8 shrink-0 text-headline font-semibold tabular-nums text-ink">
                   {p.seat}
@@ -169,13 +179,16 @@ export function MayorPanel({ game, players, cards, onDone }: Props) {
         })}
       </div>
 
-      <p className="text-body text-ink">{outcome}</p>
+      <p data-testid="vote-outcome" className="text-body text-ink">
+        {outcome}
+      </p>
       {error && <p className="text-label text-ink">{error}</p>}
 
       <div className="grid grid-cols-2 gap-2">
         {winner ? (
           <button
             type="button"
+            data-testid="mayor-elect"
             onClick={() => submit(winner)}
             disabled={busy}
             className="rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"

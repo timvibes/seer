@@ -37,6 +37,9 @@ export function PlayerHand({ cards, roles, mode, onSelect }: Props) {
         return (
           <div
             key={c.id}
+            data-testid="hand-card"
+            data-role={c.role}
+            data-state={stateOf(c)}
             style={{
               transform: isFront
                 ? 'translate(-14px, 0) scale(1)'

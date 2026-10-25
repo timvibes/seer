@@ -9,6 +9,7 @@ import {
   subscribeToGame,
 } from './lib/games'
 import { useVisibilityRefetch } from './lib/useVisibilityRefetch'
+import { makeLatest } from './lib/latest'
 import type { RoleMap } from './lib/roles'
 import type { ActiveGame } from './types'
 import { Home } from './components/Home'
@@ -28,6 +29,8 @@ function App() {
   const [setupSize, setSetupSize] = useState<number | null>(null)
   const [roles, setRoles] = useState<RoleMap>({})
   const [activeGames, setActiveGames] = useState<ActiveGame[]>([])
+  // Game refetches can overlap (realtime + wake); only the newest answer applies.
+  const [gameFetch] = useState(makeLatest)
 
   // Load the (static) role roster once for display + setup.
   useEffect(() => {
@@ -73,6 +76,7 @@ function App() {
   }, [])
 
   function leave() {
+    gameFetch.cancel()
     setGame(null)
     setIsHost(false)
     setSetupSize(null)
@@ -103,18 +107,16 @@ function App() {
   useEffect(() => {
     if (!game) return
     const unsub = subscribeToGame(game.id, () => {
-      fetchGame(game.id)
-        .then(setGame)
-        .catch(() => {})
+      gameFetch.run(fetchGame(game.id), setGame)
     })
     return unsub
-  }, [game?.id])
+  }, [game?.id, gameFetch])
 
   // Self-heal a phone that missed the realtime push while locked/backgrounded:
   // re-sync the game on wake so the screen (e.g. lobby -> dealing) catches up
   // without a manual refresh.
   useVisibilityRefetch(() => {
-    if (game) fetchGame(game.id).then(setGame).catch(() => {})
+    if (game) gameFetch.run(fetchGame(game.id), setGame)
   })
 
   // The GM's own screens own the viewport: a three-zone spine with a thumb zone

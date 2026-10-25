@@ -12,6 +12,7 @@ import {
   subscribeToCards,
 } from '../lib/games'
 import { useVisibilityRefetch } from '../lib/useVisibilityRefetch'
+import { makeLatest } from '../lib/latest'
 import { type RoleMap } from '../lib/roles'
 import { owedShots } from '../lib/shots'
 import { useNight } from '../lib/useNight'
@@ -85,6 +86,8 @@ type DayStage = 'mayor' | 'speaking' | 'vote' | 'hub'
 
 export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   const [cards, setCards] = useState<Card[]>([])
+  // Card refetches can overlap (realtime + wake); only the newest answer applies.
+  const [cardFetch] = useState(makeLatest)
   const [players, setPlayers] = useState<Player[]>([])
   // Reversal (host): draftSeq null = live at the committed tip; a number = the
   // GM is privately previewing that past line (phones stay frozen meanwhile).
@@ -123,7 +126,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   useEffect(() => {
     let active = true
     const load = () => {
-      fetchVisibleCards(game.id).then((c) => {
+      cardFetch.run(fetchVisibleCards(game.id), (c) => {
         if (active) setCards(c)
       })
     }
@@ -136,11 +139,11 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
       active = false
       unsub()
     }
-  }, [game.id])
+  }, [game.id, cardFetch])
 
   // Re-sync cards on wake, in case a realtime update was missed on mobile.
   useVisibilityRefetch(() => {
-    fetchVisibleCards(game.id).then(setCards).catch(() => {})
+    cardFetch.run(fetchVisibleCards(game.id), setCards)
   })
 
   // Any change to the committed tip (advance, hit, or our own Accept) snaps the
@@ -221,15 +224,22 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
       <div className="w-full max-w-sm space-y-5">
         {me && (
           <p className="flex items-baseline gap-2 text-title">
-            <span className="rounded-md bg-ember px-2 text-numeric tabular-nums text-ground">
+            <span
+              data-testid="seat-badge"
+              className="rounded-md bg-ember px-2 text-numeric tabular-nums text-ground"
+            >
               {me.seat}
             </span>
             <span className="font-semibold text-ink">{me.display_name}</span>
-            {iAmMayor && <span className="text-label text-muted">· Mayor</span>}
+            {iAmMayor && (
+              <span data-testid="mayor-badge" className="text-label text-muted">
+                · Mayor
+              </span>
+            )}
           </p>
         )}
         {dawnGate ? (
-          <div className="space-y-2 py-12 text-center">
+          <div data-testid="dawn-gate" className="space-y-2 py-12 text-center">
             <p className="text-headline text-ink">Dawn is breaking…</p>
             <p className="text-body text-muted">
               The GM is opening the day. Wait to see what the night brought.
@@ -423,6 +433,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
           <SpeakingTimer game={game} players={players} cards={cards} onDone={() => {}} />
           <button
             type="button"
+            data-testid="skip-speaking"
             onClick={() => setSpeakingSkipped(true)}
             className="w-full text-label text-muted hover:text-ink"
           >
@@ -475,6 +486,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
+                data-testid="witch-save"
                 onClick={() => night.witchSave?.choose(true)}
                 className="rounded-lg bg-ember px-4 py-4 text-title text-ground"
               >
@@ -482,6 +494,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
               </button>
               <button
                 type="button"
+                data-testid="witch-no-save"
                 onClick={() => night.witchSave?.choose(false)}
                 className="rounded-lg border border-line px-4 py-4 text-title text-ink hover:border-ink"
               >
@@ -491,6 +504,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
           ) : (
             <button
               type="button"
+              data-testid="night-action"
               onClick={night.act}
               disabled={night.busy}
               className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
@@ -570,6 +584,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
           {voteDone ? (
             <button
               type="button"
+              data-testid="advance-phase"
               onClick={() => advancePhase(game.id)}
               className="w-full rounded-lg bg-ember px-4 py-4 text-headline text-ground"
             >
@@ -579,6 +594,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
             <>
               <button
                 type="button"
+                data-testid="run-vote"
                 onClick={() => setVoting(true)}
                 className="w-full rounded-lg bg-ember px-4 py-4 text-headline text-ground"
               >
