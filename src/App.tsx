@@ -11,6 +11,7 @@ import {
 import { useVisibilityRefetch } from './lib/useVisibilityRefetch'
 import { makeLatest } from './lib/latest'
 import type { RoleMap } from './lib/roles'
+import type { ScenarioKey } from './lib/presets'
 import type { ActiveGame } from './types'
 import { Home } from './components/Home'
 import { Lobby } from './components/Lobby'
@@ -27,6 +28,7 @@ function App() {
   const [isHost, setIsHost] = useState(false)
   // The size the GM picked at creation, to seed the lobby preset (not persisted).
   const [setupSize, setSetupSize] = useState<number | null>(null)
+  const [setupScenario, setSetupScenario] = useState<ScenarioKey>('standard')
   const [roles, setRoles] = useState<RoleMap>({})
   const [activeGames, setActiveGames] = useState<ActiveGame[]>([])
   // Game refetches can overlap (realtime + wake); only the newest answer applies.
@@ -80,6 +82,7 @@ function App() {
     setGame(null)
     setIsHost(false)
     setSetupSize(null)
+    setSetupScenario('standard')
   }
 
   async function closeActiveGame(id: string) {
@@ -144,10 +147,11 @@ function App() {
           activeGames={activeGames}
           roles={roles}
           onClose={closeActiveGame}
-          onEnter={(g, host, size) => {
+          onEnter={(g, host, size, scenario) => {
             setGame(g)
             setIsHost(host)
             setSetupSize(size ?? null)
+            setSetupScenario(scenario ?? 'standard')
           }}
         />
       )}
@@ -158,6 +162,7 @@ function App() {
           isHost={isHost}
           roles={roles}
           initialSize={setupSize ?? undefined}
+          initialScenario={setupScenario}
           onLeave={leave}
           onQuit={quitCurrentGame}
         />

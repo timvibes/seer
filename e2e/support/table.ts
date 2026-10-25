@@ -1,4 +1,12 @@
-import { expect, devices, test, type Browser, type Locator, type Page } from '@playwright/test'
+import {
+  expect,
+  devices,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Locator,
+  type Page,
+} from '@playwright/test'
 
 // Helpers for driving a whole table of phones through the real app: one GM plus
 // N players, each in its own browser context (= its own anonymous login).
@@ -10,10 +18,20 @@ export type DealtPlayer = { name: string; seat: number; cards: { role: string; a
 const WOLVES = ['werewolf', 'big_bad_wolf', 'charming_wolf']
 export const isWolf = (role: string) => WOLVES.includes(role)
 
+// Every phone opened by the running test, closed again by `closePhones` — a table is
+// 9 browser sessions, and leaving them open piles them up test after test until
+// pages stop loading.
+const openContexts: BrowserContext[] = []
+
+export async function closePhones() {
+  await Promise.all(openContexts.splice(0).map((c) => c.close()))
+}
+
 // A fresh phone-sized browser session with its own login.
 export async function openPhone(browser: Browser): Promise<Page> {
   const { defaultBrowserType: _, ...phone } = devices['Pixel 7']
   const context = await browser.newContext({ ...phone, baseURL: test.info().project.use.baseURL })
+  openContexts.push(context)
   // The config's actionTimeout only reaches Playwright's own context; set it here
   // so a stuck click fails fast with the button's name instead of hanging.
   context.setDefaultTimeout(15_000)
@@ -39,10 +57,11 @@ export async function expectInThumbZone(page: Page, button: Locator) {
   expect(box.y, 'button is not in the bottom thumb zone').toBeGreaterThan(height * 0.55)
 }
 
-export async function createGame(gm: Page, size: number): Promise<string> {
+export async function createGame(gm: Page, size: number, scenario = 'standard'): Promise<string> {
   await gm.goto('/')
   await gm.getByTestId('home-create').click()
   await gm.getByTestId(`size-${size}`).click()
+  await gm.getByTestId(`scenario-${scenario}`).click()
   await gm.getByTestId('create-confirm').click()
   const code = (await gm.getByTestId('room-code').textContent())!.trim()
   return code
@@ -85,6 +104,64 @@ export async function pickActive(page: Page, role: string) {
   const box = (await reserve.boundingBox())!
   await reserve.click({ position: { x: box.width * 0.6, y: 24 } })
   await expect(hand.and(page.locator(`[data-role="${role}"][data-state="active"]`))).toHaveCount(1)
+}
+
+// Tap through the night (choosing nothing) until the GM reaches `role`'s step.
+export async function nightUntil(gm: Page, role: string) {
+  for (let i = 0; i < 12; i++) {
+    if ((await gm.getByTestId('night-role').textContent()) === role) return
+    if (await gm.getByTestId('witch-no-save').isVisible()) await gm.getByTestId('witch-no-save').click()
+    else await gm.getByTestId('night-action').click()
+  }
+  throw new Error(`The night never reached the ${role} step`)
+}
+
+// Set up a dealt table and start it: create (size, scenario) → everyone joins →
+// deal, redealing until `cast` can be cast from the deal → each cast player makes
+// their card active → start. Returns the pages and the cast.
+export async function playTable<C extends Record<string, DealtPlayer>>(
+  browser: Browser,
+  size: number,
+  scenario: string,
+  cast: (deal: DealtPlayer[]) => C | null,
+  picks: (c: C) => [DealtPlayer, string][],
+  beforeDeal?: (gm: Page) => Promise<void>, // e.g. customise the deck in the lobby
+) {
+  const gm = await openPhone(browser)
+  const phones: Page[] = []
+  for (let i = 0; i < size; i++) phones.push(await openPhone(browser))
+  const phoneOf = (name: string) => phones[NAMES.indexOf(name)]
+
+  const code = await createGame(gm, size, scenario)
+  for (let i = 0; i < size; i++) await join(phones[i], code, NAMES[i], 'qr')
+  await expect(gm.getByTestId('joined-count')).toHaveText(`${size} joined`)
+  await beforeDeal?.(gm)
+  await gm.getByTestId('deal').click()
+  await expect(gm.getByTestId('deal-card')).toHaveCount(2 * size)
+
+  let deal = await readDeal(gm)
+  let c = cast(deal)
+  for (let tries = 0; !c && tries < 20; tries++) {
+    const before = JSON.stringify(deal)
+    await gm.getByTestId('redeal').click()
+    await expect.poll(async () => JSON.stringify(await readDeal(gm))).not.toBe(before)
+    deal = await readDeal(gm)
+    c = cast(deal)
+  }
+  if (!c) throw new Error('No castable deal after 20 redeals')
+  const want = picks(c)
+  for (const [p, role] of want) await pickActive(phoneOf(p.name), role)
+  await expect
+    .poll(async () => {
+      const now = await readDeal(gm)
+      return want.every(([p, role]) =>
+        now.find((x) => x.name === p.name)!.cards.some((card) => card.role === role && card.active),
+      )
+    })
+    .toBe(true)
+  await gm.getByTestId('start-game').click()
+  await expect(gm.getByTestId('night-role')).toBeVisible()
+  return { gm, phones, phoneOf, cast: c, deal }
 }
 
 // Record a vote on the GM's vote/Mayor panel: tap the target, tap each voter, Done.

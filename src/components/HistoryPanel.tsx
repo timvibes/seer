@@ -29,8 +29,8 @@ type Group = {
 // day's events — but they belong to the night. We lift them out to summarise under
 // the night, and hide them (plus the deaths that merely echo a vote/Priest action)
 // from the day's clickable steps (DECISIONS 16f, option 1).
-const NIGHT_DEATH_CAUSES = new Set(['wolf_pack_night', 'witch_kill'])
-const DAY_HIDDEN_DEATH_CAUSES = new Set(['wolf_pack_night', 'witch_kill', 'day_vote', 'priest'])
+const NIGHT_DEATH_CAUSES = new Set(['wolf_pack_night', 'witch_kill', 'demon_hunt', 'demon_hunt_backfire'])
+const DAY_HIDDEN_DEATH_CAUSES = new Set([...NIGHT_DEATH_CAUSES, 'day_vote', 'priest'])
 
 // The GM's clickable game log, grouped by phase (D16f). Pick a step to jump the
 // private draft there; Restore (in RewindMode) commits it. Days list each step as
@@ -79,7 +79,8 @@ export function HistoryPanel({ game, players, cards, roles, draftSeq, onJump }: 
         ? next.events.filter(
             (e) =>
               e.type === 'death' &&
-              NIGHT_DEATH_CAUSES.has((e.payload as Record<string, unknown>).cause as string),
+              (NIGHT_DEATH_CAUSES.has((e.payload as Record<string, unknown>).cause as string) ||
+                (e.payload as Record<string, unknown>).curse === true),
           )
         : []
     }
@@ -102,6 +103,8 @@ export function HistoryPanel({ game, players, cards, roles, draftSeq, onJump }: 
     const lines: { role: string; detail: string }[] = []
     const target = (id: string | null | undefined, verb: string) =>
       id ? `${verb} Player ${seat(id)}` : 'skipped'
+
+    if (n.sealed) lines.push({ role: 'Blood Moon', detail: 'sealed — Village powers blocked' })
 
     // Night 1 only: the one-time Double Villager meet, if it was performed.
     if (n.dv_revealed) {
@@ -162,6 +165,25 @@ export function HistoryPanel({ game, players, cards, roles, draftSeq, onJump }: 
           n.witch_kill_active === false ? 'not active' : target(n.witch_kill_target, 'poisoned'),
       })
     }
+    if (has('demon_hunter')) {
+      // The server decided the hunt; its outcome is in the night's deaths (absent
+      // when an earlier hit already took that card — one card per night).
+      const deaths = (n as NightInputs & { deaths?: { cause: string }[] }).deaths ?? []
+      const outcome = deaths.some((d) => d.cause === 'demon_hunt')
+        ? ' — a wolf card died'
+        : deaths.some((d) => d.cause === 'demon_hunt_backfire')
+          ? ' — missed; the Demon Hunter died'
+          : ''
+      lines.push({
+        role: 'Demon Hunter',
+        detail:
+          n.demon_hunter_active === false
+            ? 'not active'
+            : n.hunt_target
+              ? `hunted Player ${seat(n.hunt_target)}${outcome}`
+              : 'skipped',
+      })
+    }
     return lines
   }
 
@@ -173,7 +195,9 @@ export function HistoryPanel({ game, players, cards, roles, draftSeq, onJump }: 
       // Only day-action kills reach here (night/vote/priest deaths are filtered
       // out of the day), so lead with the action like the other day rows.
       case 'death':
-        return `${causeLabel(p.cause as string)} — Player ${seat(p.player_id)}`
+        return `${causeLabel(p.cause as string)} — Player ${seat(p.player_id)}${
+          p.seal ? ' (the blood moon rises)' : ''
+        }`
       case 'vote':
         return p.eliminated
           ? `Vote — Player ${seat(p.eliminated)} voted out`
@@ -188,6 +212,8 @@ export function HistoryPanel({ game, players, cards, roles, draftSeq, onJump }: 
         })`
       case 'recluse_reveal':
         return `Player ${seat(p.player_id)} — revealed as Recluse`
+      case 'blood_moon_curse':
+        return `Player ${seat(p.player_id)} — voted out; the Blood Moon curse holds them until dawn`
       default:
         return e.type
     }
@@ -201,7 +227,11 @@ export function HistoryPanel({ game, players, cards, roles, draftSeq, onJump }: 
       ? 'killed by the wolves'
       : cause === 'witch_kill'
         ? 'poisoned'
-        : causeLabel(cause)
+        : cause === 'demon_hunt'
+          ? 'hunted by the Demon Hunter'
+          : cause === 'demon_hunt_backfire'
+            ? "the Demon Hunter's hunt backfired"
+            : causeLabel(cause)
 
   // A clickable rewind target: jumps the draft to this seq. Rings when previewed.
   const JumpRow = ({ seq, label }: { seq: number; label: string }) => {
@@ -273,7 +303,11 @@ export function HistoryPanel({ game, players, cards, roles, draftSeq, onJump }: 
                           ? g.deaths
                               .map((d) => {
                                 const p = d.payload as Record<string, unknown>
-                                return `Player ${seat(p.player_id)} — ${deathPhrase(p.cause as string)}`
+                                return `Player ${seat(p.player_id)} — ${
+                                  p.curse
+                                    ? 'the Blood Moon curse ran out (voted out the day before)'
+                                    : deathPhrase(p.cause as string)
+                                }`
                               })
                               .join(' · ')
                           : 'No one died.'}

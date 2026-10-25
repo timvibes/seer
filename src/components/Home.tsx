@@ -2,14 +2,14 @@ import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createGame, joinGame } from '../lib/games'
 import { roleInfo, type RoleMap } from '../lib/roles'
-import { PRESET_SIZES, DEFAULT_SIZE } from '../lib/presets'
+import { PRESET_SIZES, DEFAULT_SIZE, scenariosFor, type ScenarioKey } from '../lib/presets'
 import type { ActiveGame, Game } from '../types'
 
 type Props = {
   activeGames: ActiveGame[]
   roles: RoleMap
   onClose: (gameId: string) => void
-  onEnter: (game: Game, isHost: boolean, size?: number) => void
+  onEnter: (game: Game, isHost: boolean, size?: number, scenario?: ScenarioKey) => void
 }
 
 // "Night 2" / "Day 1" from a game's current phase (nothing before play starts).
@@ -30,6 +30,12 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
   const [code, setCode] = useState(urlCode)
   const [name, setName] = useState('')
   const [size, setSize] = useState<number>(DEFAULT_SIZE)
+  const [scenario, setScenario] = useState<ScenarioKey>('standard')
+  // A size that doesn't fit the chosen scenario falls back to Standard.
+  const pickSize = (n: number) => {
+    setSize(n)
+    if (!scenariosFor(n).some((sc) => sc.key === scenario)) setScenario('standard')
+  }
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -38,8 +44,8 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
     setError(null)
     try {
       const game = await createGame()
-      // The size seeds the lobby's deck + rules; it's not stored server-side.
-      onEnter(game, true, size)
+      // Size + scenario seed the lobby's deck + rules; not stored server-side.
+      onEnter(game, true, size, scenario)
     } catch (e) {
       setError((e as Error).message)
       setBusy(false)
@@ -130,7 +136,7 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
                   type="button"
                   aria-pressed={size === n}
                   data-testid={`size-${n}`}
-                  onClick={() => setSize(n)}
+                  onClick={() => pickSize(n)}
                   className={`rounded-lg border py-2 text-title ${
                     size === n ? 'border-ink bg-surface text-ink' : 'border-line text-muted hover:border-ink'
                   }`}
@@ -139,6 +145,28 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
                 </button>
               ))}
             </div>
+          </div>
+          {/* Then the scenarios that fit this size (DECISIONS D23). */}
+          <div className="space-y-2 rounded-lg border border-line bg-surface p-3 text-left">
+            <p className="text-label text-muted">Scenario</p>
+            {scenariosFor(size).map((sc) => (
+              <button
+                key={sc.key}
+                type="button"
+                aria-pressed={scenario === sc.key}
+                data-testid={`scenario-${sc.key}`}
+                onClick={() => setScenario(sc.key)}
+                className={`w-full rounded-lg border px-3 py-2.5 text-left ${
+                  scenario === sc.key ? 'border-ink' : 'border-line hover:border-ink'
+                }`}
+              >
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="text-title text-ink">{sc.name}</span>
+                  <span className="text-label text-muted">{sc.hint}</span>
+                </span>
+                <span className="block text-label text-muted">{sc.blurb}</span>
+              </button>
+            ))}
           </div>
           <button
             type="button"

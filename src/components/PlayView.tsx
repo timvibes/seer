@@ -208,7 +208,23 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
 
   // The night sequence (host only). Drives both the roster's selection and the
   // thumb zone, which is why it's a hook and not state inside a panel.
-  const night = useNight(game, players, cards, roles, isHost)
+  // The Blood Moon marks for this night (D23), read from the day just played: a
+  // sealing Apostle sacrifice, or the last wolf's curse. Host only (the log is).
+  const phaseSeqs = events
+    .filter((e) => e.type === 'phase' && e.seq <= game.committed_seq)
+    .map((e) => e.seq)
+  const markerNow = phaseSeqs[phaseSeqs.length - 1] ?? 0
+  const markerBefore = phaseSeqs[phaseSeqs.length - 2] ?? 0
+  const dayBefore = events.filter((e) => e.seq > markerBefore && e.seq < markerNow)
+  const isNightNow = game.phase_kind === 'night'
+  const sealed =
+    isNightNow &&
+    dayBefore.some((e) => e.type === 'death' && (e.payload as { seal?: boolean }).seal === true)
+  const cursedId = isNightNow
+    ? ((dayBefore.find((e) => e.type === 'blood_moon_curse')?.payload as { player_id?: string })
+        ?.player_id ?? null)
+    : null
+  const night = useNight(game, players, cards, roles, isHost, sealed, cursedId)
 
   // --- Player view: their own two cards as a fanned hand, read-only in play ---
   if (!isHost) {
@@ -278,6 +294,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
         game={game}
         players={players}
         cards={cards}
+        sealed={sealed}
         onBegin={() => setAckedPhase(phaseKey)}
       />
     )
@@ -336,6 +353,9 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   )
   const dayEvents = events.filter((e) => e.seq > lastPhaseSeq && e.seq <= game.committed_seq)
   const mayorDone = dayEvents.some((e) => e.type === 'mayor')
+  const dayCurse =
+    (dayEvents.find((e) => e.type === 'blood_moon_curse')?.payload as { player_id?: string })
+      ?.player_id ?? null
   const speakingDone = dayEvents.some((e) => e.type === 'speaking_round')
   const voteDone = dayEvents.some(
     (e) =>
@@ -453,6 +473,22 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
         // its cause dropdown are gone). The night's deaths stay re-readable.
         <>
           <WinCheck game={game} cards={cards} roles={roles} />
+          {dayCurse && (
+            // The last-wolf curse (D23): the vote visibly does nothing — the card
+            // holds until dawn, after the pack's final kill.
+            <div
+              data-testid="curse-banner"
+              className="space-y-1 rounded-lg border border-line bg-surface p-3 text-left"
+            >
+              <p className="text-label uppercase tracking-wide text-muted">Blood Moon curse</p>
+              <p className="text-body text-ink">
+                Player {seatOf(dayCurse)} survives until dawn. Announce that nothing happens.
+              </p>
+              <p className="text-label text-muted">
+                Tonight the last wolf makes one final kill, then dies at dawn.
+              </p>
+            </div>
+          )}
           <DayReveal game={game} players={players} cards={cards} />
           {showActions && (
             <DayActions
@@ -576,6 +612,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
         <div className="-mx-6 shrink-0 space-y-2 border-t border-line bg-ground px-6 py-3">
           <button
             type="button"
+            data-testid="day-actions"
             onClick={() => setShowActions((v) => !v)}
             className="w-full rounded-lg border border-line px-4 py-3 text-title text-ink hover:border-ink"
           >
@@ -602,6 +639,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
               </button>
               <button
                 type="button"
+                data-testid="end-day"
                 onClick={() => advancePhase(game.id)}
                 className="w-full text-label text-muted hover:text-ink"
               >

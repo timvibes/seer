@@ -78,7 +78,7 @@ export function NightStage({ night, rows }: Props) {
           disabledIds={night.disabledIds}
           onSelect={night.select}
           active={night.stripActive}
-          disabledLabel="guarded last night"
+          disabledLabel={night.disabledLabel}
         />
       )}
     </div>

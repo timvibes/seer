@@ -9,6 +9,8 @@ export const DEATH_CAUSES: { value: string; label: string }[] = [
   { value: 'hunter_shot', label: 'Hunter shot' },
   { value: 'bbw_shot', label: 'Big Bad Wolf shot' },
   { value: 'charm_link', label: 'Charming link' },
+  { value: 'demon_hunt', label: 'Demon Hunter hunt' },
+  { value: 'demon_hunt_backfire', label: 'Demon Hunter backfire' },
 ]
 
 export const causeLabel = (value: string) =>

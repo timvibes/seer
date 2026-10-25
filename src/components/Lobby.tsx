@@ -17,7 +17,14 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { QRCodeSVG } from 'qrcode.react'
 import { dealGame, fetchPlayers, setSeatOrder, subscribeToPlayers } from '../lib/games'
-import { presetFor, presetSettings, PRESET_SIZES, DEFAULT_SIZE } from '../lib/presets'
+import {
+  presetFor,
+  presetSettings,
+  scenariosFor,
+  PRESET_SIZES,
+  DEFAULT_SIZE,
+  type ScenarioKey,
+} from '../lib/presets'
 import { QuitButton } from './QuitButton'
 import type { RoleMap } from '../lib/roles'
 import type { Game, GameSettings, Player } from '../types'
@@ -130,22 +137,26 @@ type Props = {
   roles: RoleMap
   // The size the GM picked at creation — seeds the deck + win thresholds once.
   initialSize?: number
+  // The scenario picked at creation (DECISIONS D23) — seeds the deck alongside size.
+  initialScenario?: ScenarioKey
   onLeave: () => void
   onQuit: () => void
 }
 
-export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Props) {
+export function Lobby({ game, isHost, roles, initialSize, initialScenario, onLeave, onQuit }: Props) {
   const [players, setPlayers] = useState<Player[]>([])
   // Seeded from the chosen size's preset; every field stays overridable, and the
   // size selector re-applies a preset on demand (never automatically).
-  const seed = presetFor(initialSize ?? DEFAULT_SIZE)
+  const seed = presetFor(initialSize ?? DEFAULT_SIZE, initialScenario)
   const [size, setSize] = useState(initialSize ?? DEFAULT_SIZE)
+  const [scenario, setScenario] = useState<ScenarioKey>(initialScenario ?? 'standard')
   const [specials, setSpecials] = useState<Record<string, boolean>>(
     Object.fromEntries(seed.specials.map((k) => [k, true])),
   )
   const [plainWolves, setPlainWolves] = useState(seed.plainWolves)
   const [bbw, setBbw] = useState(seed.bbw)
   const [charming, setCharming] = useState(seed.charming)
+  const [apostle, setApostle] = useState(seed.apostle)
   const [settings, setSettings] = useState<GameSettings>(presetSettings(seed))
   const [dealing, setDealing] = useState(false)
   const [dealError, setDealError] = useState<string | null>(null)
@@ -155,15 +166,19 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
   const setSetting = <K extends keyof GameSettings>(key: K, value: GameSettings[K]) =>
     setSettings((s) => ({ ...s, [key]: value }))
 
-  // Load a size's suggested deck + win thresholds, overwriting the deck fields and
-  // the two size-varying settings (other rule overrides are kept).
-  function applyPreset(n: number) {
-    const p = presetFor(n)
+  // Load a size + scenario's suggested deck + win thresholds, overwriting the deck
+  // fields and the two size-varying settings (other rule overrides are kept). A
+  // scenario that doesn't fit the size falls back to Standard.
+  function applyPreset(n: number, sc: ScenarioKey = scenario) {
+    const fits = scenariosFor(n).some((x) => x.key === sc)
+    const p = presetFor(n, fits ? sc : 'standard')
     setSize(n)
+    setScenario(fits ? sc : 'standard')
     setSpecials(Object.fromEntries(p.specials.map((k) => [k, true])))
     setPlainWolves(p.plainWolves)
     setBbw(p.bbw)
     setCharming(p.charming)
+    setApostle(p.apostle)
     setSettings((s) => ({
       ...s,
       specials_remaining_to_win: p.specialsRemainingToWin,
@@ -182,9 +197,10 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
     ...Array(Math.max(0, plainWolves)).fill('werewolf'),
     ...(bbw ? ['big_bad_wolf'] : []),
     ...(charming ? ['charming_wolf'] : []),
+    ...(apostle ? ['blood_moon_apostle'] : []),
   ]
   const specialsCount = specialRoles.filter((r) => specials[r.key]).length
-  const wolvesTotal = plainWolves + (bbw ? 1 : 0) + (charming ? 1 : 0)
+  const wolvesTotal = plainWolves + (bbw ? 1 : 0) + (charming ? 1 : 0) + (apostle ? 1 : 0)
   const capacity = 2 * players.length - 2 // max non-villager cards (≥1 double villager)
   const villagers = 2 * players.length - chosen.length
   const overfilled = chosen.length > capacity
@@ -318,6 +334,22 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
               </button>
             ))}
           </div>
+          <p className="mb-2 mt-3 text-label text-muted">Scenario</p>
+          <div className="flex flex-wrap gap-2">
+            {scenariosFor(size).map((sc) => (
+              <button
+                key={sc.key}
+                type="button"
+                aria-pressed={scenario === sc.key}
+                onClick={() => applyPreset(size, sc.key)}
+                className={`rounded-lg border px-3 py-2 text-title ${
+                  scenario === sc.key ? 'border-ink text-ink' : 'border-line text-muted hover:border-ink'
+                }`}
+              >
+                {sc.name}
+              </button>
+            ))}
+          </div>
         </div>
 
         <Section
@@ -397,6 +429,10 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
                 onChange={(e) => setCharming(e.target.checked)}
               />
               <span>{roles.charming_wolf?.emoji} Charming Wolf</span>
+            </label>
+            <label className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-label text-ink">
+              <input type="checkbox" checked={apostle} onChange={(e) => setApostle(e.target.checked)} />
+              <span>{roles.blood_moon_apostle?.emoji} Blood Moon Apostle</span>
             </label>
           </div>
         </Section>
@@ -530,6 +566,14 @@ export function Lobby({ game, isHost, roles, initialSize, onLeave, onQuit }: Pro
               onChange={(e) => setSetting('forbid_seer_wolf', e.target.checked)}
             />
             <span>Forbid Seer + Wolf on one player</span>
+          </label>
+          <label className="flex items-center gap-2 text-label text-ink">
+            <input
+              type="checkbox"
+              checked={settings.forbid_dh_wolf}
+              onChange={(e) => setSetting('forbid_dh_wolf', e.target.checked)}
+            />
+            <span>Forbid Demon Hunter + Wolf on one player</span>
           </label>
         </Section>
       </div>

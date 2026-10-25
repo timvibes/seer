@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchNightDeathCounts, endGame } from '../lib/games'
+import { fetchNightDeathCounts, fetchLastNightDeaths, endGame } from '../lib/games'
 import { gameSettings } from '../lib/settings'
 import type { RoleMap } from '../lib/roles'
 import type { Game, Card } from '../types'
@@ -15,9 +15,15 @@ type Props = {
 // day voting is GM-run, so the GM ends the game at the table.
 export function WinCheck({ game, cards, roles }: Props) {
   const [nightDeaths, setNightDeaths] = useState<number[]>([])
+  // The last night ended a Blood Moon curse (D23): its dawn death came after the
+  // pack's final kill, so if both teams' conditions now hold, the wolves won.
+  const [curseDawn, setCurseDawn] = useState(false)
 
   useEffect(() => {
     fetchNightDeathCounts(game.id).then(setNightDeaths).catch(() => {})
+    fetchLastNightDeaths(game.id)
+      .then((d) => setCurseDawn(d.some((x) => x.curse)))
+      .catch(() => {})
   }, [game.id, game.committed_seq])
 
   const s = gameSettings(game)
@@ -64,6 +70,8 @@ export function WinCheck({ game, cards, roles }: Props) {
   ].filter(Boolean) as string[]
 
   if (village.length === 0 && wolves.length === 0) return null
+  // Both at once after a curse: the wolves' kill landed first.
+  if (curseDawn && village.length > 0 && wolves.length > 0) village.length = 0
 
   const resultText = [
     village.length > 0 ? `🎉 Village wins — ${village.join(' & ')}` : null,

@@ -7,6 +7,53 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D23 — New roles come as themes; Blood Moon first; one card per player per night ✅
+*2026-10-25*
+
+Tim researched new roles (adapted from 狼人杀 / GodLie) into a spec, "Double Werewolf: new roles spec
+v0.1": seven roles in themed variants — **Blood Moon** (Blood Moon Apostle + Demon Hunter), **Gravewatch**
+(Gargoyle + Gravekeeper), **Clockwork** (Mechanical Wolf + Medium), and the **Nightmare** / **Black Bat**
+add-ons. Rules now in GAME_RULES.md.
+- **Roles ship as themes (scenarios), not a free mix.** Setup becomes a walk-through: number of players →
+  the scenarios that fit that size (with a recommendation) → pick → adjust. **Standard** = the game as
+  played so far; a later **Custom** option opens every role. Which characters go where is decided per
+  scenario. **Blood Moon is offered at 7–10 players** (where the Standard deck has a Priest): Standard deck
+  with Priest → Demon Hunter, one plain Werewolf → Blood Moon Apostle. The Demon Hunter replaces the Priest
+  only there.
+- **One card per player per night (applies to ALL games, not just themes).** A card can only die once:
+  the **first hit in night order** kills it and sets the cause; later hits do nothing; a Witch potion spent
+  on an already-hit player is still used up. Tim's call over my suggestion ("any hit that would trigger an
+  ability counts") — night order is public knowledge, so first-hit is the clean rule. Replaces the old
+  behaviour where wolves + Witch on one player removed both cards.
+- **Blood Moon Apostle:** sacrifice → the next night all Village night actions are sealed; the GM announces
+  "the blood moon rises" and shows sealed roles a blocked signal. **Last-wolf curse built now** (Tim: build
+  and test it, despite being the trickiest piece): voted out as the last wolf card → survives the night,
+  the pack kills once more, dies at dawn; **wolves win** if that kill met their condition. The table
+  effectively learns who the last wolf is (the vote visibly does nothing) — accepted, since the night
+  follows immediately. A last wolf that sacrifices just dies (Village wins).
+- **Demon Hunter:** from night 2 (on purpose), after the Witch; immune to the Witch's poison while active.
+- **New death causes:** `demon_hunt` (fires the Big Bad Wolf's shot), `demon_hunt_backfire`.
+- Spec questions answered: Q3 seal announced (yes); Q4 last-wolf clause (now); Q8 reserve wolves don't wake
+  with the pack (confirmed — the pack is active wolf cards only); Q9 replaced by the one-card rule above.
+  Q1, Q2, Q5–Q7 belong to the later themes (BACKLOG).
+
+**Built (2026-10-25), migrations 0029–0032:**
+- 0029 one card per night; 0030 the two roles, Big Bad Wolf fires on `demon_hunt`, dealing recognises any
+  wolf-team card (the wolf list was hardcoded) + `forbid_dh_wolf` (default on); 0031 the hunt (the server
+  judges it from start-of-night cards) + poison immunity; 0032 the seal (`seal: true` on the sacrifice death;
+  a sealed night drops every Village input and records `sealed`) and the curse (`blood_moon_curse` event at
+  the vote; the dawn death `{cause: day_vote, curse: true}` comes after every other hit).
+- Console: Demon Hunter step after the Witch ("Hunt Player N"; night 1 theatre "hunts from night 2"); sealed
+  Village steps read "sealed by the Blood Moon — give the blocked signal"; the night-fall screen says "The blood
+  moon rises."; a curse banner tells the GM to announce that nothing happens; the win advisory gives the
+  wolves a simultaneous win after a curse dawn. Setup: Create offers Standard / Blood Moon (7–10, "plays best
+  at 8"), the lobby has a scenario row and an Apostle toggle.
+- Tests: `e2e/rules.spec.ts` (15 server scenarios) + `e2e/blood-moon.spec.ts` (5 app scenarios). Card art for the
+  two roles is Tim's to supply (`public/cards/blood_moon_apostle.png`, `demon_hunter.png`); until then the card
+  shows its name on a dark background.
+
+---
+
 ## D22 — Lock the server down: no anonymous calls, internal helpers closed, closed by default ✅
 *2026-10-25*
 
@@ -91,6 +138,9 @@ and shouldn't litter live data or fail when live is paused.
   dawn gate holds every phone → Mayor election → dawn lifts, victim sees the lost card → day vote voting
   out the wolf → Night 2; key buttons checked to sit in the thumb zone. The deal is random, so the test
   reads it from the GM's review and casts the night around it (redealing if needed).
+- `e2e/rules.spec.ts` — server-level rules scenarios (set up a game directly, play the exact situation,
+  check the outcome); `e2e/blood-moon.spec.ts` — the Blood Moon theme through the app. New rules/roles add
+  scenarios to these.
 - Elements the tests use carry `data-testid` labels (invisible), so the tests survive the redesign.
   Keep them when restyling.
 

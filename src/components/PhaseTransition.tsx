@@ -6,6 +6,8 @@ type Props = {
   game: Game
   players: Player[]
   cards: Card[]
+  // A night sealed by the Blood Moon Apostle (D23) — the GM announces it.
+  sealed?: boolean
   onBegin: () => void
 }
 
@@ -17,7 +19,7 @@ type Props = {
 //
 // Night says a fixed line; day leads with what the GM announces aloud — the
 // night's deaths — so the payload, not the number, is what the eye lands on.
-export function PhaseTransition({ game, players, cards, onBegin }: Props) {
+export function PhaseTransition({ game, players, cards, sealed, onBegin }: Props) {
   const isNight = game.phase_kind === 'night'
 
   return (
@@ -35,7 +37,14 @@ export function PhaseTransition({ game, players, cards, onBegin }: Props) {
         </p>
         <hr className="fall-rise fall-d1 w-10 border-0 border-t-2 border-ember" />
         {isNight ? (
-          <p className="fall-rise fall-d2 text-body text-muted">Everyone close your eyes.</p>
+          <>
+            {sealed && (
+              <p data-testid="blood-moon-rises" className="fall-rise fall-d2 text-title text-ink">
+                The blood moon rises.
+              </p>
+            )}
+            <p className="fall-rise fall-d2 text-body text-muted">Everyone close your eyes.</p>
+          </>
         ) : (
           <DayAnnouncement game={game} players={players} cards={cards} />
         )}
@@ -49,7 +58,7 @@ export function PhaseTransition({ game, players, cards, onBegin }: Props) {
 // The day payload: what the GM says out loud. Same source and phrasing as
 // DayReveal (which stays as the in-phase reference the GM can re-read) — this is
 // the ceremonial first showing. Ink, not muted, because it's content to speak.
-function DayAnnouncement({ game, players, cards }: Omit<Props, 'onBegin'>) {
+function DayAnnouncement({ game, players, cards }: Omit<Props, 'onBegin' | 'sealed'>) {
   const [deaths, setDeaths] = useState<NightDeath[]>([])
   const [loaded, setLoaded] = useState(false)
 

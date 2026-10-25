@@ -10,6 +10,19 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **More role themes (after Blood Moon, DECISIONS D23).** From Tim's "new roles spec v0.1", suggested
+  order: **Gravewatch** (Gargoyle + Gravekeeper; builds a GM "show-to-player" screen) → **Nightmare / Black
+  Bat** add-ons → **Clockwork** (Mechanical Wolf + Medium; copied abilities — the most expensive). Open
+  spec questions Q1, Q2, Q5–Q7, plus issues found in review:
+  - **Gargoyle / Mechanical Wolf gain the kill only when every other wolf card is dead, reserve included.**
+    A reserve wolf can't kill either, so a stretch with no pack kill at all is possible (→ 3 quiet nights →
+    Village win). Simpler alternative: they join the pack when no other player has an *active* wolf card.
+  - **Mechanical Wolf copying the Hunter** fires on "any cause" — including the pack killing it, where the
+    Big Bad Wolf deliberately stays silent. Decide.
+  - **Show-to-player screen:** the GM holds a phone that shows everything up to a player at night — it
+    must show only the role name, full-screen, and hide itself afterwards.
+  - The Hunter's trigger list is explicit: Black Bat's `reflect` must be added to it.
+  - Simultaneous wins in general (not just the Blood Moon curse): decide a rule if it comes up.
 - **Before playing with strangers publicly — bot & abuse protection (discuss first).** D22 closed the
   cheating holes; what's left is volume abuse. Anyone can create unlimited anonymous logins (live keeps
   Supabase's default 30 sign-ups/hour per IP) and unlimited games. Options: a free **Cloudflare Turnstile**

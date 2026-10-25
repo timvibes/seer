@@ -2,6 +2,7 @@
 export type GameSettings = {
   forbid_ga_wolf: boolean
   forbid_seer_wolf: boolean
+  forbid_dh_wolf: boolean // Demon Hunter never on a wolf player (D23)
   witch_told_when_protected: boolean
   specials_remaining_to_win: number
   quiet_nights_to_win: number
@@ -106,10 +107,15 @@ export type NightInputs = {
   witch_kill_active?: boolean
   charm_active?: boolean
   dv_revealed?: boolean // night 1: the Double Villager meet was performed
+  // Demon Hunter (Blood Moon, D23): the hunted player (the server decides the
+  // outcome) and whether the hunt step was real.
+  hunt_target?: string | null
+  demon_hunter_active?: boolean
+  sealed?: boolean // set by the server on a Blood Moon sealed night
 }
 
 // A death the night produced, stamped into the night record for the day reveal.
-export type NightDeath = { player_id: string; cause: string }
+export type NightDeath = { player_id: string; cause: string; curse?: boolean } // curse: Blood Moon dawn death
 
 // A recorded death, read from the log to compute owed on-death shots/links.
 export type DeathEvent = { player_id: string; cause: string }

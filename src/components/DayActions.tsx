@@ -100,6 +100,7 @@ export function DayActions({ game, players, cards, roles, onDone, onSacrificed }
             <label className="block text-label text-muted">
               🐺 Wolf sacrifice (ends the day immediately, no vote)
               <select
+                data-testid="sacrifice-select"
                 value={sacrificer}
                 onChange={(e) => setSacrificer(e.target.value)}
                 className={selectCls}
@@ -114,6 +115,7 @@ export function DayActions({ game, players, cards, roles, onDone, onSacrificed }
             </label>
             <button
               type="button"
+              data-testid="sacrifice-confirm"
               disabled={!sacrificer || busy}
               onClick={() => {
                 if (

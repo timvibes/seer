@@ -215,6 +215,7 @@ export function MayorPanel({ game, players, cards, onDone }: Props) {
         )}
         <button
           type="button"
+          data-testid="mayor-none"
           onClick={() => submit(null)}
           disabled={busy}
           className="rounded-lg border border-line px-4 py-3 text-title text-ink hover:border-ink disabled:opacity-50"

@@ -9,6 +9,7 @@ export type SizePreset = {
   plainWolves: number
   bbw: boolean
   charming: boolean
+  apostle: boolean // Blood Moon Apostle (Blood Moon scenario)
   specials: string[] // role keys
   specialsRemainingToWin: number
 }
@@ -21,17 +22,56 @@ export const PRESET_SIZES = [6, 7, 8, 9, 10] as const
 export const DEFAULT_SIZE = 8
 
 export const SIZE_PRESETS: Record<number, SizePreset> = {
-  6: { plainWolves: 2, bbw: false, charming: false, specials: SPECIAL_PRIORITY.slice(0, 4), specialsRemainingToWin: 0 },
-  7: { plainWolves: 1, bbw: true, charming: false, specials: SPECIAL_PRIORITY.slice(0, 5), specialsRemainingToWin: 1 },
-  8: { plainWolves: 3, bbw: false, charming: false, specials: SPECIAL_PRIORITY.slice(0, 6), specialsRemainingToWin: 1 },
-  9: { plainWolves: 2, bbw: true, charming: false, specials: SPECIAL_PRIORITY.slice(0, 6), specialsRemainingToWin: 1 },
-  10: { plainWolves: 1, bbw: true, charming: true, specials: SPECIAL_PRIORITY.slice(0, 6), specialsRemainingToWin: 1 },
+  6: { plainWolves: 2, bbw: false, charming: false, apostle: false, specials: SPECIAL_PRIORITY.slice(0, 4), specialsRemainingToWin: 0 },
+  7: { plainWolves: 1, bbw: true, charming: false, apostle: false, specials: SPECIAL_PRIORITY.slice(0, 5), specialsRemainingToWin: 1 },
+  8: { plainWolves: 3, bbw: false, charming: false, apostle: false, specials: SPECIAL_PRIORITY.slice(0, 6), specialsRemainingToWin: 1 },
+  9: { plainWolves: 2, bbw: true, charming: false, apostle: false, specials: SPECIAL_PRIORITY.slice(0, 6), specialsRemainingToWin: 1 },
+  10: { plainWolves: 1, bbw: true, charming: true, apostle: false, specials: SPECIAL_PRIORITY.slice(0, 6), specialsRemainingToWin: 1 },
 }
 
-// The preset for a size, clamped into the table we support.
-export function presetFor(size: number): SizePreset {
+// Scenarios (themes, DECISIONS D23): a scenario reshapes a size's Standard deck.
+// Setup offers the ones that fit the table size; the GM can still adjust anything.
+export type ScenarioKey = 'standard' | 'blood_moon'
+export type Scenario = {
+  key: ScenarioKey
+  name: string
+  blurb: string
+  sizes: readonly number[]
+  hint: string
+}
+
+export const SCENARIOS: Scenario[] = [
+  {
+    key: 'standard',
+    name: 'Standard',
+    blurb: 'The classic Double Werewolf deck.',
+    sizes: PRESET_SIZES,
+    hint: 'Recommended',
+  },
+  {
+    key: 'blood_moon',
+    name: 'Blood Moon',
+    blurb: 'A wolf whose sacrifice seals the night, and a Demon Hunter instead of the Priest.',
+    sizes: [7, 8, 9, 10], // needs a Priest in the Standard deck to swap out
+    hint: 'Plays best at 8',
+  },
+]
+
+export const scenariosFor = (size: number) => SCENARIOS.filter((s) => s.sizes.includes(size))
+
+// The preset for a size (clamped into the table we support) and scenario. Blood
+// Moon = the Standard deck with Priest -> Demon Hunter and one plain Werewolf ->
+// Blood Moon Apostle; a scenario that doesn't fit the size falls back to Standard.
+export function presetFor(size: number, scenario: ScenarioKey = 'standard'): SizePreset {
   const clamped = Math.max(6, Math.min(10, Math.round(size)))
-  return SIZE_PRESETS[clamped] ?? SIZE_PRESETS[DEFAULT_SIZE]
+  const base = SIZE_PRESETS[clamped] ?? SIZE_PRESETS[DEFAULT_SIZE]
+  if (scenario !== 'blood_moon' || !scenariosFor(clamped).some((s) => s.key === scenario)) return base
+  return {
+    ...base,
+    plainWolves: base.plainWolves - 1,
+    apostle: true,
+    specials: base.specials.map((k) => (k === 'priest' ? 'demon_hunter' : k)),
+  }
 }
 
 // The settings a preset implies, layered on the defaults (only the win thresholds

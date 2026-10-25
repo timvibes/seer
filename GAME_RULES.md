@@ -40,6 +40,16 @@ Each player then **secretly chooses which card is on top (active) and which is o
 
 So it takes **two hits to knock a player out**, and players stay involved longer.
 
+- **At most one card per player per night.** Every night attack hits the player's active card,
+  and a card can only die once — so however many night attacks land on the same player, they
+  lose **one** card. **The first hit in night order kills it and sets the cause**; later hits on
+  that player do nothing (and a Witch kill potion spent on them is still used up). *Example:* the
+  wolves attack a player and the Witch also poisons them → one card lost, cause = the wolf attack
+  (the wolves act before the Witch). Day deaths are unaffected (a day can still chain shots).
+- **When a flipped-up card can act.** A reserve card that flips up **during the night** (at the
+  night's resolution) can use its night ability from the **next** night. One that flips up
+  **during the day** (vote, shot, sacrifice) can use it **that same night**.
+
 ### Allegiance — "once a werewolf, always a werewolf"
 A player is considered a **Werewolf** if they **ever** hold a Werewolf-team card — whether
 it's on top or in reserve. You don't have to have it active to be on the wolf team.
@@ -188,6 +198,40 @@ can differ — see the full death-cause firing rules in the *Ability timing sche
   works the **first** time they are voted out; after that they are treated normally. The
   protection applies **only to a daytime vote** — it does **not** save them from a night kill.
 
+### Theme roles — Blood Moon (7–10 players)
+
+Some roles only appear in a **theme** (see *Game setup → Scenarios*). The **Blood Moon** theme
+takes the Standard deck for the table size and swaps **one plain Werewolf → Blood Moon Apostle**
+and **Priest → Demon Hunter**. *(Adapted from 狼人杀; full source spec: "Double Werewolf: new
+roles spec v0.1". The Demon Hunter replaces the Priest **only** in this theme.)*
+
+- **Blood Moon Apostle** *(Wolf; not a special role; reads evil)* — a pack wolf with two extras:
+  - **The seal.** If this card dies by **wolf sacrifice** (`day_sacrifice`), the **following
+    night every Village night action is sealed**: Guardian Angel, Seer, Witch (no save, no kill,
+    and she isn't told who was attacked), Demon Hunter. The GM still calls every role (fixed
+    ritual) and shows each sealed role a **blocked signal** (crossed arms). On-death shots are
+    **not** sealed. The GM **announces the seal** to the table: *"The blood moon rises."*
+    **No seal** if the Apostle was the last wolf card (it simply dies → normal win check).
+  - **The last-wolf curse.** If this card is the **last living wolf card** in the game (active
+    or reserve) and is **voted out** (`day_vote`), it **does not die yet**: the GM announces that
+    nothing happens (as with the Village Recluse) and the game goes to night. That night the pack
+    — this player — **makes one more kill**; then the card **dies at dawn** (cause `day_vote`).
+    The win check waits for dawn, and **if the wolves' kill met a wolf win condition, the wolves
+    win** (their kill landed before the wolf card died). No seal (it was a vote). A last wolf that
+    **sacrifices** gets no curse — it just dies and the Village wins.
+  - Otherwise a normal pack wolf (Priest/Witch/vote kill it as usual; no seal, no curse).
+- **Demon Hunter** *(Village; **special role**; reads good)* — from **night 2**, each night may
+  **hunt** one living player other than themselves (or pass). If the target's **active card at
+  the start of the night** is a wolf card, that card dies (`demon_hunt`). If not, the **Demon
+  Hunter's own card dies** (`demon_hunt_backfire`). **Passive:** while active, **immune to the
+  Witch's kill potion** (the potion is spent; nothing happens). Acts **after the Witch** (so she
+  can't save a hunted card). Learns the result only from the morning announcement.
+  - *Two-card trap:* a wolf with a Villager card active reads as "not a wolf" → the hunt
+    backfires. A double-wolf target loses its active wolf card; the reserve wolf flips up.
+  - The Guardian Angel doesn't block a hunt (it only blocks the pack). A hunted Big Bad Wolf
+    shoots; a hunted Charming Wolf's link does not fire (not a daytime removal).
+  - Called on night 1 too (theatre — no action).
+
 ### Overlay abilities (not cards)
 
 Distinct from the two role cards, some abilities sit **on top of** a player and can't be
@@ -268,7 +312,8 @@ later D9 target.)*
 1. Night falls; everyone stops looking.
 2. Each active night-role acts, **in this fixed order**:
    **① Guardian Angel** protects → **② Werewolves** pick a victim → **③ Seer** inspects →
-   **④ Witch** (if applicable, and told the victim only while her save potion remains).
+   **④ Witch** (if applicable, and told the victim only while her save potion remains) →
+   **⑤ Demon Hunter** hunts (Blood Moon theme only).
    *(The **pack** at the Werewolves step = only players whose **active/top card is a Werewolf**;
    a wolf card sitting in reserve does not join the pack until it flips up. The wolves **meet for
    the first time on night 1** — not at deal — and see each other's **active** identities only.)*
@@ -410,6 +455,13 @@ and information roles should never secretly be on the wolf team); the GM may ena
 forbid other pairings, per game. The dealer never produces a forbidden pairing. *(These are balancing choices — see
 BACKLOG → GM pre-game rule tweaks.)*
 
+**Scenarios (themes).** Setup is a walk-through: the GM picks the **number of players** first,
+then the app shows the **scenarios that fit that size** with a recommendation, the GM picks one
+(it loads its deck + rules), and can still adjust anything. **Standard** is the game as played so
+far; **Blood Moon** (7–10 players) is the first theme; more follow (Gravewatch, Clockwork, the
+Nightmare / Black Bat add-ons). A later **Custom** option makes every role available to switch
+in and out freely. Exactly which characters go into which size is decided per scenario.
+
 **Card-mix recommendations:** the app should **suggest a balanced default** mix (how many
 Werewolves / specials / villagers for a given player count) and let the **GM override** any of
 it. *(The actual recommended numbers per player count are still TBD.)*
@@ -467,6 +519,8 @@ ability that targets/affects/kills another player stores **both**:
    | `priest` | the Priest's daytime inquisition |
    | `hunter_shot` / `bbw_shot` | a Hunter's or Big Bad Wolf's dying shot |
    | `charm_link` | the Charming Wolf's linked death |
+   | `demon_hunt` | the Demon Hunter hunted a wolf card (night) |
+   | `demon_hunt_backfire` | the Demon Hunter hunted a non-wolf and lost its own card (night) |
 
    A death-triggered ability lists the causes it fires on; on any other cause it stays silent.
 
@@ -478,7 +532,7 @@ ability that targets/affects/kills another player stores **both**:
 
    **Firing rules (current roles)** — the real differences are only among the five non-shot
    causes; every ability below **also** fires on the chained shot causes:
-   - **Big Bad Wolf — dying shot:** `day_vote`, `witch_kill`, `priest` (+ chained shots).
+   - **Big Bad Wolf — dying shot:** `day_vote`, `witch_kill`, `priest`, `demon_hunt` (+ chained shots).
      **Not** `day_sacrifice` or `wolf_pack_night`. *(Its wolf side: the pack killing it, or its
      own sacrifice, stays silent.)*
    - **Charming Wolf — linked death:** `day_vote`, `priest` (+ chained shots). **Not**
@@ -510,7 +564,10 @@ ability that targets/affects/kills another player stores **both**:
 | Witch — save | `night_action` | `night_resolution` | — | prevents that night's kill |
 | Witch — kill potion | `night_action` | `night_resolution` | — | target loses active card |
 | Hunter — dying shot | `on_death` | `immediate` (day death) / `next_day` (night death) | `any` (every death that can reach it) | chosen target loses active card |
-| Big Bad Wolf — dying shot | `on_death` | `immediate` (day death) / `next_day` (night death) | `day_vote`, `witch_kill`, `priest`, + shot causes | chosen target loses active card |
+| Big Bad Wolf — dying shot | `on_death` | `immediate` (day death) / `next_day` (night death) | `day_vote`, `witch_kill`, `priest`, `demon_hunt`, + shot causes | chosen target loses active card |
+| Demon Hunter — hunt | `night_action` (night ≥ 2) | `night_resolution` | — | wolf target loses active card (`demon_hunt`), else the Demon Hunter does (`demon_hunt_backfire`) |
+| Blood Moon Apostle — seal | `on_death` | `next_night` | `day_sacrifice` only (not as last wolf) | all Village night actions blocked next night |
+| Blood Moon Apostle — last-wolf curse | `on_death` | deferred to dawn | `day_vote`, only as the last wolf card | the card survives one night; the pack kills once more |
 
 *(All death-triggered abilities use `trigger` = `on_death`; the differences live entirely in
 their `fires_on` lists — from `any` (the Hunter fires on every death that can reach it) down to

@@ -12,6 +12,7 @@ export type NightStep =
   | 'seer'
   | 'witch_save'
   | 'witch_kill'
+  | 'demon_hunter'
   | 'resolve'
 
 // The night as a sequence (D14): a strict rules-defined order, showing only the
@@ -33,6 +34,11 @@ export function useNight(
   cards: Card[],
   roles: RoleMap,
   enabled: boolean,
+  // Blood Moon (D23): a night sealed by the Apostle's sacrifice blocks every Village
+  // night action; `cursedId` is the last wolf held over from the day's vote, who
+  // dies at dawn after the pack's final kill. The server enforces both.
+  sealed = false,
+  cursedId: string | null = null,
 ) {
   const [nights, setNights] = useState<NightInputs[]>([])
   const [guardian, setGuardian] = useState('')
@@ -41,6 +47,7 @@ export function useNight(
   const [charm, setCharm] = useState('')
   const [save, setSave] = useState(false)
   const [witchKill, setWitchKill] = useState('')
+  const [hunt, setHunt] = useState('')
   const [stepIndex, setStepIndex] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -61,6 +68,7 @@ export function useNight(
     setCharm('')
     setSave(false)
     setWitchKill('')
+    setHunt('')
     setStepIndex(0)
     setError(null)
     // Critically including busy: resolve() only clears it on failure, because
@@ -77,11 +85,16 @@ export function useNight(
   const living = players.filter((p) => isLiving(p.id))
   const name = (pid: string) => players.find((p) => p.id === pid)?.display_name ?? '—'
 
-  const guardianActive = living.some((p) => activeRoleOf(p.id) === 'guardian_angel')
+  const guardianActive = living.some((p) => activeRoleOf(p.id) === 'guardian_angel') && !sealed
   const wolvesActive = living.some((p) => isWolf(activeRoleOf(p.id)))
-  const seerActive = living.some((p) => activeRoleOf(p.id) === 'seer')
-  const witchActive = living.some((p) => activeRoleOf(p.id) === 'witch')
+  const seerActive = living.some((p) => activeRoleOf(p.id) === 'seer') && !sealed
+  const witchActive = living.some((p) => activeRoleOf(p.id) === 'witch') && !sealed
   const charmActive = living.some((p) => activeRoleOf(p.id) === 'charming_wolf')
+  // The Demon Hunter (Blood Moon, D23): hunts from night 2; immune to the Witch's
+  // poison while active. The server decides the hunt's outcome — this mirrors it for
+  // the GM's death preview.
+  const hunterId = living.find((p) => activeRoleOf(p.id) === 'demon_hunter')?.id ?? ''
+  const huntAllowed = (game.phase_number ?? 0) >= 2
 
   const saveUsed = nights.some((n) => n.witch_save)
   const killUsed = nights.some((n) => !!n.witch_kill_target)
@@ -114,7 +127,17 @@ export function useNight(
   // The Witch may use only one potion per night — a save or a kill, not both.
   const saving = canSave && save && !witchKill
   const packDies = !!wolf && !victimProtected && !saving && !firstNightQuiet
-  const deaths = [packDies && name(wolf), witchKill && name(witchKill)].filter(Boolean) as string[]
+  // The night's hits in night order: pack, Witch (nothing to an active Demon
+  // Hunter), then the hunt (a wolf card dies, else the Demon Hunter's own).
+  const poisonLands = !!witchKill && witchKill !== hunterId
+  const huntHit = hunt ? (isWolf(activeRoleOf(hunt)) ? hunt : hunterId) : ''
+  // One card per player per night (D23): a player hit twice still loses one card,
+  // so list each player once (resolve_night keeps the first hit in night order).
+  const deaths = [
+    ...new Set(
+      [packDies ? wolf : '', poisonLands ? witchKill : '', huntHit, cursedId ?? ''].filter(Boolean),
+    ),
+  ].map(name)
   const attackLine =
     !wolf || hideAttack ? 'no one was attacked' : `${name(wolf)} was attacked`
 
@@ -135,6 +158,7 @@ export function useNight(
     ...(inPool('seer') ? (['seer'] as const) : []),
     ...(inPool('witch') ? (['witch_save'] as const) : []),
     ...(inPool('witch') ? (['witch_kill'] as const) : []),
+    ...(inPool('demon_hunter') ? (['demon_hunter'] as const) : []),
     'resolve',
   ]
   const stepIdx = Math.min(stepIndex, steps.length - 1)
@@ -143,6 +167,7 @@ export function useNight(
   // Real vs theatre: real = the role can genuinely act right now.
   const witchSaveReal = canSave // witch alive, potion unspent, a victim to save
   const witchKillReal = witchActive && !killUsed && !save
+  const hunterReal = !!hunterId && huntAllowed && !sealed
   const stepReal =
     step === 'guardian'
       ? guardianActive
@@ -156,12 +181,14 @@ export function useNight(
               ? witchSaveReal
               : step === 'witch_kill'
                 ? witchKillReal
-                : true
+                : step === 'demon_hunter'
+                  ? hunterReal
+                  : true
 
   // The strip shows only when it's actually tappable (Tim, 2026-07-27): a theatre
   // step (role not in play) or the quiet first night has nothing to choose, so we
   // hide the roster rather than render a dead, confusing list.
-  const targetSteps: NightStep[] = ['guardian', 'wolves', 'charm', 'seer', 'witch_kill']
+  const targetSteps: NightStep[] = ['guardian', 'wolves', 'charm', 'seer', 'witch_kill', 'demon_hunter']
   const stripActive =
     stepReal && targetSteps.includes(step) && !(step === 'wolves' && firstNightQuiet)
   // The Seer is a reveal, not a commit (Idea 1, 2026-07-27): once a player is
@@ -184,7 +211,9 @@ export function useNight(
             ? seer
             : step === 'witch_kill'
               ? witchKill
-              : ''
+              : step === 'demon_hunter'
+                ? hunt
+                : ''
 
   // Tapping the selected player again clears the choice — so "no one" is always
   // reachable without hunting for a separate control.
@@ -195,10 +224,18 @@ export function useNight(
     else if (step === 'charm') setCharm(next)
     else if (step === 'seer') setSeer(next)
     else if (step === 'witch_kill') setWitchKill(next)
+    else if (step === 'demon_hunter') setHunt(next)
   }
 
-  // The Guardian can't protect the same player two nights running.
-  const disabledIds = step === 'guardian' && stripActive && lastGuard ? [lastGuard] : []
+  // The Guardian can't protect the same player two nights running; the Demon
+  // Hunter can't hunt themselves.
+  const disabledIds =
+    step === 'guardian' && stripActive && lastGuard
+      ? [lastGuard]
+      : step === 'demon_hunter' && stripActive
+        ? [hunterId]
+        : []
+  const disabledLabel = step === 'demon_hunter' ? 'the Demon Hunter' : 'guarded last night'
 
   // ── Display for Treatment A (D16 step 2): the step owns the screen. `role` and
   // its call/payload lead; the strip is a subordinate tap surface. When a step is
@@ -218,7 +255,9 @@ export function useNight(
             ? 'Seer'
             : st === 'witch_save' || st === 'witch_kill'
               ? 'Witch'
-              : null
+              : st === 'demon_hunter'
+                ? 'Demon Hunter'
+                : null
   const role = roleOf(step)
 
   // The call prompt (`action`) is the line the GM says aloud — Tim's per-role
@@ -271,10 +310,26 @@ export function useNight(
         : save
           ? 'potion used to heal'
           : 'not active'
+    } else if (witchKill && witchKill === hunterId) {
+      relay = 'The Demon Hunter is immune — the potion would be spent for nothing.'
     }
+  } else if (step === 'demon_hunter') {
+    action = 'Demon Hunter, open your eyes. Point to the player you want to hunt, or shake your head.'
+    if (!hunterId) note = 'not active'
+    else if (!huntAllowed) note = 'hunts from night 2'
   } else {
     payload = `Night ${game.phase_number} complete`
     relay = `Deaths: ${deaths.length ? deaths.join(', ') : 'none'}`
+  }
+
+  const villageSteps: NightStep[] = ['guardian', 'seer', 'witch_save', 'witch_kill', 'demon_hunter']
+  if (sealed && villageSteps.includes(step)) {
+    note = 'sealed by the Blood Moon — give the blocked signal'
+    payload = null
+    relay = null
+  }
+  if (step === 'wolves' && cursedId) {
+    relay = `${name(cursedId)} is the cursed last wolf — one final kill, then it dies at dawn.`
   }
 
   // The advance button carries the committed action (Tim, 2026-07-27): tap a
@@ -307,7 +362,9 @@ export function useNight(
                   : 'No inspection'
                 : step === 'witch_kill'
                   ? targetLabel('Poison')
-                  : 'Continue' // witch_save real → the two-button witchSave drives it
+                  : step === 'demon_hunter'
+                    ? targetLabel('Hunt')
+                    : 'Continue' // witch_save real → the two-button witchSave drives it
 
   async function resolve() {
     setBusy(true)
@@ -328,6 +385,8 @@ export function useNight(
         seer_read: seerRead,
         witch_save_active: witchSaveReal,
         witch_kill_active: witchKillReal,
+        hunt_target: hunt || null,
+        demon_hunter_active: hunterReal,
         charm_active: charmActive,
         dv_revealed: dvMeet,
       })
@@ -349,6 +408,7 @@ export function useNight(
     stripActive,
     selectedId: selectedId || null,
     disabledIds,
+    disabledLabel,
     select,
     actionLabel,
     // The Witch's heal is the night's one true binary — the one step that shows

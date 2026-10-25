@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import {
   NAMES,
+  closePhones,
   createGame,
   expectInThumbZone,
   isWolf,
@@ -12,6 +13,8 @@ import {
   snap,
   type DealtPlayer,
 } from './support/table.ts'
+
+test.afterEach(closePhones)
 
 // The smoke test (DECISIONS D21): a GM and 8 players on phone-sized screens play
 // from "Create game" to Night 2 through the real app, checking at each beat that
