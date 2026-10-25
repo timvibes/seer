@@ -24,7 +24,6 @@ import { VotePanel } from './VotePanel'
 import { DayActions } from './DayActions'
 import { MayorPanel } from './MayorPanel'
 import { SpeakingTimer } from './SpeakingTimer'
-import { QuitButton } from './QuitButton'
 import { Roster } from './Roster'
 import { PlayerHand } from './PlayerHand'
 import { NightStage } from './NightStage'
@@ -39,7 +38,6 @@ type Props = {
   roles: RoleMap
   userId: string | null
   onLeave: () => void
-  onQuit: () => void
 }
 
 // A player's current card state, derived from their (up to two) card rows.
@@ -85,7 +83,7 @@ function PhaseBanner({ label }: { label: string | null }) {
 // speaking round) that lands in the free `hub`, from which the GM runs the vote.
 type DayStage = 'mayor' | 'speaking' | 'vote' | 'hub'
 
-export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props) {
+export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   const [players, setPlayers] = useState<Player[]>([])
   // Reversal (host): draftSeq null = live at the committed tip; a number = the
@@ -248,10 +246,11 @@ export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props
             {out && <p className="text-center text-body text-muted">You're out of the game.</p>}
           </>
         )}
+        {/* No Quit in play (D22): quitting deletes the seat and its cards, so it's
+            pre-game only. Leave keeps the seat; the player can come back. */}
         <button type="button" onClick={onLeave} className="w-full text-label text-muted hover:text-ink">
           Leave
         </button>
-        <QuitButton onQuit={onQuit} />
       </div>
     )
   }

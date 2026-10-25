@@ -30,3 +30,9 @@ supabase/.access_token
 *.sw?
 .vercel
 .env*
+
+# Playwright output
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

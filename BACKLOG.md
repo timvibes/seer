@@ -10,6 +10,12 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **Before playing with strangers publicly — bot & abuse protection (discuss first).** D22 closed the
+  cheating holes; what's left is volume abuse. Anyone can create unlimited anonymous logins (live keeps
+  Supabase's default 30 sign-ups/hour per IP) and unlimited games. Options: a free **Cloudflare Turnstile**
+  "are you human" check on anonymous sign-in (Supabase supports it natively), a cap on open games per
+  host. Also update **Vite** (the local dev server has 4 high-severity `npm audit` advisories — dev-only,
+  not in the live app). (Raised 2026-10-25.)
 - **▶ NEXT SESSION (discuss first) — make the player views scenic (cosmetic).** Before the first real
   play-test, Tim wants the **player-facing screens** to feel less like a form and more like a game — the
   player's own cards should read as **actual cards you select**, not the current bordered buttons/chips.

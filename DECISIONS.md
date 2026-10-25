@@ -7,6 +7,76 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D22 — Lock the server down: no anonymous calls, internal helpers closed, closed by default ✅
+*2026-10-25*
+
+Found while writing the security tests, before any were run against live. Tim intends to play with
+strangers online, so the bar is "a player with developer tools tries everything", not "friends won't".
+**The holes (all present on live since the early migrations):**
+1. **Host checks failed open for callers with no login.** Every check read `if v_host <> auth.uid()`; with
+   no login `auth.uid()` is null, the comparison is null, and `if null` is false — so the refusal never
+   fired. Anyone with a game's id (every player has it) could call any GM function from a raw request,
+   including `preview_state`, which returns **every card's role** — a breach of the one hard constraint.
+2. **Internal helpers were callable.** Supabase grants EXECUTE on every new function to `anon` and
+   `authenticated` by default; the "never granted to clients" comments were wrong. `record_death` (no host
+   check) let any player kill anyone; `materialize_game` let anyone rewrite card state.
+3. **`set_active_card` had no status check** — a player could swap their active card mid-game.
+4. **`join_game` had no status check** — anyone with the 4-character code could join a running game (and
+   see its players), or rename themselves mid-game.
+D19's RLS review missed 1–2 because it audited table policies, not function privileges.
+
+**The fix — migration 0027:** revoke EXECUTE on all functions from `public`/`anon` (the app always signs in
+anonymously first, so the `anon` role needs nothing); revoke `record_death`/`materialize_game` from
+`authenticated`; rewrite every `<> auth.uid()` check to null-safe `is distinct from auth.uid()`;
+`set_active_card` only while `dealing`; `join_game` only in the `lobby` for new players (a returning player
+just gets the game back; renames only in the lobby; names 1–24 chars, also enforced by the input); revoke
+every table write privilege from `anon`/`authenticated` (all writes go through functions; RLS stays the
+read filter); `anon` keeps only `roles` read (fetched before sign-in).
+
+**Follow-up — migration 0028 (anti-griefing, Tim's call 2026-10-25):**
+- **Quit only before the game starts** (lobby / dealing). Quitting deletes the seat and, by cascade, its
+  cards — mid-game that rips a player out of the GM's record. In play the player screen shows only
+  **Leave** (keeps the seat; come back any time).
+- **Room codes: 6 letters** from `ABCDEFGHJKLMNPQRSTUVWXYZ` (no I/O), ~191 million codes, drawn from
+  `gen_random_uuid()` (cryptographic) instead of `random()`. The old 4 hex characters (65,536 codes) let a
+  script find open lobbies in minutes. Old 4-character codes still join.
+- Bot sign-ups (CAPTCHA on anonymous sign-in) deferred to BACKLOG.
+
+**Rules for every future migration (closed by default):**
+- New functions are **not** callable until granted: add `grant execute on function … to authenticated` for
+  anything the app calls; never grant internal helpers.
+- New tables are **not** readable until granted: `grant select on … to authenticated` plus an RLS policy.
+- Write host checks as `if v_host is distinct from auth.uid()` — never `<>`.
+- Add the new function/table to `e2e/security.spec.ts` (a player and a no-login caller must be refused).
+
+**Verified:** `e2e/security.spec.ts` (11 tests) failed 5/10 before the fix and passes 11/11 after, on the test
+project; a full API happy path (create → join → seat → deal → pick → start → night → vote → preview →
+advance) and realtime delivery still work. The new realtime test confirms a player's live updates carry
+only their own cards.
+
+---
+
+## D21 — Automated tests run against a separate test Supabase project ✅
+*2026-10-25*
+
+Tim was testing by hand with ~8 browser clients. We're adding automated end-to-end tests (Playwright: one
+GM + N player browser sessions, phone-sized) in three tiers — a **smoke** run and **secrecy** checks for
+every release, plus **role/scenario** suites for bigger changes (each new role ships with its own scenario).
+
+The tests run against **a second free Supabase project, `double-werewolf-test`** (ref
+`rdembkppnqaonqzuvsqi`, eu-central-1), never the live one — tests create real games and anonymous users,
+and shouldn't litter live data or fail when live is paused.
+- Built by applying **all migrations 0001–0026** in order (no manual dashboard SQL), so it mirrors what the
+  migration files describe. **Every new migration must now be applied to both projects.**
+- Auth config (via Management API): anonymous sign-ins **on**; anonymous sign-up limit **1000/h** and token
+  refresh **1000/h** (defaults 30/150 would block repeated multi-player runs). Live keeps its defaults.
+- Client settings live in gitignored `.env.test.local` (Vite loads it only in `test` mode, so the normal
+  dev app keeps using live).
+- It pauses after ~7 idle days like live — restore it in the dashboard before a test run after a break.
+- Run on demand from Tim's machine for now; CI on push is a later option.
+
+---
+
 ## D20 — The day vote is two big steps: accusation, then target-first on the roster ✅
 *2026-07-31*
 

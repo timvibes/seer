@@ -1,0 +1,217 @@
+import { test, expect } from '@playwright/test'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { phone, rpcError } from './support/supabase.ts'
+
+// Security & anti-cheat (DECISIONS D21/D22). These talk to the server directly,
+// the way a player with developer tools could — no app in between. Every attack
+// must be refused AND leave the game exactly as it was. Runs every release.
+// (Tests run in file order on one worker; a failure restarts setup with a fresh game.)
+
+
+let host: SupabaseClient
+let anna: SupabaseClient // a joined player, playing the cheat
+let outsider: SupabaseClient // logged in, but never joined this game
+let nobody: SupabaseClient // only the public key, no login at all
+let gameId: string
+let code: string
+let ids: Record<string, string> // display name -> player id
+
+// What the GM's server state looks like — compared before/after every attack.
+async function snapshot() {
+  const { data: g } = await host
+    .from('games')
+    .select('status, phase_kind, phase_number, committed_seq, mayor_player_id, host_user_id, result')
+    .eq('id', gameId)
+    .single()
+  const { data: cards } = await host
+    .from('cards')
+    .select('id, player_id, role, killed, is_active, base_active')
+    .eq('game_id', gameId)
+    .order('id')
+  const { data: players } = await host
+    .from('players')
+    .select('id, display_name, seat')
+    .eq('game_id', gameId)
+    .order('seat')
+  return JSON.stringify({ g, cards, players })
+}
+
+test.beforeAll(async () => {
+  host = await phone()
+  anna = await phone()
+  const others = [await phone(), await phone(), await phone()]
+  outsider = await phone()
+  nobody = await phone({ signIn: false })
+
+  const { data: game, error } = await host.rpc('create_game')
+  if (error) throw error
+  gameId = game.id
+  code = game.code
+  const names = ['Anna', 'Ben', 'Cleo', 'Dan']
+  for (const [i, c] of [anna, ...others].entries()) {
+    const { error: e } = await c.rpc('join_game', { p_code: code, p_display_name: names[i] })
+    if (e) throw e
+  }
+  const { data: ps } = await host.from('players').select('id, display_name').eq('game_id', gameId)
+  ids = Object.fromEntries(ps!.map((p) => [p.display_name, p.id]))
+
+  for (const [fn, args] of [
+    ['deal_game', { p_game_id: gameId, p_roles: ['werewolf', 'seer', 'witch'], p_settings: {} }],
+    ['start_game', { p_game_id: gameId }],
+  ] as const) {
+    const e = await rpcError(host, fn, args)
+    if (e) throw e
+  }
+})
+
+test('a player sees only their own two cards', async () => {
+  const { data: cards } = await anna.from('cards').select('player_id, role').eq('game_id', gameId)
+  expect(cards).toHaveLength(2)
+  expect(cards!.every((c) => c.player_id === ids.Anna)).toBe(true)
+})
+
+test("a player can't read the game log (night actions, Seer reads)", async () => {
+  const { data } = await anna.from('game_events').select('*').eq('game_id', gameId)
+  expect(data ?? []).toHaveLength(0)
+})
+
+test("someone who never joined can't see the game at all", async () => {
+  for (const table of ['games', 'players', 'cards', 'game_events']) {
+    for (const c of [outsider, nobody]) {
+      const { data } = await c.from(table).select('*')
+      expect(data ?? [], `${table} leaked`).toHaveLength(0)
+    }
+  }
+})
+
+test("a player can't run any GM action", async () => {
+  const before = await snapshot()
+  const gmActions: [string, Record<string, unknown>][] = [
+    ['deal_game', { p_game_id: gameId, p_roles: ['werewolf'], p_settings: {} }],
+    ['start_game', { p_game_id: gameId }],
+    ['advance_phase', { p_game_id: gameId }],
+    ['resolve_night', { p_game_id: gameId, p_inputs: { wolf_victim: ids.Ben } }],
+    ['kill_active_card', { p_player_id: ids.Ben, p_cause: 'day_vote' }],
+    ['undo_last_kill', { p_player_id: ids.Ben }],
+    ['resolve_vote', { p_game_id: gameId, p_votes: { [ids.Ben]: [ids.Anna, ids.Cleo] }, p_accused: null }],
+    ['elect_mayor', { p_game_id: gameId, p_votes: { [ids.Anna]: [ids.Cleo] }, p_mayor: ids.Anna }],
+    ['use_priest', { p_game_id: gameId, p_target: ids.Ben }],
+    ['wolf_sacrifice', { p_game_id: gameId, p_player_id: ids.Anna }],
+    ['decline_shot', { p_game_id: gameId, p_cause: 'hunter_shot' }],
+    ['commit_to', { p_game_id: gameId, p_seq: 1 }],
+    ['preview_state', { p_game_id: gameId, p_seq: 1 }],
+    ['end_game', { p_game_id: gameId, p_result: 'Anna wins' }],
+    ['close_game', { p_game_id: gameId }],
+    ['set_seat_order', { p_game_id: gameId, p_player_ids: Object.values(ids).reverse() }],
+    ['record_speaking_round', { p_game_id: gameId, p_data: {} }],
+  ]
+  for (const [fn, args] of gmActions) {
+    const e = await rpcError(anna, fn, args)
+    expect(e?.message, `${fn} was allowed for a player`).toMatch(/only the host/i)
+  }
+  expect(await snapshot()).toBe(before)
+})
+
+test("a player can't call the server's internal helpers", async () => {
+  const before = await snapshot()
+  const internal: [string, Record<string, unknown>][] = [
+    ['record_death', { p_game: gameId, p_player: ids.Ben, p_cause: 'day_vote' }],
+    ['materialize_game', { p_game_id: gameId, p_seq: 1 }],
+  ]
+  for (const [fn, args] of internal) {
+    expect(await rpcError(anna, fn, args), `${fn} was callable`).not.toBeNull()
+  }
+  expect(await snapshot()).toBe(before)
+})
+
+test("a caller with no login can't call anything", async () => {
+  const before = await snapshot()
+  const all: [string, Record<string, unknown>][] = [
+    ['create_game', {}],
+    ['join_game', { p_code: code, p_display_name: 'Ghost' }],
+    ['advance_phase', { p_game_id: gameId }],
+    ['preview_state', { p_game_id: gameId, p_seq: 1 }],
+    ['kill_active_card', { p_player_id: ids.Ben, p_cause: 'day_vote' }],
+    ['resolve_night', { p_game_id: gameId, p_inputs: {} }],
+    ['end_game', { p_game_id: gameId, p_result: 'Ghost wins' }],
+    ['record_death', { p_game: gameId, p_player: ids.Ben, p_cause: 'day_vote' }],
+    ['materialize_game', { p_game_id: gameId, p_seq: 1 }],
+    ['is_game_member', { g: gameId }],
+  ]
+  for (const [fn, args] of all) {
+    expect(await rpcError(nobody, fn, args), `${fn} worked without a login`).not.toBeNull()
+  }
+  expect(await snapshot()).toBe(before)
+})
+
+test("a player can't switch their active card once the game has started", async () => {
+  const before = await snapshot()
+  const { data: mine } = await anna.from('cards').select('id, is_active').eq('game_id', gameId)
+  const reserve = mine!.find((c) => !c.is_active)!
+  expect(await rpcError(anna, 'set_active_card', { p_card_id: reserve.id })).not.toBeNull()
+  expect(await snapshot()).toBe(before)
+})
+
+test("a player can't edit the game's tables directly", async () => {
+  const before = await snapshot()
+  const { data: me } = await anna.auth.getUser()
+  const attempts = [
+    anna.from('cards').update({ killed: true }).eq('player_id', ids.Ben),
+    anna.from('cards').update({ role: 'seer' }).eq('player_id', ids.Anna),
+    anna.from('games').update({ host_user_id: me.user!.id }).eq('id', gameId),
+    anna.from('game_events').insert({ game_id: gameId, seq: 999, type: 'death', payload: { player_id: ids.Ben } }),
+    anna.from('players').delete().eq('id', ids.Ben),
+    anna.from('players').insert({ game_id: gameId, display_name: 'Sock puppet', seat: 99 }),
+  ]
+  for (const attempt of attempts) {
+    const { error } = await attempt
+    expect(error, 'a direct table write was accepted').not.toBeNull()
+  }
+  expect(await snapshot()).toBe(before)
+})
+
+test("strangers can't join a game in progress, and players can't rename mid-game", async () => {
+  const before = await snapshot()
+  expect(await rpcError(outsider, 'join_game', { p_code: code, p_display_name: 'Mallory' })).not.toBeNull()
+  await anna.rpc('join_game', { p_code: code, p_display_name: 'Ben' })
+  expect(await snapshot()).toBe(before)
+})
+
+test("a player can't quit (and delete their cards) mid-game", async () => {
+  const before = await snapshot()
+  expect(await rpcError(anna, 'quit_game', { p_game_id: gameId })).not.toBeNull()
+  expect(await snapshot()).toBe(before)
+})
+
+test('room codes are 6 unambiguous letters (hard to guess)', async () => {
+  expect(code).toMatch(/^[A-HJ-NP-Z]{6}$/)
+})
+
+test("live updates never carry another player's cards", async () => {
+  // Anna listens to every card change in the game, the way the app does.
+  const heard: string[] = []
+  await new Promise<void>((resolve) => {
+    anna
+      .channel(`spy:${gameId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'cards', filter: `game_id=eq.${gameId}` },
+        (msg) => heard.push((msg.new as { player_id: string }).player_id),
+      )
+      .subscribe((status) => status === 'SUBSCRIBED' && resolve())
+  })
+  // The GM kills a card of Ben's, then one of Anna's own (the control: proves
+  // she is actually listening).
+  expect(await rpcError(host, 'kill_active_card', { p_player_id: ids.Ben, p_cause: 'day_vote' })).toBeNull()
+  expect(await rpcError(host, 'kill_active_card', { p_player_id: ids.Anna, p_cause: 'day_vote' })).toBeNull()
+  await expect.poll(() => heard.length).toBeGreaterThan(0)
+  await new Promise((r) => setTimeout(r, 1500)) // let any stray update arrive
+  expect(heard.every((pid) => pid === ids.Anna), 'heard about someone else').toBe(true)
+  await anna.removeAllChannels()
+})
+
+test('once the game ends, every player may see all cards', async () => {
+  expect(await rpcError(host, 'end_game', { p_game_id: gameId, p_result: 'Test over' })).toBeNull()
+  const { data: cards } = await anna.from('cards').select('id').eq('game_id', gameId)
+  expect(cards).toHaveLength(8)
+})

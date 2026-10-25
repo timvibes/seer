@@ -179,7 +179,6 @@ function App() {
           roles={roles}
           userId={userId}
           onLeave={leave}
-          onQuit={quitCurrentGame}
         />
       )}
 

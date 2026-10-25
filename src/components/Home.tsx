@@ -179,6 +179,7 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
+              maxLength={24}
               autoFocus={fromQr}
               className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-ink"
               required
