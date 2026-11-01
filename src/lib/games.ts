@@ -457,3 +457,35 @@ export function subscribeToCards(gameId: string, onChange: () => void): () => vo
     supabase.removeChannel(channel)
   }
 }
+
+// GM: privately reveal a night result to the player entitled to it (D24) — the
+// Gargoyle's check of `targetId`, or the Gravekeeper's answer. The server works out
+// the answer itself and writes it where only that player's phone can read it.
+export async function sendReveal(
+  gameId: string,
+  kind: 'gargoyle' | 'gravekeeper',
+  targetId: string | null,
+): Promise<void> {
+  const { error } = await supabase.rpc('send_reveal', {
+    p_game_id: gameId,
+    p_kind: kind,
+    p_target: targetId,
+  })
+  if (error) throw error
+}
+
+// A player's phone: hear reveals sent to it (RLS delivers only this player's own).
+export function subscribeToReveals(playerId: string, onReveal: (text: string) => void): () => void {
+  const channel = supabase
+    .channel(`reveals:${playerId}`)
+    .on(
+      'postgres_changes',
+      { event: 'INSERT', schema: 'public', table: 'reveals', filter: `player_id=eq.${playerId}` },
+      (msg) => onReveal((msg.new as { text: string }).text),
+    )
+    .subscribe()
+
+  return () => {
+    supabase.removeChannel(channel)
+  }
+}

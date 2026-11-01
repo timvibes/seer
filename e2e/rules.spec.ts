@@ -21,6 +21,8 @@ test.describe('dealing', () => {
   test('the Demon Hunter is never dealt onto a wolf player', () => neverPaired('demon_hunter', 'blood_moon_apostle'))
   test('the Blood Moon Apostle counts as a wolf for the Seer pairing rule', () =>
     neverPaired('seer', 'blood_moon_apostle'))
+  test('the Gargoyle is never dealt onto a player with another wolf card', () =>
+    neverPaired('gargoyle', 'blood_moon_apostle'))
 
   test('the Blood Moon roles exist with the right team and special status', async () => {
     const t = await table(2)
@@ -161,7 +163,63 @@ test.describe('Blood Moon Apostle', () => {
     const { t, apostle, others } = await apostleTable(true)
     const before = await committedSeq(t)
     await voteOut(t, apostle, [others[0], others[1]])
-    expect(await deathsSince(t, before)).toEqual([{ player_id: apostle, cause: 'day_vote' }])
+    expect(await deathsSince(t, before)).toEqual([{ player_id: apostle, cause: 'day_vote', role: 'blood_moon_apostle' }])
+  })
+})
+
+test.describe('Gravewatch', () => {
+  test('a death records which card died', async () => {
+    const t = await table(4)
+    const picks = await arrange(t, ['werewolf'], ['werewolf'])
+    await start(t)
+    await resolveNight(t, {})
+    const voters = t.seats.filter((s) => s.id !== picks.werewolf).slice(0, 2).map((s) => s.id)
+    const before = await committedSeq(t)
+    await call(t.host, 'resolve_vote', {
+      p_game_id: t.gameId,
+      p_votes: { [picks.werewolf]: voters },
+      p_accused: null,
+    })
+    expect(await deathsSince(t, before)).toEqual([
+      { player_id: picks.werewolf, cause: 'day_vote', role: 'werewolf' },
+    ])
+  })
+
+  // The Gravekeeper's answer, as sent to its phone, after a given day-1 vote.
+  async function gravekeeperAnswer(voteOut: 'wolf' | 'villager' | 'nobody') {
+    const t = await table(5)
+    const picks = await arrange(t, ['gravekeeper', 'werewolf'], ['gravekeeper', 'werewolf'])
+    const cs = await cards(t)
+    const villager = t.seats.find((s) =>
+      cs.filter((c) => c.player_id === s.id).every((c) => c.role === 'villager'),
+    )!
+    await start(t)
+    await expect(
+      call(t.host, 'send_reveal', { p_game_id: t.gameId, p_kind: 'gravekeeper', p_target: null }),
+    ).rejects.toThrow(/night 2/)
+    await resolveNight(t, {})
+    const target = voteOut === 'wolf' ? picks.werewolf : villager.id
+    const voters = t.seats.filter((s) => s.id !== target).slice(0, 2).map((s) => s.id)
+    await call(t.host, 'resolve_vote', {
+      p_game_id: t.gameId,
+      p_votes: voteOut === 'nobody' ? {} : { [target]: voters },
+      p_accused: null,
+    })
+    await call(t.host, 'advance_phase', { p_game_id: t.gameId })
+    await call(t.host, 'send_reveal', { p_game_id: t.gameId, p_kind: 'gravekeeper', p_target: null })
+    const keeper = t.seats.find((s) => s.id === picks.gravekeeper)!
+    const { data } = await keeper.client.from('reveals').select('text').eq('game_id', t.gameId)
+    return data!.map((r) => r.text)
+  }
+
+  test('the Gravekeeper learns a voted-out wolf card was a Wolf', async () => {
+    expect(await gravekeeperAnswer('wolf')).toEqual(["Yesterday's vote: a Wolf card"])
+  })
+  test('the Gravekeeper learns a voted-out villager card was a Villager', async () => {
+    expect(await gravekeeperAnswer('villager')).toEqual(["Yesterday's vote: a Villager card"])
+  })
+  test('the Gravekeeper learns when no card died in the vote', async () => {
+    expect(await gravekeeperAnswer('nobody')).toEqual(["Yesterday's vote: no card died"])
   })
 })
 

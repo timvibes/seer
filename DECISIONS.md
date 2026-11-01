@@ -7,6 +7,50 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D24 — Gravewatch theme; private reveals on the GM's phone or the player's ✅
+*2026-11-01*
+
+Second theme from the roles spec (rules in GAME_RULES.md → "Theme roles — Gravewatch"):
+- **Gargoyle** (lone wolf, nightly exact-role check). Doesn't know the pack, the pack doesn't know it (spec
+  Q1). **When it joins the pack's kill is a GM setting** (Tim: "program it so we can change it"):
+  `gargoyle_joins_pack` = `no_active_wolves` (default — once no other player has an active wolf card) or
+  `all_wolf_cards_dead` (the spec's version, which can leave kill-less nights since reserve wolves can't
+  kill). Never dealt onto a player holding another wolf card.
+- **Gravekeeper** (Village special): reads the **team of the card** that died in the previous day's vote —
+  any wolf card → Wolf, any village card → Villager; never the bottom card; nothing died → "No card died"
+  (spec Q2, Tim's call). Only `day_vote` deaths count.
+- **Offered at every size 6–10:** Standard deck with one plain Werewolf → Gargoyle, one Villager →
+  Gravekeeper.
+- **Private reveals, chosen each time by the GM** (Tim: offline today, online later):
+  1. **Show on my screen** — the GM's phone shows only that one role, full-screen, tap to hide.
+  2. **Send to their phone** — the player's phone shows it for 5 s. The **server** computes the answer and
+     delivers it to that player's phone only (RLS, like the cards) — a secret that must never reach
+     another device, so it goes into the security tests.
+  The Gargoyle gets both; the Gravekeeper gets the hand-signal instruction (thumbs down / up / flat) plus
+  "Send to their phone". Sending suits online play — at a table a phone lighting up at night (or a
+  neighbour moving) gives away who is acting; Tim agrees, so offline play uses the GM's screen or hands.
+  The Seer could later get "Send to their phone" too (BACKLOG).
+
+**Built (2026-11-01), migrations 0033–0034:**
+- 0033: the two roles; deal_game never pairs the Gargoyle with another wolf card (always, not a setting);
+  `record_death` stamps the dying card's `role` into the death event (the Gravekeeper needs it — once a card
+  is dead the cards table can't say which of a player's two it was).
+- 0034: the `reveals` table — RLS lets a player read only rows for their own seat; `select` granted to
+  `authenticated` only; in the realtime publication (Realtime honours RLS). `send_reveal(game, kind, target)`
+  is host-only, night-only, and computes the text itself from the cards/log, writing it only for the player
+  who actually holds the active Gargoyle / Gravekeeper card.
+- Console: the Gargoyle step (after the wolves) and the Gravekeeper step (after the Seer) return a `reveal`
+  rendered as a card with "Show on my screen" (Gargoyle only) and "Send to their phone"; `RevealScreen` is
+  the full-screen view (the GM's console is replaced entirely while it shows); the phone listens via
+  `usePhoneReveal` and shows a reveal for 5 s. The wolves' step excludes the Gargoyle until it joins (per
+  `gargoyle_joins_pack`) and tells the GM when it does. Rewind timeline labels both roles.
+- Tests: security (a reveal reaches only its player, incl. realtime; players can't send or forge one; no
+  login gets nothing; `reveals` in the outsiders check), rules (pairing, the death's card role, the
+  Gravekeeper's three answers), app (`e2e/gravewatch.spec.ts`: both reveal paths, the join setting both
+  ways, the Gravekeeper night 1 → vote → night 2). 49/49 pass.
+
+---
+
 ## D23 — New roles come as themes; Blood Moon first; one card per player per night ✅
 *2026-10-25*
 

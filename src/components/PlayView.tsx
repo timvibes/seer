@@ -28,6 +28,8 @@ import { SpeakingTimer } from './SpeakingTimer'
 import { Roster } from './Roster'
 import { PlayerHand } from './PlayerHand'
 import { NightStage } from './NightStage'
+import { RevealScreen } from './RevealScreen'
+import { usePhoneReveal } from '../lib/usePhoneReveal'
 import { PhaseTransition } from './PhaseTransition'
 import { Overflow, type OverflowItem } from './Overflow'
 import { gameSettings } from '../lib/settings'
@@ -224,7 +226,17 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
     ? ((dayBefore.find((e) => e.type === 'blood_moon_curse')?.payload as { player_id?: string })
         ?.player_id ?? null)
     : null
-  const night = useNight(game, players, cards, roles, isHost, sealed, cursedId)
+  // Gravewatch (D24): the role of the card that died in the day's vote, for the
+  // Gravekeeper (null = no card died; the death event records the card's role).
+  const votedCard =
+    (dayBefore.find((e) => e.type === 'death' && (e.payload as { cause?: string }).cause === 'day_vote')
+      ?.payload as { role?: string } | undefined)?.role ?? null
+  const night = useNight(game, players, cards, roles, isHost, sealed, cursedId, votedCard)
+  // A private reveal (D24): the GM full-screening one on their own phone, and a
+  // player's phone showing one the GM sent it.
+  const [shown, setShown] = useState<string | null>(null)
+  const myPlayerId = isHost ? null : (players.find((p) => p.user_id === userId)?.id ?? null)
+  const phoneReveal = usePhoneReveal(myPlayerId)
 
   // --- Player view: their own two cards as a fanned hand, read-only in play ---
   if (!isHost) {
@@ -242,6 +254,14 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
     const dawnGate = game.phase_kind === 'day' && game.night_shown === false
     return (
       <div className="w-full max-w-sm space-y-5">
+        {phoneReveal.text && (
+          <RevealScreen
+            text={phoneReveal.text}
+            caption="Only you can see this — it hides in a few seconds."
+            testId="phone-reveal"
+            onHide={phoneReveal.hide}
+          />
+        )}
         {me && (
           <p className="flex items-baseline gap-2 text-title">
             <span
@@ -287,6 +307,13 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
 
   // --- Host view: live play, or a private preview while reversing ---
   const previewing = draftSeq !== null
+
+  // The GM holding up their phone to one player: ONLY the role, nothing else.
+  if (shown) {
+    return (
+      <RevealScreen text={shown} caption="Tap to hide" testId="reveal-screen" onHide={() => setShown(null)} />
+    )
+  }
 
   // "The Fall": when the committed phase changes under us, take over the whole
   // viewport with the transition until the GM taps in. Suppressed during a
@@ -442,7 +469,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
           steps (playtest, 2026-10-25). Renders nothing until a condition holds. */}
       {!isNight && <WinCheck game={game} cards={cards} roles={roles} />}
       {isNight ? (
-        <NightStage night={night} rows={rows} />
+        <NightStage night={night} gameId={game.id} onShow={setShown} rows={rows} />
       ) : currentShot ? (
         // Owed shots interrupt the day until the chain clears.
         <ShotResolver

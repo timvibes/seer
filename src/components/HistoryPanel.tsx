@@ -137,6 +137,29 @@ export function HistoryPanel({ game, players, cards, roles, draftSeq, onJump }: 
         detail: n.charm_active === false ? 'not active' : target(n.charm_target, 'charmed'),
       })
     }
+    if (has('gargoyle')) {
+      const read = n.gargoyle_read ? ` (${roles[n.gargoyle_read]?.name ?? n.gargoyle_read})` : ''
+      lines.push({
+        role: 'Gargoyle',
+        detail:
+          n.gargoyle_active === false
+            ? 'not active'
+            : n.gargoyle_target
+              ? `checked Player ${seat(n.gargoyle_target)}${read}`
+              : 'skipped',
+      })
+    }
+    if (has('gravekeeper')) {
+      lines.push({
+        role: 'Gravekeeper',
+        detail:
+          n.gravekeeper_active === false || !n.gravekeeper_read
+            ? 'not active'
+            : n.gravekeeper_read === 'none'
+              ? 'learned: no card died in the vote'
+              : `learned: the voted card was a ${n.gravekeeper_read === 'wolf' ? 'Wolf' : 'Villager'}`,
+      })
+    }
     if (has('seer')) {
       const read = n.seer_read ? ` (${n.seer_read})` : ''
       lines.push({

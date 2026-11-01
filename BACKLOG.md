@@ -10,6 +10,8 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **"Send to their phone" for the Seer (online play).** Once Gravewatch's private reveal exists (D24), the
+  Seer's good/evil read could be sent to the Seer's phone the same way, for online games. (2026-11-01.)
 - **Card art for the Blood Moon roles (very late — with the UX/UI redesign).** `blood_moon_apostle.png`
   and `demon_hunter.png` in `public/cards` (D23). Tim may redesign all the cards in the redesign, so this
   waits for it; until then those two cards show their name on a dark background. (2026-11-01.)

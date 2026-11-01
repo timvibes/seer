@@ -232,6 +232,39 @@ roles spec v0.1". The Demon Hunter replaces the Priest **only** in this theme.)*
     shoots; a hunted Charming Wolf's link does not fire (not a daytime removal).
   - Called on night 1 too (theatre — no action).
 
+### Theme roles — Gravewatch (6–10 players)
+
+The **Gravewatch** theme takes the Standard deck for the table size and swaps **one plain Werewolf
+→ Gargoyle** and **one Villager → Gravekeeper**. *(From the "new roles spec v0.1".)*
+
+- **Gargoyle** *(Wolf; not a special role; reads evil)* — a **lone wolf**. Each night it wakes
+  **alone** and checks one living player other than itself, learning the **exact role of their
+  active card** (as it stood at the start of the night). It does **not** wake with the pack, the
+  pack doesn't know who it is, and it doesn't know the pack. It **joins the pack's kill** (still
+  checking too) once the rest of the pack is gone — when exactly is a **GM setting**:
+  - *once no other player has an active wolf card* **(default)**, or
+  - *once every other wolf card is dead*, reserve cards included (the spec's version — note that a
+    reserve wolf can't kill either, so this can leave nights with no kill at all).
+
+  **Dealing:** never on the same player as another wolf card. Checks from the night it's active
+  (a card flipped up at night checks from the next night). The Priest and Seer treat it as a wolf.
+- **Gravekeeper** *(Village; **special role**; reads good)* — each night (from night 2; called on
+  night 1 as theatre) learns the **team of the card that died in the previous day's vote**: any
+  wolf card (the Gargoyle included) → **"Wolf"**; any village card → **"Villager"**. It reads the
+  card that died, never the bottom card — *Villager on top, Wolf underneath, the Villager card is
+  voted out → "Villager"*. If no card died in the vote (no vote, a tie, the Village Recluse's
+  survival, the day ended by a sacrifice) → **"No card died"**. Only `day_vote` deaths count — not
+  sacrifices, shots or links. At the table the GM signals it: **thumbs down** = Wolf, **thumbs up**
+  = Villager, **flat hand** = no card died.
+
+**Showing a role privately.** An exact role (the Gargoyle's check) is hard to signal by hand, so
+the GM can, **each time**, either **show it on the GM's own phone** (full-screen, only that role —
+nothing else of the console visible — tap to hide) or **send it to the player's phone** (shown for
+5 seconds, then hidden; the server works out the answer and sends it to that player's phone only).
+The Gravekeeper's answer is signalled by hand at the table and can also be sent to the phone.
+*Sending to a phone suits online play: at a real table a phone lighting up at night can give away
+who is acting, so in person the GM's screen or a hand signal is safer.*
+
 ### Overlay abilities (not cards)
 
 Distinct from the two role cards, some abilities sit **on top of** a player and can't be
@@ -314,6 +347,8 @@ later D9 target.)*
    **① Guardian Angel** protects → **② Werewolves** pick a victim → **③ Seer** inspects →
    **④ Witch** (if applicable, and told the victim only while her save potion remains) →
    **⑤ Demon Hunter** hunts (Blood Moon theme only).
+   *(Gravewatch adds the **Gargoyle** check after the Werewolves and before the Seer, and the
+   **Gravekeeper** after the Seer and before the Witch.)*
    *(The **pack** at the Werewolves step = only players whose **active/top card is a Werewolf**;
    a wolf card sitting in reserve does not join the pack until it flips up. The wolves **meet for
    the first time on night 1** — not at deal — and see each other's **active** identities only.)*

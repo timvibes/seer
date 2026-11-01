@@ -157,6 +157,7 @@ export function Lobby({ game, isHost, roles, initialSize, initialScenario, onLea
   const [bbw, setBbw] = useState(seed.bbw)
   const [charming, setCharming] = useState(seed.charming)
   const [apostle, setApostle] = useState(seed.apostle)
+  const [gargoyle, setGargoyle] = useState(seed.gargoyle)
   const [settings, setSettings] = useState<GameSettings>(presetSettings(seed))
   const [dealing, setDealing] = useState(false)
   const [dealError, setDealError] = useState<string | null>(null)
@@ -179,6 +180,7 @@ export function Lobby({ game, isHost, roles, initialSize, initialScenario, onLea
     setBbw(p.bbw)
     setCharming(p.charming)
     setApostle(p.apostle)
+    setGargoyle(p.gargoyle)
     setSettings((s) => ({
       ...s,
       specials_remaining_to_win: p.specialsRemainingToWin,
@@ -198,9 +200,11 @@ export function Lobby({ game, isHost, roles, initialSize, initialScenario, onLea
     ...(bbw ? ['big_bad_wolf'] : []),
     ...(charming ? ['charming_wolf'] : []),
     ...(apostle ? ['blood_moon_apostle'] : []),
+    ...(gargoyle ? ['gargoyle'] : []),
   ]
   const specialsCount = specialRoles.filter((r) => specials[r.key]).length
-  const wolvesTotal = plainWolves + (bbw ? 1 : 0) + (charming ? 1 : 0) + (apostle ? 1 : 0)
+  const wolvesTotal =
+    plainWolves + (bbw ? 1 : 0) + (charming ? 1 : 0) + (apostle ? 1 : 0) + (gargoyle ? 1 : 0)
   const capacity = 2 * players.length - 2 // max non-villager cards (≥1 double villager)
   const villagers = 2 * players.length - chosen.length
   const overfilled = chosen.length > capacity
@@ -434,7 +438,27 @@ export function Lobby({ game, isHost, roles, initialSize, initialScenario, onLea
               <input type="checkbox" checked={apostle} onChange={(e) => setApostle(e.target.checked)} />
               <span>{roles.blood_moon_apostle?.emoji} Blood Moon Apostle</span>
             </label>
+            <label className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-label text-ink">
+              <input type="checkbox" checked={gargoyle} onChange={(e) => setGargoyle(e.target.checked)} />
+              <span>{roles.gargoyle?.emoji} Gargoyle</span>
+            </label>
           </div>
+          {gargoyle && (
+            <label className="flex items-center justify-between gap-2 text-label text-ink">
+              <span>Gargoyle joins the kill</span>
+              <select
+                data-testid="gargoyle-joins"
+                value={settings.gargoyle_joins_pack}
+                onChange={(e) =>
+                  setSetting('gargoyle_joins_pack', e.target.value as GameSettings['gargoyle_joins_pack'])
+                }
+                className="rounded-lg border border-line bg-surface px-2 py-1 text-ink"
+              >
+                <option value="no_active_wolves">when no other wolf is active</option>
+                <option value="all_wolf_cards_dead">when every other wolf card is dead</option>
+              </select>
+            </label>
+          )}
         </Section>
 
         <Section

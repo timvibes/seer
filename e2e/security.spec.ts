@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { phone, rpcError } from './support/supabase.ts'
+import { arrange, call, start, table, type Table } from './support/game.ts'
 
 // Security & anti-cheat (DECISIONS D21/D22). These talk to the server directly,
 // the way a player with developer tools could — no app in between. Every attack
@@ -76,7 +77,7 @@ test("a player can't read the game log (night actions, Seer reads)", async () =>
 })
 
 test("someone who never joined can't see the game at all", async () => {
-  for (const table of ['games', 'players', 'cards', 'game_events']) {
+  for (const table of ['games', 'players', 'cards', 'game_events', 'reveals']) {
     for (const c of [outsider, nobody]) {
       const { data } = await c.from(table).select('*')
       expect(data ?? [], `${table} leaked`).toHaveLength(0)
@@ -214,4 +215,64 @@ test('once the game ends, every player may see all cards', async () => {
   expect(await rpcError(host, 'end_game', { p_game_id: gameId, p_result: 'Test over' })).toBeNull()
   const { data: cards } = await anna.from('cards').select('id').eq('game_id', gameId)
   expect(cards).toHaveLength(8)
+})
+
+// "Send to their phone" (D24): a private night result goes to ONE player's phone —
+// never to anyone else's, and only the GM can send it.
+test.describe('private reveals', () => {
+  async function gargoyleGame() {
+    const t = await table(5)
+    const picks = await arrange(t, ['gargoyle', 'gravekeeper'], ['gargoyle', 'gravekeeper'])
+    await start(t)
+    const gargoyle = t.seats.find((s) => s.id === picks.gargoyle)!
+    const others = t.seats.filter((s) => s.id !== picks.gargoyle)
+    return { t, gargoyle, others, gravekeeper: picks.gravekeeper }
+  }
+  const reveals = async (s: Table['seats'][number], t: Table) =>
+    (await s.client.from('reveals').select('text').eq('game_id', t.gameId)).data ?? []
+
+  test("the Gargoyle's check reaches the Gargoyle's phone, and nobody else's", async () => {
+    const { t, gargoyle, others } = await gargoyleGame()
+    // Another player listens on the live channel, the way the app does.
+    const spy = others[1]
+    const heard: string[] = []
+    await new Promise<void>((resolve) => {
+      spy.client
+        .channel(`spy-reveals:${t.gameId}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'reveals' }, (m) =>
+          heard.push((m.new as { text: string }).text),
+        )
+        .subscribe((status) => status === 'SUBSCRIBED' && resolve())
+    })
+
+    await call(t.host, 'send_reveal', { p_game_id: t.gameId, p_kind: 'gargoyle', p_target: others[0].id })
+
+    const mine = await reveals(gargoyle, t)
+    expect(mine).toHaveLength(1)
+    expect(mine[0].text).toMatch(/^Player \d+ — /)
+    for (const s of others) expect(await reveals(s, t), `${s.name} could read it`).toHaveLength(0)
+    await new Promise((r) => setTimeout(r, 1500))
+    expect(heard, 'another phone was pushed the reveal').toHaveLength(0)
+    await spy.client.removeAllChannels()
+  })
+
+  test("players can't send reveals or write them, and no login gets nothing", async () => {
+    const { t, gargoyle, others } = await gargoyleGame()
+    const e = await rpcError(gargoyle.client, 'send_reveal', {
+      p_game_id: t.gameId,
+      p_kind: 'gargoyle',
+      p_target: others[0].id,
+    })
+    expect(e?.message).toMatch(/only the host/i)
+    const { error } = await gargoyle.client
+      .from('reveals')
+      .insert({ game_id: t.gameId, player_id: gargoyle.id, kind: 'gargoyle', text: 'forged' })
+    expect(error, 'a player wrote a reveal directly').not.toBeNull()
+    const nobody = await phone({ signIn: false })
+    expect(
+      await rpcError(nobody, 'send_reveal', { p_game_id: t.gameId, p_kind: 'gargoyle', p_target: others[0].id }),
+    ).not.toBeNull()
+    const { data } = await nobody.from('reveals').select('*')
+    expect(data ?? []).toHaveLength(0)
+  })
 })

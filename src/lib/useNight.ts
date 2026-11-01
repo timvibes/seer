@@ -9,7 +9,9 @@ export type NightStep =
   | 'guardian'
   | 'wolves'
   | 'charm'
+  | 'gargoyle'
   | 'seer'
+  | 'gravekeeper'
   | 'witch_save'
   | 'witch_kill'
   | 'demon_hunter'
@@ -39,6 +41,9 @@ export function useNight(
   // dies at dawn after the pack's final kill. The server enforces both.
   sealed = false,
   cursedId: string | null = null,
+  // Gravewatch (D24): the role of the card that died in the previous day's vote
+  // (null = no card died) — what the Gravekeeper learns.
+  votedCard: string | null = null,
 ) {
   const [nights, setNights] = useState<NightInputs[]>([])
   const [guardian, setGuardian] = useState('')
@@ -48,6 +53,7 @@ export function useNight(
   const [save, setSave] = useState(false)
   const [witchKill, setWitchKill] = useState('')
   const [hunt, setHunt] = useState('')
+  const [gargoyleTarget, setGargoyleTarget] = useState('')
   const [stepIndex, setStepIndex] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -69,6 +75,7 @@ export function useNight(
     setSave(false)
     setWitchKill('')
     setHunt('')
+    setGargoyleTarget('')
     setStepIndex(0)
     setError(null)
     // Critically including busy: resolve() only clears it on failure, because
@@ -86,7 +93,6 @@ export function useNight(
   const name = (pid: string) => players.find((p) => p.id === pid)?.display_name ?? '—'
 
   const guardianActive = living.some((p) => activeRoleOf(p.id) === 'guardian_angel') && !sealed
-  const wolvesActive = living.some((p) => isWolf(activeRoleOf(p.id)))
   const seerActive = living.some((p) => activeRoleOf(p.id) === 'seer') && !sealed
   const witchActive = living.some((p) => activeRoleOf(p.id) === 'witch') && !sealed
   const charmActive = living.some((p) => activeRoleOf(p.id) === 'charming_wolf')
@@ -114,6 +120,26 @@ export function useNight(
 
   const s = gameSettings(game)
   const firstNightQuiet = s.no_first_night_kill && game.phase_number === 1
+
+  // The Gargoyle (Gravewatch, D24): a lone wolf. It checks one player's exact role
+  // each night, alone, and joins the pack's kill only once the rest of the pack is
+  // gone — when exactly is a GM setting. Until then it is not part of the pack.
+  const gargoyleId = living.find((p) => activeRoleOf(p.id) === 'gargoyle')?.id ?? ''
+  const isPackWolf = (role?: string) => isWolf(role) && role !== 'gargoyle'
+  const gargoyleJoined =
+    !!gargoyleId &&
+    (s.gargoyle_joins_pack === 'all_wolf_cards_dead'
+      ? !cards.some((c) => !c.killed && isPackWolf(c.role))
+      : !living.some((p) => isPackWolf(activeRoleOf(p.id))))
+  const wolvesActive = living.some((p) => isPackWolf(activeRoleOf(p.id))) || gargoyleJoined
+  const gargoyleRead = gargoyleTarget ? (activeRoleOf(gargoyleTarget) ?? null) : null
+  // The Gravekeeper (D24): from night 2, the team of the card voted out yesterday.
+  const gravekeeperId = living.find((p) => activeRoleOf(p.id) === 'gravekeeper')?.id ?? ''
+  const gravekeeperRead: 'wolf' | 'villager' | 'none' = !votedCard
+    ? 'none'
+    : isWolf(votedCard)
+      ? 'wolf'
+      : 'villager'
   // Night 1 only, when enabled: open with the one-time Double Villager meet (they
   // wake and acknowledge each other; GAME_RULES / DECISIONS D16). Performed
   // regardless of how many Double Villagers there are, so the sleeping table can't
@@ -155,7 +181,9 @@ export function useNight(
     ...(inPool('guardian_angel') ? (['guardian'] as const) : []),
     ...(wolfInPool ? (['wolves'] as const) : []),
     ...(inPool('charming_wolf') ? (['charm'] as const) : []),
+    ...(inPool('gargoyle') ? (['gargoyle'] as const) : []),
     ...(inPool('seer') ? (['seer'] as const) : []),
+    ...(inPool('gravekeeper') ? (['gravekeeper'] as const) : []),
     ...(inPool('witch') ? (['witch_save'] as const) : []),
     ...(inPool('witch') ? (['witch_kill'] as const) : []),
     ...(inPool('demon_hunter') ? (['demon_hunter'] as const) : []),
@@ -168,27 +196,35 @@ export function useNight(
   const witchSaveReal = canSave // witch alive, potion unspent, a victim to save
   const witchKillReal = witchActive && !killUsed && !save
   const hunterReal = !!hunterId && huntAllowed && !sealed
-  const stepReal =
-    step === 'guardian'
-      ? guardianActive
-      : step === 'wolves'
-        ? wolvesActive
-        : step === 'charm'
-          ? charmActive
-          : step === 'seer'
-            ? seerActive
-            : step === 'witch_save'
-              ? witchSaveReal
-              : step === 'witch_kill'
-                ? witchKillReal
-                : step === 'demon_hunter'
-                  ? hunterReal
-                  : true
+  const gravekeeperReal = !!gravekeeperId && (game.phase_number ?? 0) >= 2 && !sealed
+  const stepReal = (
+    {
+      double_villagers: true,
+      guardian: guardianActive,
+      wolves: wolvesActive,
+      charm: charmActive,
+      gargoyle: !!gargoyleId,
+      seer: seerActive,
+      gravekeeper: gravekeeperReal,
+      witch_save: witchSaveReal,
+      witch_kill: witchKillReal,
+      demon_hunter: hunterReal,
+      resolve: true,
+    } satisfies Record<NightStep, boolean>
+  )[step]
 
   // The strip shows only when it's actually tappable (Tim, 2026-07-27): a theatre
   // step (role not in play) or the quiet first night has nothing to choose, so we
   // hide the roster rather than render a dead, confusing list.
-  const targetSteps: NightStep[] = ['guardian', 'wolves', 'charm', 'seer', 'witch_kill', 'demon_hunter']
+  const targetSteps: NightStep[] = [
+    'guardian',
+    'wolves',
+    'charm',
+    'gargoyle',
+    'seer',
+    'witch_kill',
+    'demon_hunter',
+  ]
   const stripActive =
     stepReal && targetSteps.includes(step) && !(step === 'wolves' && firstNightQuiet)
   // The Seer is a reveal, not a commit (Idea 1, 2026-07-27): once a player is
@@ -198,33 +234,58 @@ export function useNight(
     step === 'seer' && seerActive && seer && seerRead
       ? { name: name(seer), read: seerRead === 'evil' ? 'EVIL' : 'GOOD' }
       : null
-  const showStrip = stripActive && !seerVerdict
+  // The Gargoyle's check and the Gravekeeper's answer are shown privately (D24):
+  // on the GM's own screen, sent to the player's phone, or signalled by hand. The
+  // Gargoyle's, like the Seer's, collapses the roster once a player is tapped.
+  const seatNo = (pid: string) => players.find((p) => p.id === pid)?.seat ?? '?'
+  const reveal =
+    step === 'gargoyle' && gargoyleId && gargoyleTarget && gargoyleRead
+      ? {
+          kind: 'gargoyle' as const,
+          title: `Player ${seatNo(gargoyleTarget)} · ${name(gargoyleTarget)}`,
+          text: roles[gargoyleRead]?.name ?? gargoyleRead,
+          hint: 'Show the Gargoyle this role. Tap to change.',
+          targetId: gargoyleTarget,
+          onScreen: true,
+        }
+      : step === 'gravekeeper' && gravekeeperReal
+        ? {
+            kind: 'gravekeeper' as const,
+            title: "Yesterday's vote",
+            text:
+              gravekeeperRead === 'wolf'
+                ? 'Wolf'
+                : gravekeeperRead === 'villager'
+                  ? 'Villager'
+                  : 'No card died',
+            hint:
+              gravekeeperRead === 'wolf'
+                ? 'Signal: thumbs down.'
+                : gravekeeperRead === 'villager'
+                  ? 'Signal: thumbs up.'
+                  : 'Signal: flat hand.',
+            targetId: null,
+            onScreen: false,
+          }
+        : null
+  const showStrip = stripActive && !seerVerdict && !(reveal && reveal.kind === 'gargoyle')
 
-  const selectedId =
-    step === 'guardian'
-      ? guardian
-      : step === 'wolves'
-        ? wolf
-        : step === 'charm'
-          ? charm
-          : step === 'seer'
-            ? seer
-            : step === 'witch_kill'
-              ? witchKill
-              : step === 'demon_hunter'
-                ? hunt
-                : ''
+  // Each targeting step's current pick (and its setter, for `select`).
+  const picks: Partial<Record<NightStep, [string, (id: string) => void]>> = {
+    guardian: [guardian, setGuardian],
+    wolves: [wolf, setWolf],
+    charm: [charm, setCharm],
+    gargoyle: [gargoyleTarget, setGargoyleTarget],
+    seer: [seer, setSeer],
+    witch_kill: [witchKill, setWitchKill],
+    demon_hunter: [hunt, setHunt],
+  }
+  const selectedId = picks[step]?.[0] ?? ''
 
   // Tapping the selected player again clears the choice — so "no one" is always
   // reachable without hunting for a separate control.
   function select(playerId: string) {
-    const next = playerId === selectedId ? '' : playerId
-    if (step === 'guardian') setGuardian(next)
-    else if (step === 'wolves') setWolf(next)
-    else if (step === 'charm') setCharm(next)
-    else if (step === 'seer') setSeer(next)
-    else if (step === 'witch_kill') setWitchKill(next)
-    else if (step === 'demon_hunter') setHunt(next)
+    picks[step]?.[1](playerId === selectedId ? '' : playerId)
   }
 
   // The Guardian can't protect the same player two nights running; the Demon
@@ -234,31 +295,32 @@ export function useNight(
       ? [lastGuard]
       : step === 'demon_hunter' && stripActive
         ? [hunterId]
-        : []
-  const disabledLabel = step === 'demon_hunter' ? 'the Demon Hunter' : 'guarded last night'
+        : step === 'gargoyle' && stripActive
+          ? [gargoyleId]
+          : []
+  const disabledLabel =
+    step === 'demon_hunter' ? 'the Demon Hunter' : step === 'gargoyle' ? 'the Gargoyle' : 'guarded last night'
 
   // ── Display for Treatment A (D16 step 2): the step owns the screen. `role` and
   // its call/payload lead; the strip is a subordinate tap surface. When a step is
   // theatre, these words fill the space the inert strip vacates.
   const attackSentence = attackLine.charAt(0).toUpperCase() + attackLine.slice(1) + '.'
 
-  const roleOf = (st: NightStep): string | null =>
-    st === 'double_villagers'
-      ? 'Double Villagers'
-      : st === 'guardian'
-      ? 'Guardian Angel'
-      : st === 'wolves'
-        ? 'Wolves'
-        : st === 'charm'
-          ? 'Charming Wolf'
-          : st === 'seer'
-            ? 'Seer'
-            : st === 'witch_save' || st === 'witch_kill'
-              ? 'Witch'
-              : st === 'demon_hunter'
-                ? 'Demon Hunter'
-                : null
-  const role = roleOf(step)
+  const role = (
+    {
+      double_villagers: 'Double Villagers',
+      guardian: 'Guardian Angel',
+      wolves: 'Wolves',
+      charm: 'Charming Wolf',
+      gargoyle: 'Gargoyle',
+      seer: 'Seer',
+      gravekeeper: 'Gravekeeper',
+      witch_save: 'Witch',
+      witch_kill: 'Witch',
+      demon_hunter: 'Demon Hunter',
+      resolve: null,
+    } satisfies Record<NightStep, string | null>
+  )[step]
 
   // The call prompt (`action`) is the line the GM says aloud — Tim's per-role
   // scripts (DECISIONS 16d), each opening with the role's wake call. It stays
@@ -287,9 +349,16 @@ export function useNight(
   } else if (step === 'charm') {
     action = 'Charming Wolf, open your eyes. Who do you want to charm this night?'
     if (!charmActive) note = 'not active'
+  } else if (step === 'gargoyle') {
+    action = 'Gargoyle, open your eyes. Point to the player you want to look at.'
+    if (!gargoyleId) note = 'not active'
   } else if (step === 'seer') {
     action = 'Seer, open your eyes. Who do you want to inspect this night?'
     if (!seerActive) note = 'not active'
+  } else if (step === 'gravekeeper') {
+    action = 'Gravekeeper, open your eyes.'
+    if (!gravekeeperId) note = 'not active'
+    else if ((game.phase_number ?? 0) < 2) note = 'learns from night 2 — give no signal'
   } else if (step === 'witch_save') {
     action =
       'Witch, open your eyes. The following player got attacked last night. Do you want to save that player?'
@@ -322,11 +391,21 @@ export function useNight(
     relay = `Deaths: ${deaths.length ? deaths.join(', ') : 'none'}`
   }
 
-  const villageSteps: NightStep[] = ['guardian', 'seer', 'witch_save', 'witch_kill', 'demon_hunter']
+  const villageSteps: NightStep[] = [
+    'guardian',
+    'seer',
+    'gravekeeper',
+    'witch_save',
+    'witch_kill',
+    'demon_hunter',
+  ]
   if (sealed && villageSteps.includes(step)) {
     note = 'sealed by the Blood Moon — give the blocked signal'
     payload = null
     relay = null
+  }
+  if (step === 'wolves' && gargoyleJoined && !firstNightQuiet) {
+    relay = 'The Gargoyle wakes with the pack now — the rest of the pack is gone.'
   }
   if (step === 'wolves' && cursedId) {
     relay = `${name(cursedId)} is the cursed last wolf — one final kill, then it dies at dawn.`
@@ -360,6 +439,10 @@ export function useNight(
                 ? selectedId
                   ? 'Done'
                   : 'No inspection'
+                : step === 'gargoyle'
+                  ? selectedId
+                    ? 'Done'
+                    : 'No check'
                 : step === 'witch_kill'
                   ? targetLabel('Poison')
                   : step === 'demon_hunter'
@@ -389,6 +472,11 @@ export function useNight(
         demon_hunter_active: hunterReal,
         charm_active: charmActive,
         dv_revealed: dvMeet,
+        gargoyle_target: gargoyleTarget || null,
+        gargoyle_read: gargoyleId ? gargoyleRead : null,
+        gargoyle_active: !!gargoyleId,
+        gravekeeper_active: gravekeeperReal,
+        gravekeeper_read: gravekeeperReal ? gravekeeperRead : null,
       })
     } catch (e) {
       setError((e as Error).message)
@@ -405,6 +493,7 @@ export function useNight(
     relay,
     showStrip,
     seerVerdict,
+    reveal,
     stripActive,
     selectedId: selectedId || null,
     disabledIds,

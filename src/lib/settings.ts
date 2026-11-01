@@ -6,6 +6,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   forbid_ga_wolf: true,
   forbid_seer_wolf: true,
   forbid_dh_wolf: true,
+  gargoyle_joins_pack: 'no_active_wolves',
   witch_told_when_protected: false,
   specials_remaining_to_win: 1,
   quiet_nights_to_win: 3,

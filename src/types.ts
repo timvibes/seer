@@ -3,6 +3,9 @@ export type GameSettings = {
   forbid_ga_wolf: boolean
   forbid_seer_wolf: boolean
   forbid_dh_wolf: boolean // Demon Hunter never on a wolf player (D23)
+  // When the Gargoyle (a lone wolf, D24) joins the pack's kill: once no other player
+  // has an active wolf card, or once every other wolf card is dead (reserves too).
+  gargoyle_joins_pack: 'no_active_wolves' | 'all_wolf_cards_dead'
   witch_told_when_protected: boolean
   specials_remaining_to_win: number
   quiet_nights_to_win: number
@@ -112,6 +115,13 @@ export type NightInputs = {
   hunt_target?: string | null
   demon_hunter_active?: boolean
   sealed?: boolean // set by the server on a Blood Moon sealed night
+  // Gravewatch (D24): the Gargoyle's check (target + the role it read) and the
+  // Gravekeeper's answer, recorded for the Rewind timeline.
+  gargoyle_target?: string | null
+  gargoyle_read?: string | null
+  gargoyle_active?: boolean
+  gravekeeper_active?: boolean
+  gravekeeper_read?: 'wolf' | 'villager' | 'none' | null
 }
 
 // A death the night produced, stamped into the night record for the day reveal.

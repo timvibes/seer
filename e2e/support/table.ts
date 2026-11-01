@@ -116,6 +116,21 @@ export async function nightUntil(gm: Page, role: string) {
   throw new Error(`The night never reached the ${role} step`)
 }
 
+// Tap through the rest of the night (choosing nothing) and resolve it into the day.
+export async function nightToDawn(gm: Page) {
+  const action = gm.getByTestId('night-action')
+  for (let i = 0; i < 12; i++) {
+    if (await gm.getByTestId('witch-no-save').isVisible()) {
+      await gm.getByTestId('witch-no-save').click()
+      continue
+    }
+    const resolving = ((await action.textContent()) ?? '').startsWith('Resolve night')
+    await action.click()
+    if (resolving) return
+  }
+  throw new Error('The night never reached its resolve step')
+}
+
 // Set up a dealt table and start it: create (size, scenario) → everyone joins →
 // deal, redealing until `cast` can be cast from the deal → each cast player makes
 // their card active → start. Returns the pages and the cast.
