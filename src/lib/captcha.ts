@@ -1,0 +1,50 @@
+// The "are you human?" check before a first anonymous sign-in (bot protection,
+// DECISIONS D25). Cloudflare Turnstile: usually invisible, occasionally one
+// checkbox, and only on a device's very first visit — after that the login
+// persists. Supabase verifies the token server-side once "Attack Protection" is on.
+//
+// The site key is public by design (it's bound to our domains in Cloudflare). The
+// automated tests run in `test` mode against the test project, which doesn't
+// require the check, so it's skipped there.
+const SITE_KEY = '0x4AAAAAAFvoCAeyeDI9VTyr'
+
+type Turnstile = {
+  render: (
+    el: HTMLElement,
+    opts: {
+      sitekey: string
+      appearance: 'interaction-only'
+      callback: (token: string) => void
+      'error-callback': () => void
+    },
+  ) => string
+}
+
+let scriptLoad: Promise<Turnstile> | null = null
+
+function loadTurnstile(): Promise<Turnstile> {
+  scriptLoad ??= new Promise((resolve, reject) => {
+    const s = document.createElement('script')
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
+    s.async = true
+    s.onload = () => resolve((window as unknown as { turnstile: Turnstile }).turnstile)
+    s.onerror = () => reject(new Error('Could not load the human check — check your connection'))
+    document.head.appendChild(s)
+  })
+  return scriptLoad
+}
+
+// A one-time token proving a human is here, or undefined where no check is needed
+// (test mode). Renders into `el`, which shows a checkbox only if Cloudflare asks.
+export async function humanCheckToken(el: HTMLElement): Promise<string | undefined> {
+  if (import.meta.env.MODE === 'test') return undefined
+  const turnstile = await loadTurnstile()
+  return new Promise((resolve, reject) => {
+    turnstile.render(el, {
+      sitekey: SITE_KEY,
+      appearance: 'interaction-only',
+      callback: resolve,
+      'error-callback': () => reject(new Error('The human check failed — reload and try again')),
+    })
+  })
+}

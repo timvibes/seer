@@ -276,3 +276,25 @@ test.describe('private reveals', () => {
     expect(data ?? []).toHaveLength(0)
   })
 })
+
+// Volume limits against bots and griefers (D25).
+test.describe('abuse limits', () => {
+  test('a GM can have at most 3 open games; closing one frees a slot', async () => {
+    const gm = await phone()
+    const ids: string[] = []
+    for (let i = 0; i < 3; i++) ids.push((await call(gm, 'create_game')).id)
+    expect((await rpcError(gm, 'create_game', {}))?.message).toMatch(/3 open games/)
+    await call(gm, 'close_game', { p_game_id: ids[0] })
+    expect(await rpcError(gm, 'create_game', {})).toBeNull()
+  })
+
+  test('a game takes at most 20 players', async () => {
+    const t = await table(20)
+    const extra = await phone()
+    const { data: g } = await t.host.from('games').select('code').eq('id', t.gameId).single()
+    const e = await rpcError(extra, 'join_game', { p_code: g!.code, p_display_name: 'Twenty-one' })
+    expect(e?.message).toMatch(/full/)
+    // Someone already seated still rejoins fine.
+    expect(await rpcError(t.seats[0].client, 'join_game', { p_code: g!.code, p_display_name: t.seats[0].name })).toBeNull()
+  })
+})

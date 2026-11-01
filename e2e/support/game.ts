@@ -25,8 +25,9 @@ export async function table(n: number): Promise<Table> {
   const seats: Seat[] = []
   for (let i = 0; i < n; i++) {
     const client = await phone()
-    await call(client, 'join_game', { p_code: game.code, p_display_name: NAMES[i] })
-    seats.push({ client, name: NAMES[i], id: '' })
+    const name = NAMES[i] ?? `Player ${i + 1}`
+    await call(client, 'join_game', { p_code: game.code, p_display_name: name })
+    seats.push({ client, name, id: '' })
   }
   const { data: ps } = await host.from('players').select('id, display_name').eq('game_id', game.id)
   for (const s of seats) s.id = ps!.find((p) => p.display_name === s.name)!.id

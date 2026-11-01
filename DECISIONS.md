@@ -7,6 +7,29 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D25 — Bot protection: a human check on first sign-in, plus server volume limits ✅
+*2026-11-01*
+
+Before playing with strangers online (D22 closed cheating; this closes volume abuse). Anyone could script
+unlimited anonymous logins, games, and fake lobby players.
+- **Human check (Cloudflare Turnstile + Supabase "Attack Protection").** On a device's very first visit the
+  app gets a Turnstile token (usually invisible; a checkbox only if Cloudflare asks) and passes it to
+  `signInAnonymously`; Supabase verifies it server-side and refuses logins without one. Once a device is
+  logged in it never sees the check again. The site key is public and committed (`src/lib/captcha.ts`,
+  domain-bound in Cloudflare: `double-werewolf.vercel.app` + `localhost`); the secret key lives only in the
+  Supabase dashboard (Tim entered it — never in chat or the repo). Skipped in `test` mode: the test project
+  doesn't require it, so the automated tests are unaffected. **Rollout order matters:** the app that sends
+  the token deploys first, then Attack Protection is switched on — the other way round, new visitors
+  couldn't log in.
+- **Server limits (0036):** a GM may have at most **3 open games** (lobby/dealing/in play) created in the
+  last 24 h — older forgotten games don't count, so nobody is locked out by stale tests; at most **20
+  players per game** (seated players still rejoin). Security tests cover both.
+- Also: Vite updated (8.3.5) — the 4 `npm audit` advisories (dev server only) are gone.
+- Not done (judged unnecessary for now): rate-limiting join attempts (6-letter codes make guessing
+  impractical), automatic clean-up of old games.
+
+---
+
 ## D24 — Gravewatch theme; private reveals on the GM's phone or the player's ✅
 *2026-11-01*
 

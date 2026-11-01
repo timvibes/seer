@@ -97,8 +97,16 @@ export async function readDeal(gm: Page): Promise<DealtPlayer[]> {
 
 // A player brings a card forward on the pick screen. The reserve card is tucked
 // up-right behind the active one, so tap its exposed top edge.
-export async function pickActive(page: Page, role: string) {
+export async function pickActive(page: Page, role: string, dealt?: DealtPlayer) {
   const hand = page.getByTestId('hand-card')
+  // After a redeal a phone can still show the previous deal for a moment; wait
+  // until it shows exactly the cards the GM dealt before deciding what to tap.
+  if (dealt) {
+    const want = dealt.cards.map((c) => c.role).sort()
+    await expect
+      .poll(() => hand.evaluateAll((els) => els.map((e) => e.getAttribute('data-role')).sort()))
+      .toEqual(want)
+  }
   if ((await hand.and(page.locator(`[data-role="${role}"][data-state="active"]`)).count()) > 0) return
   const reserve = hand.and(page.locator(`[data-role="${role}"][data-state="reserve"]`))
   const box = (await reserve.boundingBox())!
@@ -165,7 +173,7 @@ export async function playTable<C extends Record<string, DealtPlayer>>(
   }
   if (!c) throw new Error('No castable deal after 20 redeals')
   const want = picks(c)
-  for (const [p, role] of want) await pickActive(phoneOf(p.name), role)
+  for (const [p, role] of want) await pickActive(phoneOf(p.name), role, p)
   await expect
     .poll(async () => {
       const now = await readDeal(gm)

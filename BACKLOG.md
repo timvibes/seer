@@ -53,7 +53,7 @@ phase, scan this list and pull in anything that now fits.
     must show only the role name, full-screen, and hide itself afterwards.
   - The Hunter's trigger list is explicit: Black Bat's `reflect` must be added to it.
   - Simultaneous wins in general (not just the Blood Moon curse): decide a rule if it comes up.
-- **Before playing with strangers publicly — bot & abuse protection (discuss first).** D22 closed the
+- **DONE 2026-11-01 (DECISIONS D25) — bot & abuse protection.** D22 closed the
   cheating holes; what's left is volume abuse. Anyone can create unlimited anonymous logins (live keeps
   Supabase's default 30 sign-ups/hour per IP) and unlimited games. Options: a free **Cloudflare Turnstile**
   "are you human" check on anonymous sign-in (Supabase supports it natively), a cap on open games per

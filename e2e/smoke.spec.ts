@@ -104,7 +104,7 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
       [c.wolf, wolfRole],
       [c.victim, 'villager'],
     ]
-    for (const [p, role] of picks) await pickActive(phoneOf(p.name), role)
+    for (const [p, role] of picks) await pickActive(phoneOf(p.name), role, p)
     // The GM's review reflects every choice live.
     await expect
       .poll(async () => {

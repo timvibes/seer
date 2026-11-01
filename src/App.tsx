@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from './lib/supabase'
 import {
   fetchActiveGames,
@@ -10,6 +10,7 @@ import {
 } from './lib/games'
 import { useVisibilityRefetch } from './lib/useVisibilityRefetch'
 import { makeLatest } from './lib/latest'
+import { humanCheckToken } from './lib/captcha'
 import type { RoleMap } from './lib/roles'
 import type { ScenarioKey } from './lib/presets'
 import type { ActiveGame } from './types'
@@ -33,6 +34,8 @@ function App() {
   const [activeGames, setActiveGames] = useState<ActiveGame[]>([])
   // Game refetches can overlap (realtime + wake); only the newest answer applies.
   const [gameFetch] = useState(makeLatest)
+  // Where the first-visit human check renders (it shows only if Cloudflare asks).
+  const captchaRef = useRef<HTMLDivElement>(null)
 
   // Load the (static) role roster once for display + setup.
   useEffect(() => {
@@ -49,7 +52,15 @@ function App() {
       } = await supabase.auth.getSession()
       let uid = session?.user.id ?? null
       if (!session) {
-        const { data, error } = await supabase.auth.signInAnonymously()
+        // A brand-new visitor passes the human check first (bot protection, D25).
+        let captchaToken: string | undefined
+        try {
+          captchaToken = await humanCheckToken(captchaRef.current!)
+        } catch (e) {
+          setAuthError((e as Error).message)
+          return
+        }
+        const { data, error } = await supabase.auth.signInAnonymously({ options: { captchaToken } })
         if (error) {
           setAuthError(error.message)
           return
@@ -163,6 +174,8 @@ function App() {
 
       {authError && <p className="max-w-sm text-ink">Connection failed: {authError}</p>}
       {!ready && !authError && <p className="text-muted">Connecting…</p>}
+      {/* The first-visit human check renders here, and only if Cloudflare needs a click. */}
+      {!ready && <div ref={captchaRef} />}
 
       {ready && !game && (
         <Home
