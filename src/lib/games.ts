@@ -38,6 +38,22 @@ export async function joinGame(code: string, displayName: string): Promise<Game>
   return data as Game
 }
 
+// The caller's own seat name in a game, or null if they aren't seated.
+export async function fetchMyName(gameId: string): Promise<string | null> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession()
+  if (!session) return null
+  const { data, error } = await supabase
+    .from('players')
+    .select('display_name')
+    .eq('game_id', gameId)
+    .eq('user_id', session.user.id)
+    .maybeSingle()
+  if (error) throw error
+  return data?.display_name ?? null
+}
+
 // Current players in a game (respects RLS: only members can read).
 export async function fetchPlayers(gameId: string): Promise<Player[]> {
   const { data, error } = await supabase

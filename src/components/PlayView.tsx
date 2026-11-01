@@ -228,8 +228,12 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
 
   // --- Player view: their own two cards as a fanned hand, read-only in play ---
   if (!isHost) {
-    const { out } = statusOf(cards)
     const me = players.find((p) => p.user_id === userId)
+    // Only this seat's cards. RLS already sends a player nothing else, but a GM's
+    // own login can read every card — so if the GM is also seated (testing in
+    // tabs), the hand must still show just their two (playtest, 2026-10-25).
+    const mine = me ? cards.filter((c) => c.player_id === me.id) : []
+    const { out } = statusOf(mine)
     const iAmMayor = !!me && me.id === game.mayor_player_id
     // Day-1 dawn gate (D18): the night's outcome — and a killed player's struck
     // card — stays hidden until the GM finishes the Mayor election, matching the
@@ -264,10 +268,10 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
         ) : (
           <>
             <PhaseBanner label={phaseLabel(game)} />
-            {cards.length === 0 ? (
+            {mine.length === 0 ? (
               <p className="text-muted">Waiting…</p>
             ) : (
-              <PlayerHand cards={cards} roles={roles} mode="play" />
+              <PlayerHand cards={mine} roles={roles} mode="play" />
             )}
             {out && <p className="text-center text-body text-muted">You're out of the game.</p>}
           </>
@@ -433,6 +437,10 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
 
       {/* The night is the step machine; the day is the stepped spine. Reversal is
           its own full-screen mode (RewindMode), early-returned above. */}
+      {/* A decided game leads the day — before the Mayor, the speaking round or
+          owed shots — so a win at dawn isn't hidden behind the day's opening
+          steps (playtest, 2026-10-25). Renders nothing until a condition holds. */}
+      {!isNight && <WinCheck game={game} cards={cards} roles={roles} />}
       {isNight ? (
         <NightStage night={night} rows={rows} />
       ) : currentShot ? (
@@ -472,7 +480,6 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
         // death goes through a panel or the shot resolver, so the manual Hit and
         // its cause dropdown are gone). The night's deaths stay re-readable.
         <>
-          <WinCheck game={game} cards={cards} roles={roles} />
           {dayCurse && (
             // The last-wolf curse (D23): the vote visibly does nothing — the card
             // holds until dawn, after the pack's final kill.

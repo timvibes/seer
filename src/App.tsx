@@ -77,6 +77,16 @@ function App() {
     init()
   }, [])
 
+  // Follow the login if it changes after start-up. Tabs of one browser share a
+  // login, and a second tab signing in replaces it under the first — whose screens
+  // must then use the new user, not the one read at start-up (playtest, 2026-10-25).
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session) setUserId(session.user.id)
+    })
+    return () => data.subscription.unsubscribe()
+  }, [])
+
   function leave() {
     gameFetch.cancel()
     setGame(null)
@@ -121,6 +131,18 @@ function App() {
   useVisibilityRefetch(() => {
     if (game) gameFetch.run(fetchGame(game.id), setGame)
   })
+
+  // The browser's back button must not drop anyone out of a game — the app has no
+  // pages to go back to, so "back" used to leave the site (playtest, 2026-10-25).
+  // Entering a game adds a history entry, and while in it, back just re-adds it;
+  // Leave (in the menu) is the way out.
+  useEffect(() => {
+    if (!game?.id) return
+    const stay = () => window.history.pushState({ inGame: true }, '')
+    stay()
+    window.addEventListener('popstate', stay)
+    return () => window.removeEventListener('popstate', stay)
+  }, [game?.id])
 
   // The GM's own screens own the viewport: a three-zone spine with a thumb zone
   // pinned to the bottom, so it can't sit in a centred stack under a title (D14).

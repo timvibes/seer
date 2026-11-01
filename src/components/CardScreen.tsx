@@ -55,19 +55,22 @@ export function CardScreen({ game, isHost, roles, userId, onLeave, onQuit }: Pro
     fetchPlayers(game.id).then(setPlayers).catch(() => {})
   })
 
-  // --- Player view: only their own two cards (RLS guarantees it) ---
+  // --- Player view: only their own two cards (RLS guarantees it for players;
+  // the filter covers a GM who is also seated, whose login reads every card) ---
   if (!isHost) {
-    const myName = players.find((p) => p.user_id === userId)?.display_name
+    const me = players.find((p) => p.user_id === userId)
+    const myName = me?.display_name
+    const mine = me ? cards.filter((c) => c.player_id === me.id) : []
     return (
       <div className="w-full max-w-sm space-y-4">
         {myName && <p className="text-title text-ink">Playing as {myName}</p>}
         <p className="text-label text-muted">
           Tap the card behind to make it your <b className="text-ink">active</b> (top) card.
         </p>
-        {cards.length === 0 ? (
+        {mine.length === 0 ? (
           <p className="text-muted">Waiting for the GM to deal…</p>
         ) : (
-          <PlayerHand cards={cards} roles={roles} mode="pick" onSelect={setActiveCard} />
+          <PlayerHand cards={mine} roles={roles} mode="pick" onSelect={setActiveCard} />
         )}
         <button type="button" onClick={onLeave} className="w-full text-label text-muted hover:text-ink">
           Leave

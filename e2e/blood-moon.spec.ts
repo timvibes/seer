@@ -221,9 +221,10 @@ test('the last-wolf curse: voted out, nothing happens, one last kill, dies at da
     await expect(gm.getByTestId('phase-transition')).toContainText(c.apostle.name)
   })
 
-  await test.step('dawn: every wolf card is gone — the Village wins', async () => {
+  await test.step('dawn: every wolf card is gone — the Village wins, shown before anything else', async () => {
     await gm.getByTestId('phase-transition').click()
-    await gm.getByTestId('skip-speaking').click()
+    // The win comes first — not after clicking through the speaking round
+    // (playtest finding, 2026-10-25).
     await expect(gm.getByText(/Village wins/)).toBeVisible()
   })
 })

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { createGame, joinGame } from '../lib/games'
+import { createGame, joinGame, fetchMyName } from '../lib/games'
 import { roleInfo, type RoleMap } from '../lib/roles'
 import { PRESET_SIZES, DEFAULT_SIZE, scenariosFor, type ScenarioKey } from '../lib/presets'
 import type { ActiveGame, Game } from '../types'
@@ -38,6 +38,10 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
   }
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Joining a running game you're already seated in just returns your seat — the
+  // name can't change after the lobby — so say so rather than silently ignore the
+  // typed name (playtest, 2026-10-25).
+  const [rejoin, setRejoin] = useState<{ game: Game; name: string } | null>(null)
 
   async function handleCreate() {
     setBusy(true)
@@ -60,6 +64,14 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
       const game = await joinGame(code.trim(), name.trim())
       // Clear the scanned code from the URL so a later refresh/leave is clean.
       if (urlCode) window.history.replaceState(null, '', window.location.pathname)
+      if (game.status !== 'lobby') {
+        const seated = await fetchMyName(game.id)
+        if (seated && seated !== name.trim()) {
+          setRejoin({ game, name: seated })
+          setBusy(false)
+          return
+        }
+      }
       onEnter(game, false)
     } catch (e) {
       setError((e as Error).message)
@@ -188,7 +200,24 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
         </div>
       )}
 
-      {mode === 'join' && (
+      {rejoin && (
+        <div data-testid="rejoin-notice" className="space-y-3 text-left">
+          <p className="text-title text-ink">You're already in this game as {rejoin.name}.</p>
+          <p className="text-label text-muted">
+            Names can't change once a game has started — you'll rejoin your seat.
+          </p>
+          <button
+            type="button"
+            data-testid="rejoin-continue"
+            onClick={() => onEnter(rejoin.game, false)}
+            className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground"
+          >
+            Rejoin as {rejoin.name}
+          </button>
+        </div>
+      )}
+
+      {mode === 'join' && !rejoin && (
         <form onSubmit={handleJoin} className="space-y-3 text-left">
           {fromQr ? (
             <p className="text-title text-ink">

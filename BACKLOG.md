@@ -10,6 +10,30 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **Card art for the Blood Moon roles (very late — with the UX/UI redesign).** `blood_moon_apostle.png`
+  and `demon_hunter.png` in `public/cards` (D23). Tim may redesign all the cards in the redesign, so this
+  waits for it; until then those two cards show their name on a dark background. (2026-11-01.)
+- **Playtest findings, Blood Moon test game 2026-10-25 — FIXED 2026-10-25** (each reproduced first by a
+  test: `e2e/regressions.spec.ts`, plus the dawn-win step in `e2e/blood-moon.spec.ts`). Fixes: the win
+  banner leads every day screen; player/pick screens filter to the viewer's own cards; a rejoin notice
+  ("You're already in this game as N"); back is a no-op inside a game. Root cause of 2 was deeper: tabs of
+  one browser share a login, and a second tab signing in replaced it under the first, whose screen kept the
+  old user id — App now follows `onAuthStateChange`.
+  Verified working at the table: Demon Hunter night-1 theatre ("hunts from night 2"), the seal, the
+  last-wolf curse (voted out → night → final kill → game over). The findings were:
+  1. **A win decided at dawn shows only after the day's opening steps.** WinCheck lives in the day hub,
+     so the GM first clicks through the speaking round (or the Mayor on day 1) before "Win condition met
+     → End game". When the night decides the game, the win banner should come first.
+  2. **Player screens show every card when the GM's login also holds a seat** (testing with tabs of one
+     browser). The host can read all cards, so PlayView/CardScreen (non-host branch) render all 16 and
+     PlayerHand shows the last two — another player's. Not a leak (only the GM's login can read them), but
+     both screens should filter to the viewer's own cards as a safeguard.
+  3. **Rejoining with a different name is silently ignored** (join_game returns an existing player's
+     game unchanged once play has started). Say "You're already in this game as N — rejoining."
+  4. **The browser's back button throws the GM out of the console**; getting back means the home
+     screen's "Your active games" list. Back should not leave the game (or land on that list).
+  Testing note for Tim: each test player needs its own login — a separate browser or private window,
+  not another tab of the GM's browser.
 - **More role themes (after Blood Moon, DECISIONS D23).** From Tim's "new roles spec v0.1", suggested
   order: **Gravewatch** (Gargoyle + Gravekeeper; builds a GM "show-to-player" screen) → **Nightmare / Black
   Bat** add-ons → **Clockwork** (Mechanical Wolf + Medium; copied abilities — the most expensive). Open
