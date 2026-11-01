@@ -205,6 +205,14 @@ export function Lobby({ game, isHost, roles, initialSize, initialScenario, onLea
   const specialsCount = specialRoles.filter((r) => specials[r.key]).length
   const wolvesTotal =
     plainWolves + (bbw ? 1 : 0) + (charming ? 1 : 0) + (apostle ? 1 : 0) + (gargoyle ? 1 : 0)
+  // How many role-specific rules apply to the current deck ("Role rules").
+  const roleRules = [
+    specials.guardian_angel,
+    specials.seer,
+    specials.demon_hunter,
+    specials.witch && specials.guardian_angel,
+    gargoyle,
+  ].filter(Boolean).length
   const capacity = 2 * players.length - 2 // max non-villager cards (≥1 double villager)
   const villagers = 2 * players.length - chosen.length
   const overfilled = chosen.length > capacity
@@ -443,6 +451,59 @@ export function Lobby({ game, isHost, roles, initialSize, initialScenario, onLea
               <span>{roles.gargoyle?.emoji} Gargoyle</span>
             </label>
           </div>
+        </Section>
+
+        {/* Rules that belong to a role show only while that role is in the deck, so
+            ticking a role brings its rules here (Tim, 2026-11-01). */}
+        <Section
+          title="Role rules"
+          summary={roleRules ? `${roleRules} for this deck` : 'none for this deck'}
+          open={openSection === 'roles'}
+          onToggle={() => toggle('roles')}
+        >
+          {roleRules === 0 && (
+            <p className="text-label text-muted">None of the roles in this deck has extra rules.</p>
+          )}
+          {specials.guardian_angel && (
+            <label className="flex items-center gap-2 text-label text-ink">
+              <input
+                type="checkbox"
+                checked={settings.forbid_ga_wolf}
+                onChange={(e) => setSetting('forbid_ga_wolf', e.target.checked)}
+              />
+              <span>Forbid Guardian Angel + Wolf on one player</span>
+            </label>
+          )}
+          {specials.seer && (
+            <label className="flex items-center gap-2 text-label text-ink">
+              <input
+                type="checkbox"
+                checked={settings.forbid_seer_wolf}
+                onChange={(e) => setSetting('forbid_seer_wolf', e.target.checked)}
+              />
+              <span>Forbid Seer + Wolf on one player</span>
+            </label>
+          )}
+          {specials.demon_hunter && (
+            <label className="flex items-center gap-2 text-label text-ink">
+              <input
+                type="checkbox"
+                checked={settings.forbid_dh_wolf}
+                onChange={(e) => setSetting('forbid_dh_wolf', e.target.checked)}
+              />
+              <span>Forbid Demon Hunter + Wolf on one player</span>
+            </label>
+          )}
+          {specials.witch && specials.guardian_angel && (
+            <label className="flex items-center gap-2 text-label text-ink">
+              <input
+                type="checkbox"
+                checked={settings.witch_told_when_protected}
+                onChange={(e) => setSetting('witch_told_when_protected', e.target.checked)}
+              />
+              <span>Tell the Witch even when the wolves' victim was protected by the Guardian Angel</span>
+            </label>
+          )}
           {gargoyle && (
             <label className="flex items-center justify-between gap-2 text-label text-ink">
               <span>Gargoyle joins the kill</span>
@@ -566,38 +627,6 @@ export function Lobby({ game, isHost, roles, initialSize, initialScenario, onLea
               onChange={(e) => setSetting('double_villagers_know', e.target.checked)}
             />
             <span>Double Villagers know each other (they meet on night 1)</span>
-          </label>
-          <label className="flex items-center gap-2 text-label text-ink">
-            <input
-              type="checkbox"
-              checked={settings.witch_told_when_protected}
-              onChange={(e) => setSetting('witch_told_when_protected', e.target.checked)}
-            />
-            <span>Tell the Witch even when the wolves' victim was protected by the Guardian Angel</span>
-          </label>
-          <label className="flex items-center gap-2 text-label text-ink">
-            <input
-              type="checkbox"
-              checked={settings.forbid_ga_wolf}
-              onChange={(e) => setSetting('forbid_ga_wolf', e.target.checked)}
-            />
-            <span>Forbid Guardian Angel + Wolf on one player</span>
-          </label>
-          <label className="flex items-center gap-2 text-label text-ink">
-            <input
-              type="checkbox"
-              checked={settings.forbid_seer_wolf}
-              onChange={(e) => setSetting('forbid_seer_wolf', e.target.checked)}
-            />
-            <span>Forbid Seer + Wolf on one player</span>
-          </label>
-          <label className="flex items-center gap-2 text-label text-ink">
-            <input
-              type="checkbox"
-              checked={settings.forbid_dh_wolf}
-              onChange={(e) => setSetting('forbid_dh_wolf', e.target.checked)}
-            />
-            <span>Forbid Demon Hunter + Wolf on one player</span>
           </label>
         </Section>
       </div>

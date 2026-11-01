@@ -2,9 +2,11 @@ import { test, expect, type Page } from '@playwright/test'
 import { presetFor, scenariosFor } from '../src/lib/presets.ts'
 import {
   closePhones,
+  createGame,
   isWolf,
   nightToDawn,
   nightUntil,
+  openPhone,
   playTable,
   recordVotes,
   snap,
@@ -110,6 +112,7 @@ for (const joins of ['no_active_wolves', 'all_wolf_cards_dead'] as const) {
         // Down to one plain Werewolf, and pick the setting under test.
         await gm.getByRole('button', { name: /Wolves/ }).click()
         await gm.getByLabel('Decrease').click()
+        await gm.getByRole('button', { name: /Role rules/ }).click()
         await gm.getByTestId('gargoyle-joins').selectOption(joins)
       },
     )
@@ -126,7 +129,7 @@ for (const joins of ['no_active_wolves', 'all_wolf_cards_dead'] as const) {
   })
 }
 
-test("the Gravekeeper: called on night 1, then learns night 2 that the voted-out card was a Wolf", async ({
+test('the Gravekeeper: called on night 1, then learns night 2 that the voted-out card was a Werewolf', async ({
   browser,
 }) => {
   test.setTimeout(240_000)
@@ -156,6 +159,7 @@ test("the Gravekeeper: called on night 1, then learns night 2 that the voted-out
   await test.step('day 1: the wolf is voted out', async () => {
     await gm.getByTestId('phase-transition').click()
     await gm.getByTestId('mayor-none').click()
+    await gm.getByTestId('night-results').click()
     await gm.getByTestId('skip-speaking').click()
     await gm.getByTestId('run-vote').click()
     await recordVotes(gm, c.wolf.seat, [c.v1, c.v2, c.v3].map((p) => p.seat))
@@ -164,13 +168,30 @@ test("the Gravekeeper: called on night 1, then learns night 2 that the voted-out
     await gm.getByTestId('phase-transition').click()
   })
 
-  await test.step('night 2: the Gravekeeper learns "Wolf" (thumbs down), and can get it on its phone', async () => {
+  await test.step('night 2: the Gravekeeper learns "Werewolf", and can get it on its phone', async () => {
     await nightUntil(gm, 'Gravekeeper')
-    await expect(gm.getByTestId('reveal-text')).toHaveText('Wolf')
-    await expect(gm.getByText('Signal: thumbs down.')).toBeVisible()
+    await expect(gm.getByTestId('night-holders')).toHaveText(`Player ${c.keeper.seat} · ${c.keeper.name}`)
+    await expect(gm.getByTestId('reveal-text')).toHaveText('Werewolf')
+    await expect(gm.getByText('Signal the answer to the Gravekeeper.')).toBeVisible()
     await expect(gm.getByTestId('reveal-show')).toHaveCount(0) // the hand signal does that job
     await snap('Gravekeeper', { GM: gm })
     await gm.getByTestId('reveal-send').click()
-    await expect(phoneOf(c.keeper.name).getByTestId('phone-reveal')).toContainText("Yesterday's vote: a Wolf card")
+    await expect(phoneOf(c.keeper.name).getByTestId('phone-reveal')).toContainText("Yesterday's vote: a Werewolf card")
   })
+})
+
+test('role rules appear in setup only for roles in the deck', async ({ browser }) => {
+  const gm = await openPhone(browser)
+  await createGame(gm, 8) // Standard: no Gargoyle, no Demon Hunter
+  const rules = gm.getByRole('button', { name: /Role rules/ })
+  await rules.click()
+  await expect(gm.getByText('Forbid Seer + Wolf on one player')).toBeVisible()
+  await expect(gm.getByTestId('gargoyle-joins')).toHaveCount(0)
+  await expect(gm.getByText('Forbid Demon Hunter + Wolf on one player')).toHaveCount(0)
+
+  // Tick the Gargoyle in Wolves → its rule appears under Role rules.
+  await gm.getByRole('button', { name: /Wolves/ }).click()
+  await gm.getByRole('checkbox', { name: /Gargoyle/ }).check()
+  await rules.click()
+  await expect(gm.getByTestId('gargoyle-joins')).toBeVisible()
 })

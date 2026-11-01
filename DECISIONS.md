@@ -49,6 +49,21 @@ Second theme from the roles spec (rules in GAME_RULES.md → "Theme roles — Gr
   Gravekeeper's three answers), app (`e2e/gravewatch.spec.ts`: both reveal paths, the join setting both
   ways, the Gravekeeper night 1 → vote → night 2). 49/49 pass.
 
+**Playtest follow-ups (Tim, 2026-11-01)** — reveals and the Gargoyle/Gravekeeper verified at the table:
+- **Role rules section in setup:** rules that belong to a role appear only while that role is in the deck
+  (Forbid GA/Seer/Demon Hunter + Wolf, Tell the Witch when protected, Gargoyle joins the kill). "Night & deal
+  rules" keeps only the general ones (quiet first night, Double Villager meet).
+- **Who answers the call:** every night step shows the holder(s) above the role title — "Player 3 · Anna";
+  the whole pack on the wolves' step; the Double Villagers at their meet — so the GM never opens the roster
+  to find someone who didn't wake.
+- **Day 1 order made explicit:** the Day-1 day-break no longer lists the night's deaths ("First, elect the
+  Mayor. The night's results come after."); after the election a full-screen **"Night 1 — what happened"**
+  results screen gives the GM the announcement, then the day continues. Day 2+ unchanged. (Completes D18's
+  "elect first, announce after" on the GM side.)
+- **Wording:** the Gravekeeper's answer is "Werewolf" (not "Wolf"), and the hint is a neutral "Signal the
+  answer to the Gravekeeper" — groups signal differently. Wolf/Werewolf consistency elsewhere → BACKLOG.
+- Migration 0035 (the phone text: "a Werewolf card"). 50/50 tests pass.
+
 ---
 
 ## D23 — New roles come as themes; Blood Moon first; one card per player per night ✅

@@ -29,6 +29,13 @@ export function NightStage({ night, gameId, onShow, rows }: Props) {
           unmistakably as "who you're playing" without out-shouting the read or the
           thumb button. The spoken line sits just below in ink at Title: the "say
           this" tier (Tim's per-role scripts live in `night.action`). */}
+      {/* Who answers this call — seat + name — so a player who doesn't wake can
+          be found without opening the roster (Tim, 2026-11-01). */}
+      {night.holders && (
+        <p data-testid="night-holders" className="text-center text-label text-muted">
+          {night.holders}
+        </p>
+      )}
       {night.role && (
         <div className="flex items-center justify-center gap-3 pt-1">
           <span className="h-0.5 w-5 rounded bg-line" />

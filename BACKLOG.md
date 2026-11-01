@@ -10,6 +10,10 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **"Wolf" vs "Werewolf" wording (decide later).** The app mixes them: "Wolves, open your eyes…" (Tim's
+  script), "Wolf sacrifice", "Forbid Seer + Wolf", "Wolves win when…", history labels. Tim's working idea:
+  **"Wolves" for the pack, "Werewolf" for a single card** — but undecided, so the existing wording stays.
+  Already "Werewolf": the Gravekeeper's answer (2026-11-01).
 - **"Send to their phone" for the Seer (online play).** Once Gravewatch's private reveal exists (D24), the
   Seer's good/evil read could be sent to the Seer's phone the same way, for online games. (2026-11-01.)
 - **Card art for the Blood Moon roles (very late — with the UX/UI redesign).** `blood_moon_apostle.png`

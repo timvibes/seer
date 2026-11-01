@@ -93,6 +93,7 @@ test('Demon Hunter: a theatre call on night 1, then hunts a wolf on night 2', as
   await test.step('day 1 passes: no Mayor, no vote', async () => {
     await gm.getByTestId('phase-transition').click()
     await gm.getByTestId('mayor-none').click()
+    await gm.getByTestId('night-results').click()
     await gm.getByTestId('skip-speaking').click()
     await gm.getByTestId('end-day').click()
     await gm.getByTestId('phase-transition').click()
@@ -115,6 +116,7 @@ test('Demon Hunter: a theatre call on night 1, then hunts a wolf on night 2', as
 async function quietDayStart(gm: Page) {
   await gm.getByTestId('phase-transition').click()
   await gm.getByTestId('mayor-none').click()
+  await gm.getByTestId('night-results').click()
   await gm.getByTestId('skip-speaking').click()
 }
 

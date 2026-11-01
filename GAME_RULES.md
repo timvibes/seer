@@ -254,8 +254,8 @@ The **Gravewatch** theme takes the Standard deck for the table size and swaps **
   card that died, never the bottom card — *Villager on top, Wolf underneath, the Villager card is
   voted out → "Villager"*. If no card died in the vote (no vote, a tie, the Village Recluse's
   survival, the day ended by a sacrifice) → **"No card died"**. Only `day_vote` deaths count — not
-  sacrifices, shots or links. At the table the GM signals it: **thumbs down** = Wolf, **thumbs up**
-  = Villager, **flat hand** = no card died.
+  sacrifices, shots or links. The answer reads **"Werewolf"** / **"Villager"** / **"No card died"**;
+  at the table the GM signals it however the group usually signals (no fixed gestures).
 
 **Showing a role privately.** An exact role (the Gargoyle's check) is hard to signal by hand, so
 the GM can, **each time**, either **show it on the GM's own phone** (full-screen, only that role —

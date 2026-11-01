@@ -104,6 +104,9 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   const [showSettings, setShowSettings] = useState(false)
   // The players overview (who's who, roles, state) opened from the menu (host).
   const [showRoster, setShowRoster] = useState(false)
+  // Day 1's night-results screen, shown once after the Mayor election (the game
+  // whose results the GM has tapped through).
+  const [resultsSeen, setResultsSeen] = useState<string | null>(null)
   // The day spine (D16a). Its stage is DERIVED from the committed event log
   // (Mayor election / speaking round / vote events) so history and reversal show
   // the true step at any point — see the derivation below. Only the transient UI
@@ -393,6 +396,27 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
       e.type === 'vote' ||
       (e.type === 'death' && (e.payload as { cause?: string }).cause === 'day_sacrifice'),
   )
+  // Day 1: once the Mayor is elected, the night's results take the screen for the
+  // GM to announce — before the speaking round or any owed shots (Tim, 2026-11-01).
+  if (
+    !isNight &&
+    game.phase_number === 1 &&
+    mayorDone &&
+    !speakingDone &&
+    !voteDone &&
+    resultsSeen !== game.id
+  ) {
+    return (
+      <PhaseTransition
+        game={game}
+        players={players}
+        cards={cards}
+        variant="night_results"
+        onBegin={() => setResultsSeen(game.id)}
+      />
+    )
+  }
+
   const roundRobin = gameSettings(game).discussion_mode === 'round_robin'
   const dayStage: DayStage = voting
     ? 'vote'

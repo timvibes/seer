@@ -213,7 +213,7 @@ test.describe('Gravewatch', () => {
   }
 
   test('the Gravekeeper learns a voted-out wolf card was a Wolf', async () => {
-    expect(await gravekeeperAnswer('wolf')).toEqual(["Yesterday's vote: a Wolf card"])
+    expect(await gravekeeperAnswer('wolf')).toEqual(["Yesterday's vote: a Werewolf card"])
   })
   test('the Gravekeeper learns a voted-out villager card was a Villager', async () => {
     expect(await gravekeeperAnswer('villager')).toEqual(["Yesterday's vote: a Villager card"])

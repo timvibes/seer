@@ -124,6 +124,8 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
   })
 
   await test.step('Night 1: Guardian Angel protects', async () => {
+    // Who answers the call, so the GM never needs the roster (2026-11-01).
+    await expect(gm.getByTestId('night-holders')).toHaveText(`Player ${c.guardian.seat} · ${c.guardian.name}`)
     await expect(gm.getByTestId('night-script')).toContainText('protect')
     await expect(gmAction).toHaveText('Protect no one')
     await gm.locator(`[data-testid="tap-row"][data-seat="${c.seer.seat}"]`).click()
@@ -135,6 +137,7 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
 
   await test.step('Night 1: the wolves attack', async () => {
     await expect(gm.getByTestId('night-role')).toHaveText('Wolves')
+    await expect(gm.getByTestId('night-holders')).toContainText(c.wolf.name)
     await gm.locator(`[data-testid="tap-row"][data-seat="${c.victim.seat}"]`).click()
     await expect(gmAction).toHaveText(`Attack Player ${c.victim.seat}`)
     await gmAction.click()
@@ -165,7 +168,9 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
     await expect(gmAction).toHaveText('Resolve night → Day 1')
     await gmAction.click()
     await expect(gm.getByTestId('phase-transition')).toContainText('Day 1')
-    await expect(gm.getByTestId('phase-transition')).toContainText(`${c.victim.name} lost a card.`)
+    // Day 1 elects the Mayor first; the night's results come after (2026-11-01).
+    await expect(gm.getByTestId('phase-transition')).toContainText('First, elect the Mayor')
+    await expect(gm.getByTestId('phase-transition')).not.toContainText(c.victim.name)
   })
 
   await test.step('Dawn holds every phone until the Mayor is elected', async () => {
@@ -183,6 +188,13 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
     await expect(gm.getByTestId('mayor-elect')).toHaveText(`Elect ${c.mayor.name}`)
     await snap('Mayor election', { GM: gm })
     await gm.getByTestId('mayor-elect').click()
+  })
+
+  await test.step("After the election: the GM announces night 1's results", async () => {
+    await expect(gm.getByTestId('night-results')).toContainText('Night 1')
+    await expect(gm.getByTestId('night-results')).toContainText(`${c.victim.name} lost a card.`)
+    await snap('Night 1 results', { GM: gm })
+    await gm.getByTestId('night-results').click()
   })
 
   await test.step('After the election: dawn lifts, the victim sees their lost card, the Mayor is marked', async () => {

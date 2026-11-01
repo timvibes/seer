@@ -157,7 +157,7 @@ export function HistoryPanel({ game, players, cards, roles, draftSeq, onJump }: 
             ? 'not active'
             : n.gravekeeper_read === 'none'
               ? 'learned: no card died in the vote'
-              : `learned: the voted card was a ${n.gravekeeper_read === 'wolf' ? 'Wolf' : 'Villager'}`,
+              : `learned: the voted card was a ${n.gravekeeper_read === 'wolf' ? 'Werewolf' : 'Villager'}`,
       })
     }
     if (has('seer')) {

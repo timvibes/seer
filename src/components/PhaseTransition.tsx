@@ -8,6 +8,9 @@ type Props = {
   cards: Card[]
   // A night sealed by the Blood Moon Apostle (D23) — the GM announces it.
   sealed?: boolean
+  // 'night_results': the Day-1 announcement AFTER the Mayor election (Tim,
+  // 2026-11-01) — the same full-screen moment, headed by the night it reports on.
+  variant?: 'phase' | 'night_results'
   onBegin: () => void
 }
 
@@ -19,20 +22,24 @@ type Props = {
 //
 // Night says a fixed line; day leads with what the GM announces aloud — the
 // night's deaths — so the payload, not the number, is what the eye lands on.
-export function PhaseTransition({ game, players, cards, sealed, onBegin }: Props) {
+export function PhaseTransition({ game, players, cards, sealed, variant = 'phase', onBegin }: Props) {
   const isNight = game.phase_kind === 'night'
+  const results = variant === 'night_results'
+  // Day 1 elects the Mayor before the night's outcome is announced (D18), so its
+  // day-break doesn't show the deaths — the results screen does, after the vote.
+  const mayorFirst = !isNight && !results && game.phase_number === 1
 
   return (
     <button
       type="button"
-      data-testid="phase-transition"
+      data-testid={results ? 'night-results' : 'phase-transition'}
       onClick={onBegin}
       className="fall-lamp relative flex min-h-0 w-full max-w-md flex-1 flex-col px-6 py-8 text-left"
     >
       <div className="flex-1" />
       <div className="space-y-3">
         <p className="fall-rise fall-d1 text-display tracking-tight">
-          {isNight ? 'Night' : 'Day'}{' '}
+          {isNight || results ? 'Night' : 'Day'}{' '}
           <span className="tabular-nums text-ember">{game.phase_number}</span>
         </p>
         <hr className="fall-rise fall-d1 w-10 border-0 border-t-2 border-ember" />
@@ -45,12 +52,21 @@ export function PhaseTransition({ game, players, cards, sealed, onBegin }: Props
             )}
             <p className="fall-rise fall-d2 text-body text-muted">Everyone close your eyes.</p>
           </>
+        ) : mayorFirst ? (
+          <p className="fall-rise fall-d2 text-title text-ink">
+            First, elect the Mayor. The night's results come after.
+          </p>
         ) : (
-          <DayAnnouncement game={game} players={players} cards={cards} />
+          <>
+            {results && <p className="fall-rise fall-d2 text-label uppercase tracking-wide text-muted">What happened</p>}
+            <DayAnnouncement game={game} players={players} cards={cards} />
+          </>
         )}
       </div>
       <div className="flex-1" />
-      <p className="fall-rise fall-d3 text-center text-label text-muted">Tap to begin</p>
+      <p className="fall-rise fall-d3 text-center text-label text-muted">
+        {results ? 'Tap to continue' : 'Tap to begin'}
+      </p>
     </button>
   )
 }
@@ -58,7 +74,7 @@ export function PhaseTransition({ game, players, cards, sealed, onBegin }: Props
 // The day payload: what the GM says out loud. Same source and phrasing as
 // DayReveal (which stays as the in-phase reference the GM can re-read) — this is
 // the ceremonial first showing. Ink, not muted, because it's content to speak.
-function DayAnnouncement({ game, players, cards }: Omit<Props, 'onBegin' | 'sealed'>) {
+function DayAnnouncement({ game, players, cards }: Omit<Props, 'onBegin' | 'sealed' | 'variant'>) {
   const [deaths, setDeaths] = useState<NightDeath[]>([])
   const [loaded, setLoaded] = useState(false)
 

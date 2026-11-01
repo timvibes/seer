@@ -254,21 +254,52 @@ export function useNight(
             title: "Yesterday's vote",
             text:
               gravekeeperRead === 'wolf'
-                ? 'Wolf'
+                ? 'Werewolf'
                 : gravekeeperRead === 'villager'
                   ? 'Villager'
                   : 'No card died',
-            hint:
-              gravekeeperRead === 'wolf'
-                ? 'Signal: thumbs down.'
-                : gravekeeperRead === 'villager'
-                  ? 'Signal: thumbs up.'
-                  : 'Signal: flat hand.',
+            hint: 'Signal the answer to the Gravekeeper.',
             targetId: null,
             onScreen: false,
           }
         : null
   const showStrip = stripActive && !seerVerdict && !(reveal && reveal.kind === 'gargoyle')
+
+  // Who answers this call: the living players whose ACTIVE card is the role (the
+  // whole pack for the wolves; the Double Villagers for their meet). Empty when the
+  // step is theatre — the "(not active)" note covers that.
+  const holdersOf = (role: string) => living.filter((p) => activeRoleOf(p.id) === role).map((p) => p.id)
+  const holderIds: string[] =
+    step === 'double_villagers'
+      ? living
+          .filter((p) => {
+            const pc = cardsOf(p.id)
+            return pc.length === 2 && pc.every((c) => c.role === 'villager')
+          })
+          .map((p) => p.id)
+      : step === 'wolves'
+        ? living
+            .filter((p) => isPackWolf(activeRoleOf(p.id)) || (gargoyleJoined && p.id === gargoyleId))
+            .map((p) => p.id)
+        : step === 'witch_save' || step === 'witch_kill'
+          ? holdersOf('witch')
+          : step === 'resolve'
+            ? []
+            : holdersOf(
+                {
+                  guardian: 'guardian_angel',
+                  charm: 'charming_wolf',
+                  gargoyle: 'gargoyle',
+                  seer: 'seer',
+                  gravekeeper: 'gravekeeper',
+                  demon_hunter: 'demon_hunter',
+                }[step as string] ?? '',
+              )
+  const holders = holderIds.length
+    ? `${holderIds.length > 1 ? 'Players' : 'Player'} ${holderIds.map(seatNo).join(', ')} · ${holderIds
+        .map(name)
+        .join(', ')}`
+    : null
 
   // Each targeting step's current pick (and its setter, for `select`).
   const picks: Partial<Record<NightStep, [string, (id: string) => void]>> = {
@@ -494,6 +525,7 @@ export function useNight(
     showStrip,
     seerVerdict,
     reveal,
+    holders,
     stripActive,
     selectedId: selectedId || null,
     disabledIds,
