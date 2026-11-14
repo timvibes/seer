@@ -1,0 +1,251 @@
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+
+// The seat circle (DESIGN.md §0, the kit): the table as it really sits, numbers
+// only. Two card marks outside each seat (a lost card is an outline with a red
+// slash; a player who is out has a dimmed seat with a red slash). The Mayor wears a
+// crown. It shows how many cards are left — never roles — and is GM-screen only.
+//
+// It sizes itself: as wide as the column allows (max 360 px), then shrinks until
+// the whole screen fits above the thumb zone, down to 220 px. Under 290 px it is
+// "compact" and the centre should drop its small lines.
+
+export type CircleSeat = { n: number; cards: 0 | 1 | 2; mayor?: boolean }
+export type SeatLook = 'chosen' | 'holder' | 'cand' | 'spoken' | 'hit'
+
+const MAX = 360
+const MIN = 220
+
+export function SeatCircle({
+  seats,
+  look,
+  canTap,
+  onTap,
+  badge,
+  centre,
+  arrow,
+  ring,
+  turn = 0,
+  dimmed,
+  label = 'The table',
+}: {
+  seats: CircleSeat[]
+  look?: (n: number) => SeatLook | SeatLook[] | undefined
+  canTap?: (n: number) => boolean
+  onTap?: (n: number) => void
+  badge?: (n: number) => { text: string; mine?: boolean } | null
+  centre?: ReactNode | ((compact: boolean) => ReactNode)
+  arrow?: { dir: 1 | -1; from?: number } // speaking order; `from` = the first speaker's seat
+  ring?: number | null // 0..1 left on the speaker's countdown (a draining ring), null = none
+  turn?: number // degrees the GM has turned the table (seat numbers stay with players)
+  dimmed?: boolean // an act-it-out call: nothing to tap
+  label?: string
+}) {
+  const id = useId().replace(/:/g, '')
+  const wrap = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(MAX)
+  const [fit, setFit] = useState(0)
+
+  // Follow the column's width, and start fitting afresh when the screen resizes.
+  useLayoutEffect(() => {
+    const el = wrap.current
+    const mid = el?.closest('main')
+    if (!el || !mid) return
+    const ro = new ResizeObserver(() => {
+      setWidth(el.clientWidth)
+      setFit(0)
+    })
+    ro.observe(mid)
+    return () => ro.disconnect()
+  }, [])
+
+  const D = Math.max(MIN, Math.min(width, MAX) - fit)
+
+  // Shrink while the scrolling middle overflows (each pass removes the overflow).
+  useLayoutEffect(() => {
+    const mid = wrap.current?.closest('main')
+    if (!mid) return
+    const over = mid.scrollHeight - mid.clientHeight
+    if (over > 0 && D > MIN) setFit((f) => f + over + 4)
+  })
+
+  const N = seats.length
+  const t = Math.round((D >= 320 ? 50 : D >= 270 ? 44 : 40) * (N >= 12 ? 0.86 : 1))
+  const c = D / 2
+  const R = D / 2 - t / 2 - 18
+  const inner = R - t / 2 - 10
+  const compact = D < 290
+  const angle = (n: number) => ((-90 + (360 * (n - 1)) / N + turn) * Math.PI) / 180
+  const at = (n: number, r: number): [number, number] => [c + r * Math.cos(angle(n)), c + r * Math.sin(angle(n))]
+
+  // The speaking-order arrow: leaves the first speaker's seat and curves the way the
+  // round goes; before a first speaker is chosen, a faint arrow over the top.
+  let arrowEl: ReactNode = null
+  if (arrow) {
+    const r = inner - 9
+    const pt = (deg: number) => [c + r * Math.cos((deg * Math.PI) / 180), c + r * Math.sin((deg * Math.PI) / 180)]
+    const a0 = arrow.from
+      ? -90 + (360 * (arrow.from - 1)) / N + turn + arrow.dir * 6
+      : arrow.dir === 1
+        ? -150
+        : -30
+    const [a, b] = [pt(a0), pt(a0 + arrow.dir * 115)]
+    const d = `M${a[0]} ${a[1]} A${r} ${r} 0 0 ${arrow.dir === 1 ? 1 : 0} ${b[0]} ${b[1]}`
+    arrowEl = (
+      <svg width={D} height={D} aria-hidden="true" className="absolute left-0 top-0" style={{ opacity: arrow.from ? 1 : 0.45 }}>
+        <defs>
+          <marker id={`${id}ah`} viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 Z" fill="var(--sk-ink)" />
+          </marker>
+        </defs>
+        <path d={d} fill="none" stroke="var(--sk-ink)" strokeOpacity={0.25} strokeWidth={3} strokeLinecap="round" />
+        <path
+          className={arrow.from ? 'kit-flow' : undefined}
+          d={d}
+          fill="none"
+          stroke="var(--sk-ink)"
+          strokeWidth={3}
+          strokeLinecap="round"
+          markerEnd={`url(#${id}ah)`}
+        />
+      </svg>
+    )
+  }
+
+  const ringR = inner - 4
+  const ringLen = 2 * Math.PI * ringR
+
+  return (
+    <div ref={wrap} className="flex w-full justify-center pt-6">
+      <div
+        className={`relative flex-none ${dimmed ? 'pointer-events-none opacity-45' : ''}`}
+        style={{ width: D, height: D }}
+        role="group"
+        aria-label={label}
+      >
+        <svg width={D} height={D} aria-hidden="true" className="absolute left-0 top-0">
+          <defs>
+            <pattern id={`${id}hx`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)">
+              <line x1="0" y1="0" x2="0" y2="5" stroke="var(--sk-raised)" strokeWidth="1.2" />
+            </pattern>
+          </defs>
+          <circle cx={c} cy={c} r={inner + 2} fill={`url(#${id}hx)`} stroke="var(--sk-line)" strokeWidth="1.5" />
+          <circle cx={c} cy={c} r={R} fill="none" stroke="var(--sk-line)" strokeDasharray="2 5" />
+        </svg>
+        {arrowEl}
+        {ring != null && (
+          <svg
+            aria-hidden="true"
+            className="pointer-events-none absolute -rotate-90"
+            style={{ left: c - inner, top: c - inner, width: inner * 2, height: inner * 2 }}
+            viewBox={`0 0 ${inner * 2} ${inner * 2}`}
+          >
+            <circle cx={inner} cy={inner} r={ringR} fill="none" stroke="var(--sk-line)" strokeWidth="4" />
+            <circle
+              cx={inner}
+              cy={inner}
+              r={ringR}
+              fill="none"
+              stroke="var(--sk-ink)"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeDasharray={`${ringLen * Math.max(0, Math.min(1, ring))} ${ringLen}`}
+            />
+          </svg>
+        )}
+        <div
+          className="absolute flex flex-col items-center justify-center gap-0.5 p-2 text-center"
+          style={{ left: c - inner, top: c - inner, width: inner * 2, height: inner * 2 }}
+        >
+          {typeof centre === 'function' ? centre(compact) : centre}
+        </div>
+        {seats.map((s) => {
+          const out = s.cards === 0
+          const raw = look?.(s.n)
+          const looks = out ? [] : Array.isArray(raw) ? raw : raw ? [raw] : []
+          const can = !out && !!canTap?.(s.n)
+          const [x, y] = at(s.n, R)
+          const seatCls = out
+            ? 'border border-surface bg-transparent text-dim'
+            : looks.includes('chosen')
+              ? 'border-[3px] border-ink bg-raised'
+              : looks.includes('holder')
+                ? 'border-2 border-dashed border-soft bg-transparent text-muted'
+                : looks.includes('cand')
+                  ? 'border-2 border-dashed border-ink bg-surface'
+                  : looks.includes('hit')
+                    ? 'border-2 border-kill bg-surface'
+                    : 'border-[1.5px] border-line bg-surface'
+          const [ox, oy] = at(s.n, R + t / 2 + 11)
+          const b = !out && badge ? badge(s.n) : null
+          return (
+            <span key={s.n}>
+              <button
+                type="button"
+                disabled={!can}
+                onClick={() => onTap?.(s.n)}
+                aria-pressed={looks.includes('chosen')}
+                aria-label={`Seat ${s.n}${out ? ', out' : `, ${s.cards} card${s.cards === 1 ? '' : 's'} left`}${
+                  looks.includes('holder') ? ', being called' : ''
+                }${s.mayor ? ', Mayor' : ''}`}
+                className={`absolute flex items-center justify-center rounded-full p-0 font-bold tabular-nums disabled:cursor-default ${seatCls} ${
+                  looks.includes('spoken') ? 'text-muted' : ''
+                }`}
+                style={{ left: x - t / 2, top: y - t / 2, width: t, height: t, fontSize: t >= 50 ? 21 : 18 }}
+              >
+                {s.n}
+                {out && (
+                  <svg width={t} height={t} aria-hidden="true" className="absolute -left-px -top-px">
+                    <path d={`M${t * 0.22} ${t * 0.78} L${t * 0.78} ${t * 0.22}`} stroke="var(--sk-kill)" strokeWidth="2.2" strokeLinecap="round" opacity="0.85" />
+                  </svg>
+                )}
+              </button>
+              {!out && (
+                <>
+                  <span className="absolute h-[13px] w-[9px] rounded-[1.5px] bg-soft" style={{ left: ox - 10.5, top: oy - 6.5 }} />
+                  <span
+                    className={`absolute h-[13px] w-[9px] rounded-[1.5px] ${s.cards >= 2 ? 'bg-soft' : 'border-[1.2px] border-dim'}`}
+                    style={{ left: ox + 1.5, top: oy - 6.5 }}
+                  />
+                  {s.cards < 2 && (
+                    <svg width="14" height="16" aria-hidden="true" className="absolute" style={{ left: ox - 1, top: oy - 8 }}>
+                      <path d="M2 14 L12 2" stroke="var(--sk-kill)" strokeWidth="2" strokeLinecap="round" />
+                    </svg>
+                  )}
+                </>
+              )}
+              {b && (
+                <span
+                  className={`pointer-events-none absolute flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-[5px] text-[13px] font-bold tabular-nums ${
+                    b.mine ? 'bg-ink text-ground' : 'border border-dim bg-raised text-soft'
+                  }`}
+                  style={{ left: x + t * 0.36 - 11, top: y - t * 0.36 - 11 }}
+                >
+                  {b.text}
+                </span>
+              )}
+              {s.mayor && <Crown x={at(s.n, R - t / 2 - 3)[0]} y={at(s.n, R - t / 2 - 3)[1]} />}
+            </span>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function Crown({ x, y }: { x: number; y: number }) {
+  return (
+    <svg width="18" height="13" viewBox="0 0 18 13" aria-hidden="true" className="absolute" style={{ left: x - 9, top: y - 6 }}>
+      <path d="M1 12 L2 3 L6 7 L9 1 L12 7 L16 3 L17 12 Z" fill="var(--sk-ink)" stroke="var(--sk-ground)" strokeWidth="1" />
+    </svg>
+  )
+}
+
+// Centre pieces: a small line, a hint, a big word or number, a role/name line.
+export const CentreSmall = ({ children }: { children: ReactNode }) => <span className="text-sm text-soft">{children}</span>
+export const CentreHint = ({ children }: { children: ReactNode }) => <span className="text-sm text-muted">{children}</span>
+export const CentreBig = ({ children, kill }: { children: ReactNode; kill?: boolean }) => (
+  <span className={`font-title text-[44px] leading-none [font-weight:var(--sk-title-weight)] ${kill ? 'text-kill' : ''}`}>{children}</span>
+)
+export const CentreRole = ({ children }: { children: ReactNode }) => (
+  <span className="font-tale text-[26px] font-medium leading-tight">{children}</span>
+)

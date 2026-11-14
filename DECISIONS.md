@@ -7,6 +7,32 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D27 — Building the redesign: five stages on a branch, one switch at the end ✅
+*2026-11-14*
+
+The D26 designs get built on the git branch `redesign`. `main` (the live app) stays exactly as it is until everything is finished and tested; then it switches over in one go. Tim chose this over shipping stage by stage, which would have left the live app half old and half new for weeks.
+
+**What stays:** the game engine. Dealing, night resolution, deaths, Mayor, reveals, Rewind and the end-of-game reveal all run on the server and are tested. The redesign is mostly new screens on top of them.
+
+**Server changes, all additions, so the live app keeps working during the build:**
+- store the **tale** (scenario) on the game, so players' phones wear its skin too;
+- store the **deck list** (role counts only) at the deal, for "Introduce the tale" and "Roles in this game". This is public by the round-4 decision, and never says who holds what or which cards died;
+- a **ready** flag per player ("I'm ready", "5 of 8 ready");
+- **count-based voting** for the day vote and the Mayor election (the GM counts hands with − / +). The server still checks the cap on hands, the ⅓ bar and ties.
+
+Everything else is on the device only: turning the table, Guide me, locked cards, timers.
+
+**The stages**, each ending with something Tim tests on his phone:
+1. **The kit and the skins.** Grimm and house colours and fonts as swappable tokens, plus the shared pieces: moon top bar, Say/Do/Why, buttons, menu sheet, seat circle, timers, two-tap arming. Shown on a hidden test page (`?kit`).
+2. **Setup and joining**, the GM walk-through and the player side up to "I'm ready".
+3. **The night**: the GM console, the player's dark screen, locked cards, reveals.
+4. **The day**: news, Mayor election, speaking order, accusation, the − / + vote.
+5. **The end and the leftovers**: the end screen and menus. The screens that weren't redesigned (Rewind, Hunter shot, Priest, wolf sacrifice, Blood Moon's special steps) get the kit's look on their current layout. Then a full 8-phone run.
+
+Blood Moon and Standard games use the neutral house look until their skins are designed, which is a later round per D26.
+
+---
+
 ## D26 — The big redesign: one structure, a swappable skin per scenario; Grimm first ✅ (process) · ✅ (screens designed) · 🔄 (code not started)
 *2026-11-01*
 

@@ -1,9 +1,57 @@
 @import "tailwindcss";
 
+/* Skins (DECISIONS D26/D27): every colour and font below points at a skin variable,
+   so one attribute on <html> (data-skin) restyles the whole app. "house" is the
+   neutral look and the default; "grimm" is Gravewatch's tale. */
+:root,
+[data-skin="house"] {
+  --sk-ground: oklch(0.17 0.012 260);
+  --sk-surface: oklch(0.22 0.012 260);
+  --sk-raised: oklch(0.26 0.012 260);
+  --sk-line: oklch(0.32 0.012 260);
+  --sk-dim: oklch(0.48 0.012 260);
+  --sk-muted: oklch(0.72 0.014 260);
+  --sk-soft: oklch(0.86 0.008 260);
+  --sk-ink: oklch(0.97 0.004 260);
+  --sk-kill: oklch(0.58 0.19 27);
+  --sk-on-kill: #fff;
+  --sk-ui: "Fira Sans", ui-sans-serif, system-ui, sans-serif;
+  --sk-title: "Fira Sans", ui-sans-serif, system-ui, sans-serif;
+  --sk-title-weight: 600;
+  --sk-tale: "Fira Sans", ui-sans-serif, system-ui, sans-serif;
+  --sk-spoken: 1.25rem;
+  --sk-glow: oklch(0.2 0.012 260);
+  color-scheme: dark;
+}
+[data-skin="grimm"] {
+  --sk-ground: #0a0908;
+  --sk-surface: #16130f;
+  --sk-raised: #1f1a15;
+  --sk-line: #2e2924;
+  --sk-dim: #5d564d;
+  --sk-muted: #9f9a8f;
+  --sk-soft: #c9c6bc;
+  --sk-ink: #e4e2da;
+  --sk-kill: #c2342b;
+  --sk-on-kill: #fff;
+  --sk-ui: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+  --sk-title: "Pirata One", "Palatino Linotype", serif;
+  --sk-title-weight: 400;
+  --sk-tale: "Alegreya", Georgia, "Times New Roman", serif;
+  --sk-spoken: 1.4375rem;
+  --sk-glow: #13110e;
+}
+
 /* Design tokens — see DESIGN.md. Values resolved there; this is the single source in code. */
-@theme {
-  /* Type — one humanist sans carries everything (The One Family Rule). */
-  --font-sans: "Fira Sans", ui-sans-serif, system-ui, sans-serif;
+@theme inline {
+  /* Type — the skin's UI face carries everything; titles and spoken lines have their own. */
+  --font-sans: var(--sk-ui);
+  --font-title: var(--sk-title);
+  --font-tale: var(--sk-tale);
+
+  /* The line the GM reads aloud (Say/Do/Why style B). */
+  --text-spoken: var(--sk-spoken);
+  --text-spoken--line-height: 1.3;
 
   /* Fixed rem scale: the GM views at one consistent distance, so no fluid/clamped sizes. */
   --text-label: 0.875rem;
@@ -33,13 +81,26 @@
   --text-display--font-weight: 600;
 
   /* Colour — a cool-neutral ground carrying one warm ember (The Cold Ground Rule). */
-  --color-ground: oklch(0.17 0.012 260);
-  --color-surface: oklch(0.22 0.012 260);
-  --color-line: oklch(0.32 0.012 260);
-  --color-muted: oklch(0.72 0.014 260);
-  --color-ink: oklch(0.97 0.004 260);
+  --color-ground: var(--sk-ground);
+  --color-surface: var(--sk-surface);
+  --color-raised: var(--sk-raised);
+  --color-line: var(--sk-line);
+  --color-dim: var(--sk-dim);
+  --color-muted: var(--sk-muted);
+  --color-soft: var(--sk-soft);
+  --color-ink: var(--sk-ink);
+  --color-kill: var(--sk-kill);
+  --color-on-kill: var(--sk-on-kill);
   --color-ember: oklch(0.74 0.165 62);
 }
+
+/* ── The redesign kit (src/kit) ── */
+/* The speaking-order arrow flows the way the round goes (DESIGN.md, the day). */
+.kit-flow { stroke-dasharray: 9 7; }
+@media (prefers-reduced-motion: no-preference) {
+  .kit-flow { animation: kit-flow 0.8s linear infinite; }
+}
+@keyframes kit-flow { to { stroke-dashoffset: -16; } }
 
 /* The phase transition — "The Fall" (DECISIONS D16b). The one console screen
    licensed to be atmospheric: it has nothing to signal, so ember costs nothing.
