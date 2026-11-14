@@ -1,0 +1,530 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-01T18:00:00Z"
+  },
+  "title": "Double Werewolf — redesign directions",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "R0-map.dc.html": {
+      "x": 0,
+      "y": 300,
+      "w": 1980,
+      "h": 1040,
+      "title": "Round 0 · every moment of a game"
+    },
+    "K1-anatomy.dc.html": {
+      "x": 0,
+      "y": 1700,
+      "w": 900,
+      "h": 1100,
+      "title": "Round 1 · Sheet 1 · what is on a screen"
+    },
+    "K2-topbar.dc.html": {
+      "x": 980,
+      "y": 1700,
+      "w": 1240,
+      "h": 700,
+      "title": "Round 1 · Sheet 2 · the top bar"
+    },
+    "K3-circle.dc.html": {
+      "x": 2300,
+      "y": 1700,
+      "w": 1300,
+      "h": 1420,
+      "title": "Round 1 · Sheet 3 · the seat circle"
+    },
+    "K4-say-do-why.dc.html": {
+      "x": 3680,
+      "y": 1700,
+      "w": 1300,
+      "h": 1300,
+      "title": "Round 1 · Sheet 4 · Say, Do, Why"
+    },
+    "K5-buttons.dc.html": {
+      "x": 5060,
+      "y": 1700,
+      "w": 1300,
+      "h": 720,
+      "title": "Round 1 · Sheet 5 · buttons, Back, menu"
+    },
+    "K6-timers.dc.html": {
+      "x": 6440,
+      "y": 1700,
+      "w": 1300,
+      "h": 1110,
+      "title": "Round 1 · Sheet 6 · timers"
+    },
+    "Main.dc.html": {
+      "x": 0,
+      "y": 3600,
+      "w": 480,
+      "h": 844,
+      "title": "A · Moon Rite · concept"
+    },
+    "A2-setup.dc.html": {
+      "x": 560,
+      "y": 3600,
+      "w": 390,
+      "h": 844,
+      "title": "A · Moon Rite · Setup: scenario"
+    },
+    "A3-night.dc.html": {
+      "x": 1030,
+      "y": 3600,
+      "w": 390,
+      "h": 844,
+      "title": "A · Moon Rite · Night: the Seer"
+    },
+    "A4-theatre.dc.html": {
+      "x": 1500,
+      "y": 3600,
+      "w": 390,
+      "h": 844,
+      "title": "A · Moon Rite · Night: theatre call"
+    },
+    "A5-vote.dc.html": {
+      "x": 1970,
+      "y": 3600,
+      "w": 390,
+      "h": 844,
+      "title": "A · Moon Rite · Day: the vote"
+    },
+    "A6-fall.dc.html": {
+      "x": 2440,
+      "y": 3600,
+      "w": 390,
+      "h": 844,
+      "title": "A · Moon Rite · Night falls"
+    },
+    "A7-player.dc.html": {
+      "x": 2910,
+      "y": 3600,
+      "w": 390,
+      "h": 844,
+      "title": "A · Moon Rite · Player: your cards"
+    },
+    "A-blood-1-concept.dc.html": {
+      "x": 0,
+      "y": 4900,
+      "w": 480,
+      "h": 844,
+      "title": "A2 · Blood Moon Rite · concept"
+    },
+    "A-blood-2-setup.dc.html": {
+      "x": 560,
+      "y": 4900,
+      "w": 390,
+      "h": 844,
+      "title": "A2 · Blood Moon Rite · Setup: scenario"
+    },
+    "A-blood-3-night.dc.html": {
+      "x": 1030,
+      "y": 4900,
+      "w": 390,
+      "h": 844,
+      "title": "A2 · Blood Moon Rite · Night: the Seer"
+    },
+    "A-blood-4-theatre.dc.html": {
+      "x": 1500,
+      "y": 4900,
+      "w": 390,
+      "h": 844,
+      "title": "A2 · Blood Moon Rite · Night: theatre call"
+    },
+    "A-blood-5-vote.dc.html": {
+      "x": 1970,
+      "y": 4900,
+      "w": 390,
+      "h": 844,
+      "title": "A2 · Blood Moon Rite · Day: the vote"
+    },
+    "A-blood-6-fall.dc.html": {
+      "x": 2440,
+      "y": 4900,
+      "w": 390,
+      "h": 844,
+      "title": "A2 · Blood Moon Rite · Night falls"
+    },
+    "A-blood-7-player.dc.html": {
+      "x": 2910,
+      "y": 4900,
+      "w": 390,
+      "h": 844,
+      "title": "A2 · Blood Moon Rite · Player: your cards"
+    },
+    "A-silver-1-concept.dc.html": {
+      "x": 0,
+      "y": 6200,
+      "w": 480,
+      "h": 844,
+      "title": "A3 · Silver Vigil · concept"
+    },
+    "A-silver-2-setup.dc.html": {
+      "x": 560,
+      "y": 6200,
+      "w": 390,
+      "h": 844,
+      "title": "A3 · Silver Vigil · Setup: scenario"
+    },
+    "A-silver-3-night.dc.html": {
+      "x": 1030,
+      "y": 6200,
+      "w": 390,
+      "h": 844,
+      "title": "A3 · Silver Vigil · Night: the Seer"
+    },
+    "A-silver-4-theatre.dc.html": {
+      "x": 1500,
+      "y": 6200,
+      "w": 390,
+      "h": 844,
+      "title": "A3 · Silver Vigil · Night: theatre call"
+    },
+    "A-silver-5-vote.dc.html": {
+      "x": 1970,
+      "y": 6200,
+      "w": 390,
+      "h": 844,
+      "title": "A3 · Silver Vigil · Day: the vote"
+    },
+    "A-silver-6-fall.dc.html": {
+      "x": 2440,
+      "y": 6200,
+      "w": 390,
+      "h": 844,
+      "title": "A3 · Silver Vigil · Night falls"
+    },
+    "A-silver-7-player.dc.html": {
+      "x": 2910,
+      "y": 6200,
+      "w": 390,
+      "h": 844,
+      "title": "A3 · Silver Vigil · Player: your cards"
+    },
+    "C1-concept.dc.html": {
+      "x": 0,
+      "y": 7500,
+      "w": 480,
+      "h": 844,
+      "title": "C · Folk Tale · concept"
+    },
+    "C2-setup.dc.html": {
+      "x": 560,
+      "y": 7500,
+      "w": 390,
+      "h": 844,
+      "title": "C · Folk Tale · Setup: scenario"
+    },
+    "C3-night.dc.html": {
+      "x": 1030,
+      "y": 7500,
+      "w": 390,
+      "h": 844,
+      "title": "C · Folk Tale · Night: the Seer"
+    },
+    "C4-theatre.dc.html": {
+      "x": 1500,
+      "y": 7500,
+      "w": 390,
+      "h": 844,
+      "title": "C · Folk Tale · Night: theatre call"
+    },
+    "C5-vote.dc.html": {
+      "x": 1970,
+      "y": 7500,
+      "w": 390,
+      "h": 844,
+      "title": "C · Folk Tale · Day: the vote"
+    },
+    "C6-fall.dc.html": {
+      "x": 2440,
+      "y": 7500,
+      "w": 390,
+      "h": 844,
+      "title": "C · Folk Tale · Night falls"
+    },
+    "C7-player.dc.html": {
+      "x": 2910,
+      "y": 7500,
+      "w": 390,
+      "h": 844,
+      "title": "C · Folk Tale · Player: your cards"
+    },
+    "C-grimm-1-concept.dc.html": {
+      "x": 0,
+      "y": 8800,
+      "w": 480,
+      "h": 844,
+      "title": "C2 · Grimm · concept"
+    },
+    "C-grimm-2-setup.dc.html": {
+      "x": 560,
+      "y": 8800,
+      "w": 390,
+      "h": 844,
+      "title": "C2 · Grimm · Setup: scenario"
+    },
+    "C-grimm-3-night.dc.html": {
+      "x": 1030,
+      "y": 8800,
+      "w": 390,
+      "h": 844,
+      "title": "C2 · Grimm · Night: the Seer"
+    },
+    "C-grimm-4-theatre.dc.html": {
+      "x": 1500,
+      "y": 8800,
+      "w": 390,
+      "h": 844,
+      "title": "C2 · Grimm · Night: theatre call"
+    },
+    "C-grimm-5-vote.dc.html": {
+      "x": 1970,
+      "y": 8800,
+      "w": 390,
+      "h": 844,
+      "title": "C2 · Grimm · Day: the vote"
+    },
+    "C-grimm-6-fall.dc.html": {
+      "x": 2440,
+      "y": 8800,
+      "w": 390,
+      "h": 844,
+      "title": "C2 · Grimm · Night falls"
+    },
+    "C-grimm-7-player.dc.html": {
+      "x": 2910,
+      "y": 8800,
+      "w": 390,
+      "h": 844,
+      "title": "C2 · Grimm · Player: your cards"
+    },
+    "C-book-1-concept.dc.html": {
+      "x": 0,
+      "y": 10100,
+      "w": 480,
+      "h": 844,
+      "title": "C3 · Illuminated Book · concept"
+    },
+    "C-book-2-setup.dc.html": {
+      "x": 560,
+      "y": 10100,
+      "w": 390,
+      "h": 844,
+      "title": "C3 · Illuminated Book · Setup: scenario"
+    },
+    "C-book-3-night.dc.html": {
+      "x": 1030,
+      "y": 10100,
+      "w": 390,
+      "h": 844,
+      "title": "C3 · Illuminated Book · Night: the Seer"
+    },
+    "C-book-4-theatre.dc.html": {
+      "x": 1500,
+      "y": 10100,
+      "w": 390,
+      "h": 844,
+      "title": "C3 · Illuminated Book · Night: theatre call"
+    },
+    "C-book-5-vote.dc.html": {
+      "x": 1970,
+      "y": 10100,
+      "w": 390,
+      "h": 844,
+      "title": "C3 · Illuminated Book · Day: the vote"
+    },
+    "C-book-6-fall.dc.html": {
+      "x": 2440,
+      "y": 10100,
+      "w": 390,
+      "h": 844,
+      "title": "C3 · Illuminated Book · Night falls"
+    },
+    "C-book-7-player.dc.html": {
+      "x": 2910,
+      "y": 10100,
+      "w": 390,
+      "h": 844,
+      "title": "C3 · Illuminated Book · Player: your cards"
+    },
+    "B1-concept.dc.html": {
+      "x": 0,
+      "y": 11400,
+      "w": 480,
+      "h": 844,
+      "title": "B · Ember Console · concept"
+    },
+    "B2-setup.dc.html": {
+      "x": 560,
+      "y": 11400,
+      "w": 390,
+      "h": 844,
+      "title": "B · Ember Console · Setup: scenario"
+    },
+    "B3-night.dc.html": {
+      "x": 1030,
+      "y": 11400,
+      "w": 390,
+      "h": 844,
+      "title": "B · Ember Console · Night: the Seer"
+    },
+    "B4-theatre.dc.html": {
+      "x": 1500,
+      "y": 11400,
+      "w": 390,
+      "h": 844,
+      "title": "B · Ember Console · Night: theatre call"
+    },
+    "B5-vote.dc.html": {
+      "x": 1970,
+      "y": 11400,
+      "w": 390,
+      "h": 844,
+      "title": "B · Ember Console · Day: the vote"
+    },
+    "B6-fall.dc.html": {
+      "x": 2440,
+      "y": 11400,
+      "w": 390,
+      "h": 844,
+      "title": "B · Ember Console · Night falls"
+    },
+    "B7-player.dc.html": {
+      "x": 2910,
+      "y": 11400,
+      "w": 390,
+      "h": 844,
+      "title": "B · Ember Console · Player: your cards"
+    }
+  },
+  "order": [
+    "R0-map.dc.html",
+    "K1-anatomy.dc.html",
+    "K2-topbar.dc.html",
+    "K3-circle.dc.html",
+    "K4-say-do-why.dc.html",
+    "K5-buttons.dc.html",
+    "K6-timers.dc.html",
+    "Main.dc.html",
+    "A2-setup.dc.html",
+    "A3-night.dc.html",
+    "A4-theatre.dc.html",
+    "A5-vote.dc.html",
+    "A6-fall.dc.html",
+    "A7-player.dc.html",
+    "A-blood-1-concept.dc.html",
+    "A-blood-2-setup.dc.html",
+    "A-blood-3-night.dc.html",
+    "A-blood-4-theatre.dc.html",
+    "A-blood-5-vote.dc.html",
+    "A-blood-6-fall.dc.html",
+    "A-blood-7-player.dc.html",
+    "A-silver-1-concept.dc.html",
+    "A-silver-2-setup.dc.html",
+    "A-silver-3-night.dc.html",
+    "A-silver-4-theatre.dc.html",
+    "A-silver-5-vote.dc.html",
+    "A-silver-6-fall.dc.html",
+    "A-silver-7-player.dc.html",
+    "C1-concept.dc.html",
+    "C2-setup.dc.html",
+    "C3-night.dc.html",
+    "C4-theatre.dc.html",
+    "C5-vote.dc.html",
+    "C6-fall.dc.html",
+    "C7-player.dc.html",
+    "C-grimm-1-concept.dc.html",
+    "C-grimm-2-setup.dc.html",
+    "C-grimm-3-night.dc.html",
+    "C-grimm-4-theatre.dc.html",
+    "C-grimm-5-vote.dc.html",
+    "C-grimm-6-fall.dc.html",
+    "C-grimm-7-player.dc.html",
+    "C-book-1-concept.dc.html",
+    "C-book-2-setup.dc.html",
+    "C-book-3-night.dc.html",
+    "C-book-4-theatre.dc.html",
+    "C-book-5-vote.dc.html",
+    "C-book-6-fall.dc.html",
+    "C-book-7-player.dc.html",
+    "B1-concept.dc.html",
+    "B2-setup.dc.html",
+    "B3-night.dc.html",
+    "B4-theatre.dc.html",
+    "B5-vote.dc.html",
+    "B6-fall.dc.html",
+    "B7-player.dc.html"
+  ],
+  "notes": {
+    "round0": {
+      "x": 0,
+      "y": 20,
+      "text": "Round 0 · The map: every moment of a game. Is anything missing?",
+      "kind": "title1",
+      "maxW": 3300
+    },
+    "round1": {
+      "x": 0,
+      "y": 1420,
+      "text": "Round 1 · The kit, in Grimm: pick an option on each sheet",
+      "kind": "title1",
+      "maxW": 3300
+    },
+    "title0": {
+      "x": 0,
+      "y": 3320,
+      "text": "A · Moon Rite (original): the night as a ritual; the table as a circle",
+      "kind": "title1",
+      "maxW": 3300
+    },
+    "title1": {
+      "x": 0,
+      "y": 4620,
+      "text": "A2 · Blood Moon Rite: Moon Rite pushed into horror; an eclipse through the night",
+      "kind": "title1",
+      "maxW": 3300
+    },
+    "title2": {
+      "x": 0,
+      "y": 5920,
+      "text": "A3 · Silver Vigil: Moon Rite cold and quiet; a star chart of the table",
+      "kind": "title1",
+      "maxW": 3300
+    },
+    "title3": {
+      "x": 0,
+      "y": 7220,
+      "text": "C · Folk Tale (original): a storyteller coach for the first-time GM",
+      "kind": "title1",
+      "maxW": 3300
+    },
+    "title4": {
+      "x": 0,
+      "y": 8520,
+      "text": "C2 · Grimm: Folk Tale in the dark forest; etched, thorned, more blood",
+      "kind": "title1",
+      "maxW": 3300
+    },
+    "title5": {
+      "x": 0,
+      "y": 9820,
+      "text": "C3 · Illuminated Book: Folk Tale as a candlelit book of tales",
+      "kind": "title1",
+      "maxW": 3300
+    },
+    "title6": {
+      "x": 0,
+      "y": 11120,
+      "text": "B · Ember Console (not picked): an instrument; say it, tap a seat number",
+      "kind": "title1",
+      "maxW": 3300
+    }
+  },
+  "designSystems": []
+}

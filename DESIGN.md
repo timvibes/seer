@@ -7,6 +7,201 @@ description: A confident co-pilot for game-mastering Double Werewolf — an inst
 
 # Design System: Seer
 
+## 0. The redesign (D26): one structure, a skin per scenario
+
+**Status:** being designed; nothing below has been built yet. Sections 1–5 describe the **Signal Lamp** (D13), which is how the app looks today.
+- **Kept from the Signal Lamp:** its discipline. One main action per screen; dark because of the room; large thumb targets; the Glance Rule; tabular numbers; flat surfaces; motion only reports state.
+- **Overridden:** its look, by the per-scenario skins below. Where this section and §1–5 disagree, this section wins:
+  - a display face is allowed, but only for chapter titles;
+  - red is allowed, but only for a card dying;
+  - each skin brings its own palette;
+  - ornament is allowed on quiet screens.
+
+The source is the private Claude Design canvas https://claude.ai/artifact/PDoCTKFGCfSmUmom79ahAK, with sources in `design/canvas/`. Rounds 0–1 were settled on 2026-11-02.
+
+### The structure: the same in every skin
+
+1. **Three zones.**
+   - **Top:** where am I.
+   - **Middle:** what is happening, meaning only what this step needs.
+   - **Thumb:** what to do next.
+
+   What sits where:
+   - **Always on screen:** where you are, the line to say, the one main button, Back.
+   - **Only when it matters:** an answer to signal, a timer, the Do/Why coaching, an owed-shot warning.
+   - **Never on screen, one tap away in the menu:** every player's cards, the full history, settings, role explanations. A neighbour can glimpse the GM's screen.
+2. **Top bar.**
+   - The chapter ("Night II"), then one **moon per step**, waxing from a thin crescent to full at the last step. The current moon is ringed.
+   - The current step is named with a count ("Seer · 4 of 8"). By day the moons are the day's steps (Mayor, News, Speaking, Accusation, Vote).
+   - **No "next" in the top bar:** the main button says what comes next.
+   - The menu (⋯) is the bar's only tap target.
+3. **Seat circle.**
+   - The table as it really sits, **numbers only, no names**.
+   - Two small card marks outside each seat. A lost card is an outline with a red slash. A player who is out has a dimmed seat with a red slash.
+   - The Mayor wears a crown. The role holder being called has a dashed seat. The tapped seat has a bright ring.
+   - It shows how many cards are left, never which roles, and only on the GM's screen.
+   - After seating, the GM **turns the table** so the person opposite them at the real table is opposite them on screen. Seat numbers stay with the players; turning changes only the view. This is drawn in round 4.
+   - At 12+ players the seats get smaller.
+4. **Say / Do / Why (style B).**
+   - A **holder line** that **leads with whatever changes what you do** (Tim, round 2):
+     - a live call leads with who to watch: "Seat 3 · Cleo holds the Seer";
+     - an act-it-out call leads with the fact: "Guardian Angel is out · Seat 7 · Gus held it" or "Save potion is used · Seat 8 · Hana holds the Witch".
+   - The **line to say**, upright serif, larger, with a bar beside it.
+   - **Do**, in plain body text.
+   - **Why**, a folded question with a small "?" sign. The question alone; no "Why?" prefix.
+   - No SAY / DO labels, no italic, **two text sizes**.
+   - An **act-it-out** call is one quiet line with a closed-eye sign: "Act it out. Read it the same way… Nothing to tap." No box.
+   - **Guide me**, in the menu and **off by default** (Tim, round 2: the coaching took too much room). Off, the screen shows only the holder line, the line to say, a bare "Act it out." where relevant, and the table. On, it adds Do and Why.
+5. **Buttons.**
+   - One main button at the bottom that names the action and the seat ("Protect seat 5"). It changes as you tap.
+   - **Red only for an action that kills a card** ("Cast out Eva").
+   - Back is quiet, sits under the main button, and names where it goes.
+   - Anything you can't undo takes **two taps**: the first arms it and says what will be lost. No pop-up dialogs.
+   - Every seat and button is at least 44 px.
+6. **Menu:** Rewind · Players and cards · What does this role do? · Guide me · Settings · End the game.
+7. **Timers.**
+   - The speaking round lives **inside the seat circle**. The speaker's countdown sits in the middle with a draining ring, already-spoken seats dim, and the speaker is ringed.
+   - The whole-round time is one small line under the circle.
+   - **Speaking direction** is set on the "who starts" screen (Tim, round 3):
+     - **an arrow** shows the current direction:
+       - it starts at the tapped first speaker's seat and curves the way the round goes;
+       - it is animated with flowing dashes, and still when the phone asks for reduced motion;
+       - before a first speaker is tapped it is a faint arrow over the top;
+       - it disappears once the round starts;
+     - a **"Change order"** button in the middle of the circle flips it;
+     - the button never says "clockwise", because a label naming a direction is ambiguous: it could be the current setting or the new one;
+     - a switch under the circle fell off the bottom of a real phone.
+   - Buttons: "Next speaker: seat N" and Pause.
+   - Short timers (30 s speeches, the defence) are a single bar.
+   - Past zero the timer **counts on** ("+0:08"). It is not red, and it gives **one short buzz**.
+   - Timers never decide anything; the GM does.
+
+### The night (round 2, settled 2026-11-14)
+
+Prototype: https://claude.ai/artifact/Fhh6bwrztLiTJ6L97wB6zA · source `design/prototypes/night.html`.
+
+- **Night falls and Day breaks** are full-screen moments:
+  - the chapter title;
+  - an etched forest, with the wolf's eyes at night;
+  - the line to say;
+  - tap anywhere to go on.
+- **A real call:**
+  - the holder line and the line to say;
+  - the seat circle, where the seats you can tap are the living ones that are not the holder;
+  - the centre of the circle shows the choice or the answer;
+  - the main button names the action ("Attack seat 1"), or says "Done · next: the Seer" where nothing is chosen.
+  - Attack and poison buttons turn **red** once a seat is chosen. With no seat chosen they read "Attack no one" or "Poison no one" in bone.
+- **An act-it-out call:**
+  - the holder line leads with the fact;
+  - a bare "Act it out." line;
+  - the circle is dimmed with nothing to tap;
+  - the button reads "Continue · next: …".
+- **Private answers live in the circle's centre:**
+  - **Seer:** "Seat 2 · Ben is **Evil**" (Evil in blood, Good in bone).
+  - **Gargoyle:** the exact role, plus two choices:
+    - **Show on my screen:** full screen, only the role, tap to hide;
+    - **Send to their phone:** shown there for 5 s.
+  - **Gravekeeper:** the answer is already there, with **Send to their phone**.
+- **Fit:** a clear gap sits between the line to say and the circle, and the circle shrinks so the whole table fits above the thumb zone. Tim confirmed it is big enough to tap.
+- **Dawn:** for now, a for-your-eyes-only summary of who loses a card and why. Tim finds it not very useful. It will be **reworked together with the morning announcement in round 3**, which matters more.
+
+### The day (round 3, settled 2026-11-14)
+
+Prototype: https://claude.ai/artifact/H3pRJ3UrLFLNpFesSKVXXd · source `design/prototypes/day.html`.
+
+- **The news** follows Tim's table wording:
+  - seat numbers only, never names, never which card;
+  - "In the night, the first card of player 1 was killed. The second card of player 6 was killed, therefore player 6 is out.";
+  - the circle marks those seats in red.
+- **Votes are counted, not attributed** (Tim picked option C, 2026-11-14):
+  - tap a seat that got votes, then count its hands with **− / +**;
+  - the counter sits **in the centre of the circle** (+ above, the count, − below), so the circle keeps its size. Tim compared it with a row above the circle and chose the centre;
+  - **hands are capped** at the number of people who may vote: everyone alive in the day vote, everyone not running in the Mayor election. The top line shows "4 of 6 hands left", and + greys out at zero. The Mayor's +½ is extra weight, not a hand;
+  - each counted seat carries a small badge with its total;
+  - when the Mayor's accusation stood and you are counting the accused, a toggle **"The Mayor is among them · +½"** appears;
+  - the Mayor election works the same way, with only the candidates tappable;
+  - the result line ("Seat 5 is cast out · 2½ votes, bar 2") sits in the thumb zone above the button.
+  - Not chosen: who-got-votes-then-hands (A), going voter by voter (B), and dragging (D).
+- **Timer screens** have no circle: the 30-second speeches, the defence, free discussion, and "does it stand?" show a big timer instead.
+- **Mayor election (Day I):**
+  - tap the candidates;
+  - 30-second speeches;
+  - count the votes of the non-candidates;
+  - a tie gives the tied candidates 30 s again and a second vote; a second tie means no Mayor;
+  - then the crown appears on the circle.
+- **Accusation:** tap the accused, then a 30-second defence, then "It stands" or "It doesn't stand".
+- **Cast out:** uses the same wording as the news ("The first card of player 5 was killed"), then the win check, then Night falls.
+- **The night's dawn summary** (round 2) is superseded by the news screen. The night ends at Day breaks, and the news is read from the day's first screen.
+
+### The setup (round 4, settled 2026-11-14)
+
+Prototype: https://claude.ai/artifact/YBfyz42MFfEKAqwH2hbGTe · source `design/prototypes/setup.html`. Deck comparison: https://claude.ai/artifact/8YkwcPs3DT4aCMvXUVxjVk.
+
+- **One question per screen:** Players → Tale → Wolves → Special roles → House rules → First time? → Gather → Seats → Turn → **Introduce the tale** → Deal → Ready.
+- **Introduce the tale (Tim, round 4):**
+  - after everyone has joined and been seated, just before the deal, the GM reads a generated line: "In this village hide 3 wolves: 2 Werewolves and a Gargoyle. Watching over the village: the Seer, … Everyone else is a Villager.";
+  - the deck is shown as read-only mini cards, with a tap showing what each one does;
+  - players' phones show the same cards, and players can look them up all game through "Roles in this game" (round 5).
+  - **Secrecy:** the deck list is public, because the night calls already name every role and Tim wants the wolf count known. It is shown exactly as dealt, and **never** shows who holds what or which cards have died.
+- **The look:** the neutral house look lasts until the tale is **confirmed with Next**; choosing a tale does not restyle the screen.
+- **The deck is a grid of mini cards** (option A, chosen over shelves, a fan and chips):
+  - two screens, wolves and then special roles, with Villagers filling the rest;
+  - name and emblem only, no descriptions; press and hold a card to see what it does;
+  - the tale's recommended deck arrives selected and marked ★, with every other role available to add;
+  - plain Werewolves have a − n + counter;
+  - you can't add a card when no villagers are left to swap;
+  - "Reset to the recommended deck" puts everything back.
+- **House rules** are folded under "Use the usual rules". The night reveal (screen or phone) is **not** a house rule, because the GM chooses it each time (D24).
+- **"First time running a game?"** — Yes switches on Guide me.
+- **Seats work both ways round** (Tim, round 4):
+  - tap a name and then the seat; or
+  - tap an empty seat and then the name (the seat lights up, and the centre says "Seat 2 · tap a name");
+  - tapping a filled seat frees it.
+- **Turning the table** is kept as its own step: drag the circle (it snaps to a seat) or use ↺ ↻ in the centre. Seat numbers stay with the players.
+- **I'm ready (new):** players tap "I'm ready" after choosing their top card and can un-ready until the night starts. The GM sees "5 of 8 ready" and can **Start anyway**.
+
+### The player's phone and the end of the game (round 5, settled 2026-11-14)
+
+Prototype: https://claude.ai/artifact/1Kk8m86UmhHDwHwsybyKUL · source `design/prototypes/player.html`.
+
+- **Joining:** room code (or QR) → name → "You're in" → "You sit in seat 3, between Ben in seat 2 and Dan in seat 4. If that's wrong, tell the Game Master."
+- **The tale:** the same read-only deck grid the GM introduces; tap a card to see what it does.
+- **Your two cards:** fanned, the front card on top, with a line on what it does. Tap the back card to swap. "I'm ready · Seer on top" can be undone with "Change my card" until the night starts.
+- **Once the game has started, your cards are locked** (Tim, round 5), so nobody reveals theirs by accident:
+  1. the screen shows two card backs and a **"My cards"** button;
+  2. tapping it doesn't show anything. It becomes **"Press and hold to show"**, with Cancel, and closes again after 5 s;
+  3. the cards show only while held, and letting go locks them again.
+  - This applies on every in-game screen: night (dimmed, names only), day, "your card was killed" and "you are out". Text never names your roles either. "Your first card was killed" says "your second card is now on top", not "your Villager".
+- **Night:** a black, dim screen: "Lay your phone face down. Open your eyes only when you're called."
+- **Private reveals:** "Seat 2 · Ben is **Evil**", with one short buzz on arrival. Hides itself after 5 s.
+- **Day:** the GM's news in the same wording, plus your locked cards. **No public seat circle on players' phones** (Tim, round 5: "no need to look at the phones").
+- **The end:** the winner banner ("The village wins · Every wolf card is dead"), then every card by seat, with cards that died struck through. The GM's phone adds **Play again with the same table** and **New game**.
+- **The ⋯ menu:** Roles in this game (the fixed deck list, with no holders and no dead cards), House rules, Leave the game.
+
+### The Grimm skin: the first skin, for Gravewatch
+
+Later intended mapping: Blood Moon → "Blood Moon Rite", Standard → "Silver Vigil", Gravewatch → Grimm or Folk Tale.
+
+- **Palette:**
+
+  | Name | Hex | Use |
+  |---|---|---|
+  | Pitch | `#0A0908` | ground |
+  | Soot | `#16130F` | surfaces |
+  | Raised | `#1F1A15` | selected |
+  | Thorn | `#2E2924` | lines, hatching |
+  | Dim | `#5D564D` | not yet / not available |
+  | Lichen | `#9F9A8F` | secondary text |
+  | Frost | `#C9C6BC` | body |
+  | Cold bone | `#E4E2DA` | text and the main action |
+  | Blood | `#C2342B` | **only** a card dying and the button that kills |
+
+- **Type:**
+  - Pirata One (blackletter), for chapter titles only.
+  - Alegreya (upright), for the line to say: 23 px.
+  - Alegreya Sans, for everything else: 17 px body.
+- **Ornament:** etched cross-hatching, pine forest, thorns and a wolf's eyes, on quiet and full-screen moments only. Tap areas stay plain.
+
 ## 1. Overview
 
 **Creative North Star: "The Signal Lamp"**

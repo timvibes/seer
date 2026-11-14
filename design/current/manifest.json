@@ -1,0 +1,282 @@
+[
+  {
+    "file": "A01-home.png",
+    "who": "GM / player",
+    "caption": "Home screen on first visit: create or join a game."
+  },
+  {
+    "file": "A02-create.png",
+    "who": "GM",
+    "caption": "Create: pick the table size, then a scenario (theme)."
+  },
+  {
+    "file": "A03-join-code.png",
+    "who": "Player",
+    "caption": "Join by typing the room code and a name."
+  },
+  {
+    "file": "A04-join-qr.png",
+    "who": "Player",
+    "caption": "Join via the QR code: the code is filled in, only the name is asked."
+  },
+  {
+    "file": "A05-lobby-gm.png",
+    "who": "GM",
+    "caption": "Lobby / setup: room code + QR, table size, scenario, collapsed settings sections, deal button."
+  },
+  {
+    "file": "A06-lobby-seating.png",
+    "who": "GM",
+    "caption": "Setup: players & seating (drag to match the table)."
+  },
+  {
+    "file": "A07-lobby-specials.png",
+    "who": "GM",
+    "caption": "Setup: special roles (village powers) toggles."
+  },
+  {
+    "file": "A08-lobby-wolves.png",
+    "who": "GM",
+    "caption": "Setup: wolves — count of plain werewolves + special wolves."
+  },
+  {
+    "file": "A09-lobby-role-rules.png",
+    "who": "GM",
+    "caption": "Setup: rules that belong to roles in the deck."
+  },
+  {
+    "file": "A10-lobby-win.png",
+    "who": "GM",
+    "caption": "Setup: win-condition thresholds."
+  },
+  {
+    "file": "A11-lobby-timers.png",
+    "who": "GM",
+    "caption": "Setup: day discussion mode + speaking timers."
+  },
+  {
+    "file": "A12-lobby-night.png",
+    "who": "GM",
+    "caption": "Setup: general night & deal rules."
+  },
+  {
+    "file": "A13-player-night.png",
+    "who": "Player",
+    "caption": "A player phone during the night: their two cards, active in front."
+  },
+  {
+    "file": "A14-night-guardian.png",
+    "who": "GM",
+    "caption": "Night step: Guardian Angel — who holds it, the script to read aloud, the roster to tap."
+  },
+  {
+    "file": "A15-night-guardian-picked.png",
+    "who": "GM",
+    "caption": "Night step with a target tapped: the button names the action (\"Protect Player N\")."
+  },
+  {
+    "file": "A16-night-wolves.png",
+    "who": "GM",
+    "caption": "Night step: the wolves (the pack listed) pick a victim."
+  },
+  {
+    "file": "A17-night-seer.png",
+    "who": "GM",
+    "caption": "Night step: the Seer, before choosing."
+  },
+  {
+    "file": "A18-night-seer-verdict.png",
+    "who": "GM",
+    "caption": "The Seer's answer (GOOD/EVIL) for the GM to signal; tap to change."
+  },
+  {
+    "file": "A19-night-witch-save.png",
+    "who": "GM",
+    "caption": "The Witch: told who was attacked; save or not (the one two-button step)."
+  },
+  {
+    "file": "A20-night-witch-kill.png",
+    "who": "GM",
+    "caption": "The Witch's poison: tap a player or poison no one."
+  },
+  {
+    "file": "A21-night-resolve.png",
+    "who": "GM",
+    "caption": "End of the night: the deaths to come, and 'Resolve night'."
+  },
+  {
+    "file": "A22-day1-break.png",
+    "who": "GM",
+    "caption": "Day 1 break: elect the Mayor first; results come after."
+  },
+  {
+    "file": "A23-player-dawn-gate.png",
+    "who": "Player",
+    "caption": "A player's phone on Day 1 before the Mayor election: 'Dawn is breaking…'."
+  },
+  {
+    "file": "A24-mayor-overview.png",
+    "who": "GM",
+    "caption": "Mayor election: tap a candidate to record who voted for them."
+  },
+  {
+    "file": "A25-mayor-voters.png",
+    "who": "GM",
+    "caption": "Mayor election: assigning voters to a candidate."
+  },
+  {
+    "file": "A26-mayor-tally.png",
+    "who": "GM",
+    "caption": "Mayor election: the tally and Elect / No Mayor."
+  },
+  {
+    "file": "A27-night-results.png",
+    "who": "GM",
+    "caption": "Night 1 results, after the Mayor: what the GM announces."
+  },
+  {
+    "file": "A28-hunter-shot.png",
+    "who": "GM",
+    "caption": "An owed on-death shot interrupts the day: the Hunter (killed last night) shoots."
+  },
+  {
+    "file": "A29-speaking.png",
+    "who": "GM",
+    "caption": "The speaking round (Mayor-managed round-robin timer), or skip."
+  },
+  {
+    "file": "A30-day-hub.png",
+    "who": "GM",
+    "caption": "The day hub: the roster, Day actions, Run the vote."
+  },
+  {
+    "file": "A31-player-lost-card.png",
+    "who": "Player",
+    "caption": "A player who lost a card: the struck card, the reserve now active."
+  },
+  {
+    "file": "A32-player-mayor.png",
+    "who": "Player",
+    "caption": "The Mayor's phone: marked as Mayor."
+  },
+  {
+    "file": "A33-day-actions.png",
+    "who": "GM",
+    "caption": "Day actions: the Priest, and a wolf sacrifice."
+  },
+  {
+    "file": "A34-vote-accusation.png",
+    "who": "GM",
+    "caption": "The vote, step 1: the Mayor's accusation (stands / doesn't stand)."
+  },
+  {
+    "file": "A35-vote-overview.png",
+    "who": "GM",
+    "caption": "The vote, step 2: the roster to record votes against each player."
+  },
+  {
+    "file": "A36-vote-tallied.png",
+    "who": "GM",
+    "caption": "The vote with votes recorded: the live outcome and Apply."
+  },
+  {
+    "file": "A37-day-advance.png",
+    "who": "GM",
+    "caption": "After the vote: 'Advance to Night 2'."
+  },
+  {
+    "file": "A38-menu.png",
+    "who": "GM",
+    "caption": "The GM menu: Players, Settings, Rewind, Leave."
+  },
+  {
+    "file": "A39-players-panel.png",
+    "who": "GM",
+    "caption": "Players panel: everyone's roles and state."
+  },
+  {
+    "file": "A40-settings-panel.png",
+    "who": "GM",
+    "caption": "Settings panel: this game's rules for reference."
+  },
+  {
+    "file": "A41-rewind.png",
+    "who": "GM",
+    "caption": "Rewind: the game timeline by phase; jump back and restore."
+  },
+  {
+    "file": "A42-night2-fall.png",
+    "who": "GM",
+    "caption": "Night falls (Night 2): the full-screen phase transition."
+  },
+  {
+    "file": "B01-gargoyle-reveal.png",
+    "who": "GM",
+    "caption": "The Gargoyle's check: the exact role, with 'Show on my screen' / 'Send to their phone'."
+  },
+  {
+    "file": "B02-reveal-gm-screen.png",
+    "who": "GM",
+    "caption": "Shown on the GM phone, held up to the player: only the role."
+  },
+  {
+    "file": "B03-reveal-player-phone.png",
+    "who": "Player",
+    "caption": "Sent to the Gargoyle's own phone: visible for 5 seconds."
+  },
+  {
+    "file": "B04-gravekeeper-night1.png",
+    "who": "GM",
+    "caption": "The Gravekeeper on night 1: called, but learns only from night 2."
+  },
+  {
+    "file": "C01-demon-hunter-night1.png",
+    "who": "GM",
+    "caption": "The Demon Hunter on night 1: called, hunts from night 2."
+  },
+  {
+    "file": "C02-sacrifice.png",
+    "who": "GM",
+    "caption": "Recording a wolf sacrifice in Day actions (ends the day)."
+  },
+  {
+    "file": "C03-blood-moon-rises.png",
+    "who": "GM",
+    "caption": "Night falls after the Apostle's sacrifice: 'The blood moon rises.'"
+  },
+  {
+    "file": "C04-sealed-step.png",
+    "who": "GM",
+    "caption": "A sealed Village step: called, but only the blocked signal."
+  },
+  {
+    "file": "D01-player-lobby.png",
+    "who": "Player",
+    "caption": "A player's lobby: 'You're in', the seat list."
+  },
+  {
+    "file": "D02-deal-review.png",
+    "who": "GM",
+    "caption": "Deal review: every player's two cards, Redeal / Start game."
+  },
+  {
+    "file": "D03-player-pick.png",
+    "who": "Player",
+    "caption": "The pick screen: tap the card behind to make it active."
+  },
+  {
+    "file": "D04-win-banner.png",
+    "who": "GM",
+    "caption": "A win condition met: the banner and 'End game'."
+  },
+  {
+    "file": "D05-game-over-gm.png",
+    "who": "GM",
+    "caption": "Game over (GM): the result and everyone's cards."
+  },
+  {
+    "file": "D06-game-over-player.png",
+    "who": "Player",
+    "caption": "Game over (player): the result and the final reveal."
+  }
+]

@@ -1,0 +1,536 @@
+<title>Grimm Setup Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600&family=Pirata+One&family=Alegreya:wght@500&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: one phone-sized column in three zones (where am I / what is happening / what to do).
+   Setup starts in the neutral house look; choosing a tale puts on its skin (Gravewatch = Grimm). Single dark look. */
+:root {
+  --pitch: #0C1015; --soot: #171B20; --raised: #1F242A; --thorn: #2F3339; --dim: #565B63;
+  --lichen: #A0A5AE; --frost: #C9CDD3; --bone: #F3F5F8; --blood: #C2342B; --on-blood: #FFFFFF;
+  --title: 'Fira Sans', system-ui, sans-serif; --title-weight: 600;
+  --tale: 'Fira Sans', system-ui, sans-serif;
+  --ui: 'Fira Sans', 'Segoe UI', system-ui, sans-serif;
+  --glow: var(--pitch);
+  color-scheme: dark;
+}
+body.grimm {
+  --pitch: #0A0908; --soot: #16130F; --raised: #1F1A15; --thorn: #2E2924; --dim: #5D564D;
+  --lichen: #9F9A8F; --frost: #C9C6BC; --bone: #E4E2DA;
+  --title: 'Pirata One', 'Palatino Linotype', serif; --title-weight: 400;
+  --tale: 'Alegreya', Georgia, serif;
+  --ui: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
+  --glow: #13110E;
+}
+html, body { height: 100%; }
+body { background: var(--pitch); color: var(--bone); font-family: var(--ui); font-size: 17px; line-height: 1.4; }
+* { box-sizing: border-box; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--bone); outline-offset: 3px; }
+#app {
+  height: 100%; max-width: 440px; margin: 0 auto; display: flex; flex-direction: column;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 10px 12px;
+  background: radial-gradient(120% 70% at 50% 30%, var(--glow) 0%, var(--pitch) 70%);
+}
+
+.top { flex: none; display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; }
+.top .row { display: flex; align-items: center; justify-content: space-between; }
+.chapter { font-family: var(--title); font-weight: var(--title-weight); font-size: 28px; line-height: 1; }
+.menu-btn { width: 44px; height: 44px; border-radius: 4px; border: 1px solid var(--thorn); background: transparent; color: var(--frost); font-size: 22px; line-height: 1; }
+.moons { display: block; width: 100%; height: 34px; }
+.where { font-size: 16px; } .where b { font-weight: 700; } .where span { color: var(--lichen); }
+
+.mid { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 8px; }
+.q { margin: 0; font-family: var(--title); font-weight: var(--title-weight); font-size: 34px; line-height: 1.05; text-wrap: balance; }
+.lead { margin: 0; color: var(--frost); }
+.lead b { color: var(--bone); }
+
+/* count */
+.count-wrap { display: flex; align-items: center; justify-content: center; gap: 22px; padding: 28px 0 8px; }
+.big-step { width: 64px; height: 64px; border-radius: 50%; border: 1px solid var(--frost); background: var(--raised); color: var(--bone); font-size: 32px; font-weight: 700; line-height: 1; }
+.big-step[disabled] { opacity: 0.3; cursor: default; }
+.big-num { min-width: 96px; text-align: center; font-size: 84px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+
+/* option cards (tales, guide) */
+.opt { width: 100%; padding: 14px 16px; border-radius: 6px; border: 1px solid var(--thorn); background: var(--soot); text-align: left; display: flex; flex-direction: column; gap: 4px; }
+.opt[aria-pressed="true"] { border: 2px solid var(--bone); background: var(--raised); }
+.opt .name { display: flex; align-items: baseline; gap: 10px; font-family: var(--title); font-weight: var(--title-weight); font-size: 28px; line-height: 1.05; }
+.opt .tag { font-family: var(--ui); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--pitch); background: var(--frost); padding: 2px 7px; border-radius: 3px; }
+.opt .blurb { color: var(--frost); font-size: 16px; }
+.opt .meta { color: var(--lichen); font-size: 14px; }
+
+.say { margin: 0; padding-left: 14px; border-left: 3px solid var(--bone); font-family: var(--tale); font-weight: 500; font-size: 21px; line-height: 1.3; color: var(--bone); }
+.total { margin: 0; color: var(--lichen); font-size: 15px; font-variant-numeric: tabular-nums; }
+.total b { color: var(--bone); }
+
+/* deck: a grid of mini cards (round 4, option A) */
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.card { position: relative; min-height: 132px; padding: 10px 6px 8px; border-radius: 8px; border: 1px solid var(--thorn); background: var(--soot); color: var(--frost); display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.card .art { width: 100%; height: 64px; border-radius: 4px; background: var(--pitch); border: 1px solid var(--thorn); display: flex; align-items: center; justify-content: center; }
+.card .nm { font-size: 14px; font-weight: 700; line-height: 1.15; }
+.card.on { border: 2px solid var(--bone); background: var(--raised); color: var(--bone); }
+.card:not(.on) .art, .card:not(.on) .nm { opacity: 0.45; }
+.card .tick { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--bone); color: var(--pitch); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.card .rec { position: absolute; top: 7px; left: 7px; font-size: 11px; color: var(--lichen); }
+.card .stepper { display: flex; align-items: center; gap: 4px; }
+.card .stepper button { width: 36px; height: 36px; border-radius: 18px; border: 1px solid var(--frost); background: var(--pitch); color: var(--bone); font-size: 18px; font-weight: 700; line-height: 1; }
+.card .stepper button[disabled] { opacity: 0.3; cursor: default; }
+.card .stepper b { min-width: 18px; font-variant-numeric: tabular-nums; }
+.infosheet { display: flex; gap: 14px; align-items: center; padding: 18px 20px calc(18px + env(safe-area-inset-bottom, 0px)) !important; }
+.infosheet h2 { margin: 0; font-family: var(--title); font-weight: var(--title-weight); font-size: 28px; line-height: 1; }
+.infosheet p { margin: 4px 0 0; color: var(--frost); }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(120px + env(safe-area-inset-bottom, 0px)); z-index: 25; max-width: calc(100% - 32px); padding: 10px 14px; border-radius: 6px; background: var(--raised); border: 1px solid var(--frost); font-size: 15px; }
+
+/* rules */
+.rules { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--thorn); }
+.rules li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--thorn); }
+.rules li span { color: var(--frost); font-size: 16px; } .rules li b { font-size: 16px; text-align: right; }
+.rules li button { flex: none; max-width: 55%; min-height: 44px; padding: 6px 12px; border-radius: 22px; border: 1px solid var(--frost); background: var(--raised); color: var(--bone); font-size: 15px; font-weight: 700; text-align: right; }
+.link { align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--frost); text-decoration: underline; text-underline-offset: 4px; font-size: 16px; }
+
+/* gather */
+.room { display: flex; gap: 16px; align-items: center; }
+.room .code { display: flex; flex-direction: column; gap: 2px; }
+.room .code span { font-size: 14px; color: var(--lichen); }
+.room .code b { font-size: 40px; letter-spacing: 0.08em; line-height: 1; font-variant-numeric: tabular-nums; }
+.qr { flex: none; background: #F3F5F8; padding: 6px; border-radius: 6px; }
+.joined { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.joined li { min-height: 40px; display: flex; align-items: center; padding: 6px 14px; border-radius: 20px; background: var(--soot); border: 1px solid var(--thorn); }
+.joined li.wait { border-style: dashed; color: var(--dim); }
+
+/* circle */
+.circle-wrap { display: flex; justify-content: center; padding-top: 18px; }
+.circle { position: relative; flex: none; }
+.circle.turning { touch-action: none; cursor: grab; }
+.ringlayer { position: absolute; inset: 0; }
+.seat { position: absolute; padding: 0; border-radius: 50%; border: 1.5px solid var(--thorn); background: var(--soot); color: var(--bone); font-weight: 700; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.seat[disabled] { cursor: default; }
+.seat.empty { border-style: dashed; color: var(--dim); background: transparent; }
+.seat.ready { border: 3px solid var(--bone); }
+.seat.chosen { border: 3px solid var(--bone); background: var(--raised); }
+.seatname { position: absolute; width: 64px; text-align: center; font-size: 13px; color: var(--lichen); pointer-events: none; }
+.centre { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; padding: 8px; }
+.centre .small { font-size: 14px; color: var(--frost); } .centre .hint { font-size: 14px; color: var(--lichen); }
+.centre .big { font-weight: 700; font-size: 36px; line-height: 1; font-variant-numeric: tabular-nums; }
+.turnbtns { display: flex; gap: 10px; }
+.cstep { width: 48px; height: 44px; border-radius: 22px; border: 1px solid var(--frost); background: var(--raised); color: var(--bone); font-size: 22px; font-weight: 700; line-height: 1; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 44px; padding: 6px 14px; border-radius: 22px; border: 1px solid var(--thorn); background: var(--soot); color: var(--frost); font-size: 16px; }
+.chip[aria-pressed="true"] { border: 2px solid var(--bone); color: var(--bone); font-weight: 700; background: var(--raised); }
+
+/* hands */
+.hands { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--thorn); }
+.hands li { display: flex; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--thorn); font-size: 16px; }
+.hands .s { width: 70px; flex: none; color: var(--lichen); font-variant-numeric: tabular-nums; }
+.hands .c { flex: 1; min-width: 0; }
+
+/* thumb */
+.thumb { flex: none; display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--thorn); }
+.main { height: 58px; border: 0; border-radius: 4px; background: var(--bone); color: var(--pitch); font-weight: 700; font-size: 19px; }
+.main[disabled] { opacity: 0.4; cursor: default; }
+.alt { height: 50px; border-radius: 4px; border: 1px solid var(--frost); background: transparent; color: var(--bone); font-weight: 700; font-size: 17px; }
+.back { height: 40px; border: 0; background: transparent; color: var(--lichen); font-size: 16px; }
+
+/* moments */
+.moment { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; border: 0; background: transparent; padding: 24px 8px; }
+.moment .spacer { flex: 1; }
+.moment h1 { margin: 0; font-family: var(--title); font-weight: var(--title-weight); font-size: 52px; line-height: 1; }
+.moment .sub { font-family: var(--tale); font-size: 21px; color: var(--frost); }
+.moment .note { font-size: 15px; color: var(--lichen); max-width: 32ch; }
+.overlay { position: fixed; inset: 0; z-index: 20; display: flex; }
+.scrim { position: absolute; inset: 0; background: rgba(5, 4, 3, 0.72); border: 0; }
+.sheet { position: relative; margin-top: auto; width: 100%; max-width: 440px; margin-inline: auto; padding: 8px 0 calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--soot); border-top: 1px solid var(--thorn); border-radius: 10px 10px 0 0; }
+.sheet .item { width: 100%; min-height: 56px; padding: 8px 20px; border: 0; border-top: 1px solid var(--thorn); background: transparent; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.sheet .item:first-child { border-top: 0; }
+.sheet .item b { font-size: 17px; } .sheet .item span { font-size: 14px; color: var(--lichen); }
+</style>
+
+<div id="app"></div>
+
+<script>
+// ---------- data ----------
+const TALES = [
+  { key: 'standard', name: 'Standard', blurb: 'The classic Double Werewolf deck.', meta: 'Good for: first games, mixed groups', sizes: [6, 7, 8, 9, 10], tag: 'Recommended' },
+  { key: 'blood_moon', name: 'Blood Moon', blurb: 'A wolf whose sacrifice seals the night, and a Demon Hunter instead of the Priest.', meta: 'Plays best at 8 · 7 to 10 players', sizes: [7, 8, 9, 10] },
+  { key: 'gravewatch', name: 'Gravewatch', blurb: 'A lone Gargoyle who reads exact roles, and a Gravekeeper who reads the vote.', meta: 'Any size · its look: Grimm', sizes: [6, 7, 8, 9, 10] },
+];
+const SIZE = {
+  6: { wolves: 2, bbw: false, charming: false, specials: 4 }, 7: { wolves: 1, bbw: true, charming: false, specials: 5 },
+  8: { wolves: 3, bbw: false, charming: false, specials: 6 }, 9: { wolves: 2, bbw: true, charming: false, specials: 6 },
+  10: { wolves: 1, bbw: true, charming: true, specials: 6 },
+};
+const PRIORITY = ['Seer', 'Witch', 'Guardian Angel', 'Hunter', 'Priest', 'Village Recluse'];
+const ROLE = {
+  Werewolf: 'Wakes with the pack; together they attack one player each night.',
+  'Big Bad Wolf': 'A wolf who shoots one player when it dies.',
+  'Charming Wolf': 'A wolf who also charms one player each night.',
+  Gargoyle: 'A lone wolf who learns one player’s exact role each night.',
+  'Blood Moon Apostle': 'A pack wolf whose sacrifice seals the next night.',
+  Seer: 'Learns each night whether one player is good or evil.',
+  Witch: 'One save potion and one poison for the whole game.',
+  'Guardian Angel': 'Protects one player from the wolves each night.',
+  Hunter: 'Shoots one player when it dies.',
+  Priest: 'Once a game, by day, points at a player: a wolf card dies.',
+  'Village Recluse': 'Survives being voted out once, but is revealed.',
+  'Demon Hunter': 'From night 2, hunts one player: a wolf card dies.',
+  Gravekeeper: 'Learns the team of the card that died in the vote.',
+  Villager: 'No power. Talks, deduces, votes.',
+};
+const WOLVES = ['Werewolf', 'Gargoyle', 'Big Bad Wolf', 'Charming Wolf', 'Blood Moon Apostle'];
+// every special role on offer; the tale's recommended ones arrive selected, the rest can be added
+const SPECIALS = ['Seer', 'Witch', 'Guardian Angel', 'Hunter', 'Priest', 'Village Recluse', 'Gravekeeper', 'Demon Hunter'];
+const JOIN = ['Ben', 'Anna', 'Hana', 'Cleo', 'Gus', 'Eva', 'Dan', 'Finn', 'Ivo', 'Jule'];
+const STEPS = ['Players', 'Tale', 'Wolves', 'Roles', 'Rules', 'Guide', 'Gather', 'Seats', 'Turn', 'Intro', 'Deal', 'Ready'];
+const ORDER = ['count', 'tale', 'wolves', 'specials', 'rules', 'guide', 'gather', 'seats', 'turn', 'intro', 'deal', 'ready'];
+const BACK_TO = { count: 'how many', tale: 'the tale', wolves: 'the wolves', specials: 'the special roles', rules: 'the rules', guide: 'the guide question', gather: 'gathering', seats: 'the seats', turn: 'turning the table', intro: 'the introduction', deal: 'the deal' };
+
+const fresh = () => ({
+  screen: 'home', n: 8, tale: 'standard', deck: null, rulesOpen: false,
+  rules: { speak: 0, dvMeet: 0, dvWin: 0, garg: 0 },
+  guide: null, joined: 0, seats: {}, pick: null, rot: 0, hands: null, ready: 0, menu: null,
+});
+let S = fresh();
+const app = document.getElementById('app');
+
+// ---------- deck: how many of each card (Werewolf may be several; the rest 0 or 1) ----------
+function presetDeck() {
+  const p = SIZE[S.n];
+  const c = { Werewolf: p.wolves, 'Big Bad Wolf': p.bbw ? 1 : 0, 'Charming Wolf': p.charming ? 1 : 0 };
+  let specials = PRIORITY.slice(0, p.specials);
+  if (S.tale === 'gravewatch') { c.Werewolf--; c.Gargoyle = 1; specials = [...specials, 'Gravekeeper']; }
+  if (S.tale === 'blood_moon') { c.Werewolf--; c['Blood Moon Apostle'] = 1; specials = specials.map((r) => (r === 'Priest' ? 'Demon Hunter' : r)); }
+  for (const r of specials) c[r] = 1;
+  return c;
+}
+const cnt = (r) => (S.deck && S.deck[r]) || 0;
+const wolfCount = () => WOLVES.reduce((s, r) => s + cnt(r), 0);
+const specialCount = () => SPECIALS.reduce((s, r) => s + cnt(r), 0);
+const villagers = () => 2 * S.n - wolfCount() - specialCount();
+
+function deal() {
+  const cards = [];
+  for (const r of [...WOLVES, ...SPECIALS]) for (let i = 0; i < cnt(r); i++) cards.push(r);
+  for (let i = 0; i < villagers(); i++) cards.push('Villager');
+  for (let tries = 0; tries < 200; tries++) {
+    const c = [...cards];
+    for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
+    const hands = [];
+    for (let i = 0; i < S.n; i++) hands.push([c[2 * i], c[2 * i + 1]]);
+    // dealing rules: the Gargoyle and the Demon Hunter never sit with a wolf card
+    const bad = hands.some(([a, b]) => (a === 'Gargoyle' && WOLVES.includes(b)) || (b === 'Gargoyle' && WOLVES.includes(a)) || (a === 'Demon Hunter' && WOLVES.includes(b)) || (b === 'Demon Hunter' && WOLVES.includes(a)));
+    if (!bad) return hands;
+  }
+  return null;
+}
+
+// ---------- shared pieces ----------
+function moons(cur) {
+  const n = STEPS.length, w = 340, gap = w / n, r = 9, cy = 17;
+  let defs = '', g = '';
+  for (let i = 0; i < n; i++) {
+    const cx = gap * i + gap / 2, done = i < cur, now = i === cur;
+    const col = done ? 'var(--frost)' : now ? 'var(--bone)' : 'var(--dim)';
+    const f = (i + 1) / n;
+    defs += `<clipPath id="mc${i}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>`;
+    g += `<g clip-path="url(#mc${i})"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}"/><circle cx="${cx - 2 * r * f}" cy="${cy}" r="${r}" fill="var(--pitch)"/></g><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="1.2"/>`;
+    if (now) g += `<circle cx="${cx}" cy="${cy}" r="${r + 4}" fill="none" stroke="var(--bone)" stroke-width="1.6"/>`;
+  }
+  return `<svg class="moons" viewBox="0 0 ${w} 34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Setup step ${cur + 1} of ${n}"><defs>${defs}</defs>${g}</svg>`;
+}
+function qr() {
+  // a stand-in QR pattern (not scannable): fixed finder squares plus a seeded scatter
+  const m = 25, s = 4; let cells = '', seed = 7;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  const finder = (x, y) => `<rect x="${x * s}" y="${y * s}" width="${7 * s}" height="${7 * s}" fill="#0C1015"/><rect x="${(x + 1) * s}" y="${(y + 1) * s}" width="${5 * s}" height="${5 * s}" fill="#F3F5F8"/><rect x="${(x + 2) * s}" y="${(y + 2) * s}" width="${3 * s}" height="${3 * s}" fill="#0C1015"/>`;
+  for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) {
+    const inFinder = (x < 8 && y < 8) || (x > m - 9 && y < 8) || (x < 8 && y > m - 9);
+    if (!inFinder && rnd() > 0.52) cells += `<rect x="${x * s}" y="${y * s}" width="${s}" height="${s}" fill="#0C1015"/>`;
+  }
+  return `<svg class="qr" width="${m * s + 12}" height="${m * s + 12}" viewBox="-6 -6 ${m * s + 12} ${m * s + 12}" role="img" aria-label="QR code to join"><rect x="-6" y="-6" width="${m * s + 12}" height="${m * s + 12}" fill="#F3F5F8"/>${finder(0, 0)}${finder(m - 7, 0)}${finder(0, m - 7)}${cells}</svg>`;
+}
+
+let fit = 0;
+// o: { tap(n), cls(n), label(n), centre, turning }
+function circle(o) {
+  const N = S.n;
+  const avail = Math.min(app.clientWidth - 32, 360) - fit;
+  const D = Math.max(230, avail), t = D >= 320 ? 48 : 42, c = D / 2, R = D / 2 - t / 2 - 26;
+  const inner = R - t / 2 - 10;
+  let ring = '';
+  for (let k = 1; k <= N; k++) {
+    const a = (-90 + (360 * (k - 1)) / N + S.rot) * Math.PI / 180, x = c + R * Math.cos(a), y = c + R * Math.sin(a);
+    const can = o.tap ? o.tap(k) : false;
+    ring += `<button type="button" class="seat ${o.cls ? o.cls(k) : ''}" data-seat="${k}" ${can ? '' : 'disabled'} aria-label="Seat ${k}${S.seats[k] ? `, ${S.seats[k]}` : ', empty'}" style="left:${x - t / 2}px;top:${y - t / 2}px;width:${t}px;height:${t}px;font-size:${t >= 48 ? 20 : 18}px">${k}</button>`;
+    const lbl = o.label ? o.label(k) : '';
+    if (lbl) { const nx = c + (R + t / 2 + 13) * Math.cos(a), ny = c + (R + t / 2 + 13) * Math.sin(a); ring += `<span class="seatname" style="left:${nx - 32}px;top:${ny - 9}px">${lbl}</span>`; }
+  }
+  return `<div class="circle-wrap"><div class="circle${o.turning ? ' turning' : ''}" style="width:${D}px;height:${D}px" aria-label="The table">
+    <svg width="${D}" height="${D}" aria-hidden="true" style="position:absolute;left:0;top:0"><circle cx="${c}" cy="${c}" r="${inner + 2}" fill="var(--soot)" stroke="var(--thorn)" stroke-width="1.5"/><circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="var(--thorn)" stroke-dasharray="2 5"/></svg>
+    <div class="ringlayer">${ring}</div>
+    <div class="centre" style="left:${c - inner}px;top:${c - inner}px;width:${inner * 2}px;height:${inner * 2}px">${o.centre || ''}</div></div></div>`;
+}
+
+// ---------- screens ----------
+const SCREENS = {
+  count() {
+    return { q: 'How many players?', lead: 'Count everyone who plays. You, the Game Master, are not counted.',
+      body: `<div class="count-wrap"><button type="button" class="big-step" data-n="-1" aria-label="One fewer" ${S.n <= 6 ? 'disabled' : ''}>−</button><span class="big-num">${S.n}</span><button type="button" class="big-step" data-n="1" aria-label="One more" ${S.n >= 10 ? 'disabled' : ''}>+</button></div><p class="total" style="text-align:center">The tales are balanced for 6 to 10 players.</p>`,
+      main: { text: 'Next: choose a tale', go: 'tale' } };
+  },
+  tale() {
+    const fits = TALES.filter((t) => t.sizes.includes(S.n));
+    return { q: 'Which tale will you tell?', lead: `These fit <b>${S.n} players</b>. First time? Choose Standard.`,
+      body: fits.map((t) => `<button type="button" class="opt" data-tale="${t.key}" aria-pressed="${S.tale === t.key}"><span class="name">${t.name}${t.tag ? `<span class="tag">${t.tag}</span>` : ''}</span><span class="blurb">${t.blurb}</span><span class="meta">${t.meta}</span></button>`).join(''),
+      main: { text: 'Next: your wolves', go: 'wolves' } };
+  },
+  wolves() {
+    return { q: 'Your wolves', lead: deckTally(),
+      body: `<div class="grid">${WOLVES.map(miniCard).join('')}</div><p class="total">★ recommended for ${TALES.find((t) => t.key === S.tale).name} at ${S.n} players · press and hold a card to see what it does</p>`,
+      main: { text: 'Next: special roles', go: 'specials' }, alt: { text: 'Reset to the recommended deck', act: 'resetdeck', quiet: true } };
+  },
+  specials() {
+    return { q: 'Special roles', lead: deckTally(),
+      body: `<div class="grid">${SPECIALS.map(miniCard).join('')}</div><p class="total">★ recommended · every card left over is a Villager</p>`,
+      main: { text: 'Looks good', go: 'rules' } };
+  },
+  rules() {
+    const R = S.rules, opts = RULES.filter((r) => !r.only || r.only === S.tale);
+    return { q: 'House rules', lead: S.rulesOpen ? 'Tap a rule to change it.' : 'The usual rules are set. Most games never change them.',
+      body: `<ul class="rules">${opts.map((r) => `<li><span>${r.label}</span>${S.rulesOpen ? `<button type="button" data-rule="${r.key}">${r.values[R[r.key]]}</button>` : `<b>${r.values[R[r.key]]}</b>`}</li>`).join('')}</ul>${S.rulesOpen ? '' : '<button type="button" class="link" data-act="openrules">Change the rules</button>'}`,
+      main: { text: S.rulesOpen ? 'Use these rules' : 'Use the usual rules', go: 'guide' } };
+  },
+  guide() {
+    return { q: 'First time running a game?', lead: 'With the guide on, every step tells you what to do and why. You can switch it in the menu at any time.',
+      body: `<button type="button" class="opt" data-guide="1" aria-pressed="${S.guide === true}"><span class="name">Yes, guide me</span><span class="blurb">Every step comes with what to do, and a “why?” for the curious.</span></button><button type="button" class="opt" data-guide="0" aria-pressed="${S.guide === false}"><span class="name">No, I know the game</span><span class="blurb">Just the line to read and the table.</span></button>`,
+      main: { text: 'Next: gather the players', go: 'gather', disabled: S.guide === null } };
+  },
+  gather() {
+    const names = JOIN.slice(0, S.n);
+    return { q: 'Gather the players', lead: 'Each player scans the code or opens the app and types it in.',
+      body: `<div class="room">${qr()}<div class="code"><span>Room code</span><b>KXRTQM</b><span>${S.joined} of ${S.n} joined</span></div></div>
+        <ul class="joined">${names.map((nm, i) => (i < S.joined ? `<li>${nm}</li>` : `<li class="wait">waiting…</li>`)).join('')}</ul>`,
+      main: { text: S.joined < S.n ? `Waiting for ${S.n - S.joined} more…` : 'Next: seat the table', go: 'seats', disabled: S.joined < S.n } };
+  },
+  seats() {
+    const unseated = JOIN.slice(0, S.n).filter((nm) => !Object.values(S.seats).includes(nm));
+    const done = unseated.length === 0;
+    return { q: 'Seat the table', lead: done ? 'Everyone has a seat. Tap a seat to free it again.' : 'Tap a name and then their seat, or a seat and then the name. Seat 1 is anyone; go round from there.',
+      body: (done ? '' : `<div class="chips">${unseated.map((nm) => `<button type="button" class="chip" data-name="${nm}" aria-pressed="${S.pick === nm}">${nm}</button>`).join('')}</div>`)
+        + circle({ tap: () => true, cls: (k) => (k === S.pickSeat ? 'chosen' : S.seats[k] ? '' : 'empty'), label: (k) => S.seats[k] || '',
+          centre: S.pick ? `<span class="big" style="font-size:19px">${S.pick}</span><span class="hint">tap a seat</span>`
+            : S.pickSeat ? `<span class="big" style="font-size:19px">Seat ${S.pickSeat}</span><span class="hint">tap a name</span>`
+            : done ? `<span class="big">${S.n}</span><span class="hint">seated</span>` : `<span class="hint">Tap a name or a seat</span>` }),
+      main: { text: 'Next: turn the table', go: 'turn', disabled: !done } };
+  },
+  turn() {
+    return { q: 'Turn the table', lead: 'Turn it until it matches where you sit: the player opposite you at the top. Drag the table, or use the arrows.',
+      body: circle({ turning: true, label: (k) => S.seats[k] || '',
+        centre: `<div class="turnbtns"><button type="button" class="cstep" data-turn="-1" aria-label="Turn left">↺</button><button type="button" class="cstep" data-turn="1" aria-label="Turn right">↻</button></div><span class="hint">seat numbers stay</span>` }),
+      main: { text: 'Next: introduce the tale', go: 'intro' } };
+  },
+  intro() {
+    // the deck, read aloud before the deal; players' phones show the same cards (round 5). Never who holds what.
+    const wolvesIn = WOLVES.filter((r) => cnt(r)), specialsIn = SPECIALS.filter((r) => cnt(r));
+    const wolfWords = wolvesIn.map((r) => (r === 'Werewolf' ? (cnt(r) > 1 ? `${cnt(r)} Werewolves` : 'a Werewolf') : `a ${r}`));
+    const join = (a) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : a[0] || '');
+    const line = `“In this village hide ${wolfCount()} wolves: ${join(wolfWords)}. Watching over the village: ${join(specialsIn.map((r) => `the ${r}`))}. Everyone else is a Villager.”`;
+    return { q: 'Introduce the tale', lead: 'Read it out before the deal. Every player sees these cards on their phone too, and can look them up all game.',
+      body: `<p class="say">${line}</p><div class="grid">${[...wolvesIn, ...specialsIn].map(introCard).join('')}${introCard('Villager')}</div><p class="total">Tap a card to see what it does.</p>`,
+      main: { text: 'Next: deal the cards', go: 'deal' } };
+  },
+  deal() {
+    if (!S.hands) S.hands = deal();
+    return { q: 'Deal and check', lead: '<b>For your eyes only.</b> Every player’s two cards. They choose which one is on top.',
+      body: `<ul class="hands">${S.hands.map((h, i) => `<li><span class="s">Seat ${i + 1}</span><span class="c">${S.seats[i + 1]} · ${h[0]} + ${h[1]}</span></li>`).join('')}</ul>`,
+      main: { text: 'Begin: players choose their card', go: 'ready' }, alt: { text: 'Redeal', act: 'redeal' } };
+  },
+  ready() {
+    const order = [3, 1, 6, 8, 2, 5, 4, 7, 9, 10].filter((k) => k <= S.n);
+    const isReady = (k) => order.indexOf(k) < S.ready;
+    return { q: 'Players choose their card', lead: 'Each player picks the card on top, then taps “I’m ready”. They can un-ready to change it until you start the night.',
+      body: circle({ cls: (k) => (isReady(k) ? 'ready' : ''), label: (k) => S.seats[k] || '', centre: `<span class="big">${S.ready}</span><span class="hint">of ${S.n} ready</span>` }),
+      main: { text: S.ready < S.n ? `Waiting for ${S.n - S.ready} more…` : 'Night falls', go: 'night', disabled: S.ready < S.n },
+      alt: S.ready < S.n ? { text: 'Start anyway', act: 'startanyway' } : null };
+  },
+};
+// ---------- deck cards ----------
+const deckTally = () => `<b>${wolfCount()} wolves</b> · <b>${specialCount()} special roles</b> · ${villagers()} villagers fill the rest · ${2 * S.n} cards`;
+function art(role, size = 46) {
+  const s = `fill="none" stroke="var(--bone)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"`;
+  const wolf = `<path d="M10 34 L14 12 L20 20 L28 20 L34 12 L38 34 L24 42 Z" ${s}/><circle cx="19" cy="28" r="1.8" fill="var(--bone)"/><circle cx="29" cy="28" r="1.8" fill="var(--bone)"/>`;
+  const glyph = {
+    Werewolf: wolf,
+    Gargoyle: `<path d="M24 14 C18 14 16 20 16 26 L16 36 L32 36 L32 26 C32 20 30 14 24 14 Z" ${s}/><path d="M16 24 L4 16 L8 30 Z M32 24 L44 16 L40 30 Z" ${s}/><circle cx="21" cy="24" r="1.6" fill="var(--bone)"/><circle cx="27" cy="24" r="1.6" fill="var(--bone)"/>`,
+    'Big Bad Wolf': wolf + `<circle cx="24" cy="24" r="21" ${s} stroke-dasharray="3 4"/>`,
+    'Charming Wolf': wolf + `<path d="M24 8 C22 4 16 6 18 10 L24 15 L30 10 C32 6 26 4 24 8 Z" fill="var(--bone)"/>`,
+    'Blood Moon Apostle': wolf + `<circle cx="38" cy="9" r="6" fill="var(--bone)"/>`,
+    Seer: `<path d="M4 24 Q24 6 44 24 Q24 42 4 24 Z" ${s}/><circle cx="24" cy="24" r="7" ${s}/><circle cx="24" cy="24" r="2.5" fill="var(--bone)"/>`,
+    Witch: `<path d="M19 8 H29 M21 8 V18 L13 34 Q12 40 18 40 H30 Q36 40 35 34 L27 18 V8" ${s}/><path d="M16 30 H32" ${s}/>`,
+    'Guardian Angel': `<ellipse cx="24" cy="9" rx="8" ry="3" ${s}/><path d="M24 16 L24 40 M24 20 C14 14 6 20 6 30 C14 28 20 30 24 34 C28 30 34 28 42 30 C42 20 34 14 24 20" ${s}/>`,
+    Hunter: `<circle cx="24" cy="24" r="14" ${s}/><circle cx="24" cy="24" r="5" ${s}/><path d="M24 4 V14 M24 34 V44 M4 24 H14 M34 24 H44" ${s}/>`,
+    Priest: `<path d="M24 6 V42 M14 16 H34" ${s}/><path d="M16 42 H32" ${s}/>`,
+    'Village Recluse': `<path d="M12 42 L14 20 Q24 4 34 20 L36 42 Z" ${s}/><path d="M19 26 Q24 22 29 26" ${s}/>`,
+    Gravekeeper: `<path d="M14 40 V20 A10 10 0 0 1 34 20 V40 Z" ${s}/><path d="M24 20 V32 M19 25 H29 M8 41 H40" ${s}/>`,
+    'Demon Hunter': `<path d="M10 38 L38 10 M30 10 H38 V18 M14 26 L22 34" ${s}/><path d="M12 12 L18 18 M36 30 L30 36" ${s}/>`,
+  }[role];
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${glyph}</svg>`;
+}
+function miniCard(role) {
+  const on = cnt(role) > 0, rec = presetDeck()[role] > 0;
+  const star = rec ? '<span class="rec" aria-label="recommended">★</span>' : '';
+  if (role === 'Werewolf') {
+    return `<div class="card on" data-role="${role}" role="group" aria-label="Werewolf, ${cnt(role)} in the deck">${star}<span class="art">${art(role)}</span><span class="nm">Werewolf</span><span class="stepper"><button type="button" data-wolf="-1" aria-label="One fewer" ${cnt(role) ? '' : 'disabled'}>−</button><b>${cnt(role)}</b><button type="button" data-wolf="1" aria-label="One more">+</button></span></div>`;
+  }
+  return `<button type="button" class="card${on ? ' on' : ''}" data-role="${role}" data-toggle="${role}" aria-pressed="${on}">${star}${on ? '<span class="tick" aria-hidden="true">✓</span>' : ''}<span class="art">${art(role)}</span><span class="nm">${role}</span></button>`;
+}
+
+// a read-only card for the introduction: tap shows what it does
+function introCard(role) {
+  const k = role === 'Villager' ? villagers() : cnt(role);
+  return `<button type="button" class="card on" data-info="${role}" aria-label="${role}${k > 1 ? `, ${k} in the deck` : ''}. What it does">${k > 1 ? `<span class="tick" aria-hidden="true" style="width:auto;padding:0 6px;border-radius:10px">×${k}</span>` : ''}<span class="art">${role === 'Villager' ? villagerArt() : art(role)}</span><span class="nm">${role}</span></button>`;
+}
+const villagerArt = () => `<svg width="46" height="46" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="16" r="7" fill="none" stroke="var(--bone)" stroke-width="2.2"/><path d="M10 42 C10 30 38 30 38 42" fill="none" stroke="var(--bone)" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+
+const RULES = [
+  { key: 'speak', label: 'Day discussion', values: ['The Mayor’s round, 1:00 each, then 2:00 free', 'Free speech, 5:00', 'The Mayor’s round, 0:45 each, then 1:00 free'] },
+  { key: 'dvMeet', label: 'Double Villagers meet on night 1', values: ['No', 'Yes'] },
+  { key: 'dvWin', label: 'Wolves win when every Double Villager is out', values: ['Yes', 'No'] },
+  { key: 'garg', label: 'The Gargoyle joins the pack', only: 'gravewatch', values: ['Once no other wolf card is active', 'Once every other wolf card is dead'] },
+];
+
+// ---------- moments ----------
+const MOMENTS = {
+  home: () => `<div class="moment"><span class="spacer"></span><h1>Double Werewolf</h1><span class="sub">a game of two cards</span><span class="spacer"></span>
+    <button type="button" class="main" style="width:100%" data-go="count">Run a game</button>
+    <button type="button" class="alt" style="width:100%" data-act="join">Join a game</button>
+    <p class="note">${S.joinNote ? 'Joining is the player’s side of the app: that is round 5.' : 'Prototype of the setup. The neutral look lasts until you choose a tale: Gravewatch puts on the Grimm look.'}</p></div>`,
+  night: () => `<div class="moment"><span class="spacer"></span><h1>Night falls</h1><span class="sub">the first night</span>
+    <p class="note" style="color:var(--frost);font-size:16px">The setup is done. From here the game runs like the night prototype.</p><span class="spacer"></span>
+    <button type="button" class="main" style="width:100%" data-act="restart">Back to the start</button></div>`,
+};
+
+// ---------- render ----------
+function renderScreen(k) {
+  const s = SCREENS[k](), i = ORDER.indexOf(k);
+  const prev = ORDER[i - 1];
+  const tale = TALES.find((t) => t.key === S.tale);
+  return `<header class="top"><div class="row"><span class="chapter">${i >= 2 ? tale.name : 'New game'}</span><button type="button" class="menu-btn" aria-label="Menu" data-act="menu">⋯</button></div>
+    ${moons(i)}<div class="where"><b>${STEPS[i]}</b> <span>· ${i + 1} of ${STEPS.length}</span></div></header>
+    <main class="mid"><h1 class="q">${s.q}</h1><p class="lead">${s.lead}</p>${s.body}</main>
+    <footer class="thumb"><button type="button" class="main" ${s.main.disabled ? 'disabled' : ''} data-go="${s.main.go}">${s.main.text}</button>
+    ${s.alt ? `<button type="button" class="${s.alt.quiet ? 'back' : 'alt'}" data-act="${s.alt.act}">${s.alt.text}</button>` : ''}
+    <button type="button" class="back" data-act="back">Back to ${prev ? BACK_TO[prev] : 'the start'}</button></footer>`;
+}
+function build() {
+  let html = MOMENTS[S.screen] ? MOMENTS[S.screen]() : renderScreen(S.screen);
+  if (S.menu) html += `<div class="overlay" role="dialog" aria-label="Menu"><button type="button" class="scrim" aria-label="Close menu" data-act="close"></button><div class="sheet"><button type="button" class="item" data-act="restart"><b>Start the setup again</b></button></div></div>`;
+  if (S.info) html += `<div class="overlay" role="dialog" aria-label="${S.info}"><button type="button" class="scrim" aria-label="Close" data-closeinfo="1"></button><div class="sheet infosheet">${S.info === 'Villager' ? villagerArt() : art(S.info, 64)}<div><h2>${S.info}</h2><p>${ROLE[S.info]}</p></div></div></div>`;
+  if (S.toast) html += `<div class="toast" role="status">${S.toast}</div>`;
+  return html;
+}
+let toastTimer;
+function flash(t) { S.toast = t; render(); clearTimeout(toastTimer); toastTimer = setTimeout(() => { S.toast = ''; render(); }, 2200); }
+
+// press and hold a card: what it does
+let holdTimer = null, held = false;
+app.addEventListener('pointerdown', (e) => {
+  const c = e.target.closest('[data-role]'); if (!c || e.target.closest('[data-wolf]')) return;
+  held = false;
+  holdTimer = setTimeout(() => { held = true; S.info = c.dataset.role; render(); }, 480);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => app.addEventListener(ev, () => clearTimeout(holdTimer)));
+app.addEventListener('pointermove', (e) => { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6) clearTimeout(holdTimer); });
+app.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-role]')) e.preventDefault(); });
+function render() {
+  // the tale's look arrives once the tale is confirmed (Next on the tale screen), not while choosing
+  document.body.classList.toggle('grimm', S.tale === 'gravewatch' && ORDER.indexOf(S.screen) >= 2);
+  fit = 0;
+  app.innerHTML = build();
+  let mid = app.querySelector('.mid');
+  for (let pass = 0; pass < 3 && mid && mid.querySelector('.circle'); pass++) {
+    const over = mid.scrollHeight - mid.clientHeight;
+    if (over <= 0) break;
+    fit += over + 4; app.innerHTML = build(); mid = app.querySelector('.mid');
+  }
+  if (S.screen === 'turn') wireTurning();
+}
+
+// ---------- simulated players (joining, choosing cards) ----------
+setInterval(() => {
+  if (S.screen === 'gather' && S.joined < S.n) { S.joined++; render(); }
+  if (S.screen === 'ready' && S.ready < S.n) { S.ready++; render(); }
+}, 900);
+
+// ---------- turning the table: drag to rotate, snaps to a seat on release ----------
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function wireTurning() {
+  const el = app.querySelector('.circle.turning'); if (!el) return;
+  const layer = el.querySelector('.ringlayer');
+  let start = null, delta = 0;
+  const angle = (e) => { const r = el.getBoundingClientRect(); return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI; };
+  el.addEventListener('pointerdown', (e) => { if (e.target.closest('button:not([disabled])')) return; start = angle(e); delta = 0; el.setPointerCapture(e.pointerId); el.style.cursor = 'grabbing'; });
+  el.addEventListener('pointermove', (e) => { if (start === null) return; delta = angle(e) - start; if (delta > 180) delta -= 360; if (delta < -180) delta += 360; layer.style.transform = `rotate(${delta}deg)`; });
+  const end = () => { if (start === null) return; start = null; const step = 360 / S.n; S.rot = Math.round((S.rot + delta) / step) * step; render(); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+function turnBy(dir) {
+  const step = 360 / S.n, layer = app.querySelector('.ringlayer');
+  if (reduced || !layer) { S.rot += dir * step; return render(); }
+  layer.style.transition = 'transform 260ms ease-out'; layer.style.transform = `rotate(${dir * step}deg)`;
+  setTimeout(() => { S.rot += dir * step; render(); }, 270);
+}
+
+// ---------- actions ----------
+app.addEventListener('click', (e) => {
+  if (held) { held = false; return; }
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const d = b.dataset;
+  if (d.go) {
+    if (d.go === 'wolves' && !S.deck) S.deck = presetDeck();
+    S.screen = d.go; return render();
+  }
+  if (d.n) { S.n = Math.max(6, Math.min(10, S.n + +d.n)); S.deck = null; S.hands = null; S.seats = {}; S.joined = 0; S.ready = 0; if (!TALES.find((t) => t.key === S.tale).sizes.includes(S.n)) S.tale = 'standard'; return render(); }
+  if (d.tale) { S.tale = d.tale; S.deck = null; S.hands = null; return render(); }
+  if (d.wolf) {
+    if (+d.wolf > 0 && villagers() <= 0) return flash('No villagers left to swap: remove a card first.');
+    S.deck.Werewolf = Math.max(0, cnt('Werewolf') + +d.wolf); S.hands = null; return render();
+  }
+  if (d.toggle) {
+    if (cnt(d.toggle)) S.deck[d.toggle] = 0;
+    else if (villagers() > 0) S.deck[d.toggle] = 1;
+    else return flash('No villagers left to swap: remove a card first.');
+    S.hands = null; return render();
+  }
+  if (d.closeinfo) { S.info = null; return render(); }
+  if (d.info) { S.info = d.info; return render(); }
+  if (d.rule) { const r = RULES.find((x) => x.key === d.rule); S.rules[d.rule] = (S.rules[d.rule] + 1) % r.values.length; return render(); }
+  if (d.guide) { S.guide = d.guide === '1'; return render(); }
+  // seating works both ways round: name then seat, or seat then name
+  if (d.name) {
+    if (S.pickSeat) { S.seats[S.pickSeat] = d.name; S.pickSeat = null; S.pick = null; S.hands = null; }
+    else S.pick = S.pick === d.name ? null : d.name;
+    return render();
+  }
+  if (d.seat) {
+    const k = +d.seat;
+    if (S.pick && !S.seats[k]) { S.seats[k] = S.pick; S.pick = null; }
+    else if (S.seats[k]) { delete S.seats[k]; S.pickSeat = null; }
+    else S.pickSeat = S.pickSeat === k ? null : k;
+    S.hands = null; return render();
+  }
+  if (d.turn) return turnBy(+d.turn);
+  const a = d.act;
+  if (a === 'openrules') { S.rulesOpen = true; return render(); }
+  if (a === 'redeal') { S.hands = deal(); return render(); }
+  if (a === 'resetdeck') { S.deck = presetDeck(); S.hands = null; return render(); }
+  if (a === 'startanyway') { S.screen = 'night'; return render(); }
+  if (a === 'back') { const i = ORDER.indexOf(S.screen); S.screen = i > 0 ? ORDER[i - 1] : 'home'; if (S.screen === 'gather') S.joined = S.n; return render(); }
+  if (a === 'menu') { S.menu = true; return render(); }
+  if (a === 'close') { S.menu = null; return render(); }
+  if (a === 'restart') { S = fresh(); return render(); }
+  if (a === 'join') { S.joinNote = true; return render(); }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.menu) { S.menu = null; render(); } });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 120); });
+render();
+</script>

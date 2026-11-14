@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grimm · Round 1 · buttons and menu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&amp;family=Alegreya:ital,wght@0,500;1,500&amp;family=Alegreya+Sans:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+summary{list-style:none}summary::-webkit-details-marker{display:none}
+</style>
+</helmet>
+<div style="width: 1300px; height: 720px; box-sizing: border-box; padding: 34px 40px; background: radial-gradient(120% 70% at 50% 30%, #13110E 0%, #0A0908 70%); color: #E4E2DA; font-family: 'Alegreya Sans', sans-serif; display: flex; flex-direction: column; gap: 22px">
+  <div style="display: flex; flex-direction: column; gap: 6px; max-width: 760px">
+    <span style="font-family: 'Alegreya Sans', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #9F9A8F">Round 1 · the kit · sheet 5</span>
+    <h1 style="margin: 0; font-family: 'Pirata One', serif; font-weight: 400; font-size: 44px; line-height: 1">Buttons, Back, and the menu</h1>
+    <p style="margin: 0; font-size: 17px; line-height: 1.45; color: #C9C6BC">One main button per screen, always at the bottom, always naming what it does. Everything else is quieter, or in the menu.</p>
+  </div>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+  <div style="width: 360px; display: flex; flex-direction: column; gap: 26px">
+    <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-family: 'Alegreya Sans', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #9F9A8F">Main action</span><button type="button" style="width: 100%; height: 58px; border: 0; border-radius: 4px; background: #E4E2DA; color: #0A0908; font-family: 'Alegreya Sans', sans-serif; font-weight: 700; font-size: 19px; letter-spacing: 0.02em">Protect seat 5</button><span style="font-size: 15px; line-height: 1.4; color: #C9C6BC">Bone white. Names the action and the seat, and changes as you tap.</span></div>
+    <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-family: 'Alegreya Sans', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #9F9A8F">An action that kills</span><button type="button" style="width: 100%; height: 58px; border: 0; border-radius: 4px; background: #C2342B; color: #FFFFFF; font-family: 'Alegreya Sans', sans-serif; font-weight: 700; font-size: 19px; letter-spacing: 0.02em">Cast out Eva</button><span style="font-size: 15px; line-height: 1.4; color: #C9C6BC">The only red buttons in the game: when pressing it ends a card. You feel the weight before you press.</span></div>
+    <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-family: 'Alegreya Sans', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #9F9A8F">Back</span><div style="border: 1px solid #2E2924; border-radius: 4px"><button type="button" style="width: 100%; height: 44px; border: 0; background: transparent; color: #9F9A8F; font-family: 'Alegreya Sans', sans-serif; font-size: 16px">Back to the Gargoyle</button></div><span style="font-size: 15px; line-height: 1.4; color: #C9C6BC">Quiet, under the main button. Says where it goes. Safe: a night step can always be redone.</span></div>
+  </div>
+  <div style="width: 360px; display: flex; flex-direction: column; gap: 26px">
+    <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-family: 'Alegreya Sans', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #9F9A8F">Something you cannot undo</span><div style="display: flex; flex-direction: column; gap: 8px"><button type="button" style="width: 100%; height: 58px; border: 1px solid #C9C6BC; border-radius: 4px; background: #16130F; color: #E4E2DA; font-family: 'Alegreya Sans', sans-serif; font-weight: 700; font-size: 19px; letter-spacing: 0.02em">Rewind to the start of Night II</button><button type="button" style="width: 100%; height: 58px; border: 0; border-radius: 4px; background: #E4E2DA; color: #0A0908; font-family: 'Alegreya Sans', sans-serif; font-weight: 700; font-size: 19px; letter-spacing: 0.02em">Tap again: this erases 4 steps</button></div><span style="font-size: 15px; line-height: 1.4; color: #C9C6BC">Two taps. The first one arms it and says exactly what will be lost; the second does it. No pop-up dialogs.</span></div>
+    <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-family: 'Alegreya Sans', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #9F9A8F">Seats as buttons</span><div style="display: flex; gap: 10px"><button type="button" style="width: 54px; height: 54px; border-radius: 50%; border: 1.5px solid #2E2924; background: #16130F; color: #E4E2DA; font-family: 'Alegreya Sans', sans-serif; font-weight: 700; font-size: 21px">1</button><button type="button" style="width: 54px; height: 54px; border-radius: 50%; border: 1.5px solid #2E2924; background: #16130F; color: #E4E2DA; font-family: 'Alegreya Sans', sans-serif; font-weight: 700; font-size: 21px">2</button><button type="button" style="width: 54px; height: 54px; border-radius: 50%; border: 1.5px solid #2E2924; background: #16130F; color: #E4E2DA; font-family: 'Alegreya Sans', sans-serif; font-weight: 700; font-size: 21px">3</button><button type="button" style="width: 54px; height: 54px; border-radius: 50%; border: 1.5px solid #2E2924; background: #16130F; color: #E4E2DA; font-family: 'Alegreya Sans', sans-serif; font-weight: 700; font-size: 21px">4</button><button type="button" style="width: 54px; height: 54px; border-radius: 50%; border: 3px solid #E4E2DA; background: #1F1A15; color: #E4E2DA; font-family: 'Alegreya Sans', sans-serif; font-weight: 700; font-size: 21px">5</button></div><span style="font-size: 15px; line-height: 1.4; color: #C9C6BC">Every seat is at least 44 px, big enough for a thumb in the dark. Tap again to un-choose.</span></div>
+  </div>
+  <div style="width: 360px; display: flex; flex-direction: column; gap: 10px">
+    <span style="font-family: 'Alegreya Sans', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #9F9A8F">The menu (⋯ in the top bar)</span>
+    <div style="width: 350px; padding: 8px 0; border-radius: 8px; border: 1px solid #2E2924; background: #16130F; display: flex; flex-direction: column">
+  <button type="button" style="min-height: 56px; padding: 8px 18px; border: 0;  background: transparent; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; font-family: 'Alegreya Sans', sans-serif"><span style="font-size: 17px; font-weight: 700; color: #E4E2DA">Rewind</span><span style="font-size: 14px; color: #9F9A8F">Go back to an earlier step</span></button><button type="button" style="min-height: 56px; padding: 8px 18px; border: 0; border-top: 1px solid #2E2924; background: transparent; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; font-family: 'Alegreya Sans', sans-serif"><span style="font-size: 17px; font-weight: 700; color: #E4E2DA">Players and cards</span><span style="font-size: 14px; color: #9F9A8F">Every hand, for your eyes only</span></button><button type="button" style="min-height: 56px; padding: 8px 18px; border: 0; border-top: 1px solid #2E2924; background: transparent; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; font-family: 'Alegreya Sans', sans-serif"><span style="font-size: 17px; font-weight: 700; color: #E4E2DA">What does this role do?</span><span style="font-size: 14px; color: #9F9A8F">Any role, explained</span></button><button type="button" style="min-height: 56px; padding: 8px 18px; border: 0; border-top: 1px solid #2E2924; background: transparent; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; font-family: 'Alegreya Sans', sans-serif"><span style="font-size: 17px; font-weight: 700; color: #E4E2DA">Guide me</span><span style="font-size: 14px; color: #9F9A8F">On: Say, Do and Why · Off: Say only</span></button><button type="button" style="min-height: 56px; padding: 8px 18px; border: 0; border-top: 1px solid #2E2924; background: transparent; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; font-family: 'Alegreya Sans', sans-serif"><span style="font-size: 17px; font-weight: 700; color: #E4E2DA">Settings</span><span style="font-size: 14px; color: #9F9A8F">Timers and house rules</span></button><button type="button" style="min-height: 56px; padding: 8px 18px; border: 0; border-top: 1px solid #2E2924; background: transparent; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; font-family: 'Alegreya Sans', sans-serif"><span style="font-size: 17px; font-weight: 700; color: #C9C6BC">End the game</span></button>
+</div>
+    <span style="font-size: 15px; line-height: 1.4; color: #C9C6BC">Opens from the bottom, closes with a tap outside. Everything you need now and then, nothing you need every step.</span>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1300,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { return {} }
+}
+</script>
+</body>
+</html>

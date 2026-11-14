@@ -7,6 +7,54 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D26 — The big redesign: one structure, a swappable skin per scenario; Grimm first ✅ (process) · ✅ (screens designed) · 🔄 (code not started)
+*2026-11-01*
+
+Tim asked for a full UX/UI redesign, built around:
+- **offline play first**;
+- **far more atmosphere** than D13's Signal Lamp allowed;
+- **one thing at a time** for the GM;
+- **a first-time GM guided step by step**;
+- **setup as a walk-through**: player count → recommended scenarios explained → …
+
+**How it was explored.** The brief is `design/BRIEF.md`; the current app was screenshotted into `design/current/` (`TOUR=1 npx playwright test tour`). The directions live on a private Claude Design canvas, https://claude.ai/artifact/PDoCTKFGCfSmUmom79ahAK, with sources in `design/canvas/`:
+- three directions: A Moon Rite, B Ember Console, C Folk Tale;
+- then two more variants each of A and C: A2 Blood Moon Rite, A3 Silver Vigil, C2 Grimm, C3 Illuminated Book.
+
+Tim liked **C, C2, A2 and A3**. B (closest to today) was not picked.
+
+**Decided:**
+- **One structure, several skins.** What is on each screen, its order and behaviour, is designed once: the top progress bar, the Say / Do / Why block, the seat circle, how votes are counted, where Back and the menu sit. Colours, fonts, ornaments and wording are a swappable "skin", stored as data like the roles, so the app is built once.
+  - Later intended mapping: **Gravewatch → Grimm (C2) or Folk Tale (C)**, **Blood Moon → A2**, **Standard → A3** with adaptations.
+  - Setup starts in a neutral house look and takes on the skin the moment a scenario is chosen.
+- **Design the whole game in C2 Grimm first**, establish every element, then do the other skins.
+- **The seat circle stays**, from A, and must also show **how many cards each player has left** (two marks per seat; options in round 1). It is on the GM's screen only, so nothing secret reaches a phone.
+- **Seating is modelled now.** This reverses GAME_RULES' "the app does not model seating". Players join in any order, and the **GM drags each one to their real seat number** in the lobby, so the on-screen circle matches the table.
+- **Rounds.** For each round, Claude draws on the canvas, Tim comments, Claude revises, and the settled result goes into DESIGN.md. Code starts after rounds 1–3.
+  - Round 0: the map, every GM moment in a full game.
+  - Round 1: the kit, in Grimm: top bar/progress, Say/Do/Why, main button + Back, menu/Rewind, timers, and the seat circle with card marks (2–3 options).
+  - Round 2: the night: real, theatre and unheld calls, then dawn and deaths.
+  - Round 3: the day: Mayor election (candidates, 30 s speeches, vote, tie/re-speak), discussion round (speaker + round timers), Mayor accusation + 30 s defence, the vote with the 1.5 weight, cast-out, win check.
+  - Round 4: the setup walk-through, including drag-to-seat.
+  - Round 5: the player's phone and the end of the game.
+
+**Rounds 0 + 1 settled (2026-11-02).** The map was approved as drawn. The kit is written into DESIGN.md §0, and is GM-screen only, so no secrecy change. It covers:
+- waxing-moon top bar without "next";
+- the seat circle with two card marks, numbers only, turned to the GM's seat;
+- Say/Do/Why style B, plus the Guide me setting;
+- red only on killing actions, two-tap arming for irreversible steps;
+- timers in the circle, with a clockwise/counter-clockwise switch, counting on past zero, and one buzz.
+
+No marker for the GM's own spot: turning the table is enough, and the circle is on the GM's screen only.
+
+**Rounds 2–5 settled (2026-11-14).** Every round was built as a phone prototype Tim tested on his own phone, and each is written into DESIGN.md §0: the night, the day, the setup, and the player's phone. Round 5 settled two secrecy-relevant points:
+- **No public seat circle on players' phones.** Tim: "no need to look at the phones". The backlog idea is dropped. Players get only the GM's spoken news, their own cards and private reveals.
+- **Cards are locked during the game.** Seeing your own cards takes two deliberate steps: tap "My cards", then press and hold. Letting go hides them. This guards against showing a card by accident; it is a screen behaviour, not a data change, because the phone only ever holds its own player's cards.
+
+All of the redesign's screens are now designed. Code has not started; the build plan comes next.
+
+---
+
 ## D25 — Bot protection: a human check on first sign-in, plus server volume limits ✅
 *2026-11-01*
 

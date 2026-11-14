@@ -1,0 +1,243 @@
+<title>Deck Picker Options</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Alegreya:wght@500&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: one phone column; four ways to build the deck, switched by tabs at the top. Grimm skin, single dark look. */
+:root {
+  --pitch: #0A0908; --soot: #16130F; --raised: #1F1A15; --thorn: #2E2924; --dim: #5D564D;
+  --lichen: #9F9A8F; --frost: #C9C6BC; --bone: #E4E2DA;
+  --title: 'Pirata One', 'Palatino Linotype', serif;
+  --tale: 'Alegreya', Georgia, serif;
+  --ui: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--pitch); color: var(--bone); font-family: var(--ui); font-size: 17px; line-height: 1.4; }
+* { box-sizing: border-box; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--bone); outline-offset: 3px; }
+#app {
+  height: 100%; max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 10px 12px;
+  background: radial-gradient(120% 70% at 50% 30%, #13110E 0%, var(--pitch) 70%);
+}
+.tabs { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.tabs a { min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid var(--thorn); color: var(--frost); text-decoration: none; font-size: 14px; line-height: 1.1; }
+.tabs a b { font-family: var(--title); font-weight: 400; font-size: 20px; }
+.tabs a[aria-current="page"] { border: 2px solid var(--bone); color: var(--bone); background: var(--raised); }
+.about { flex: none; margin: 0; font-size: 14px; color: var(--lichen); }
+
+.head { flex: none; display: flex; flex-direction: column; gap: 2px; }
+.head h1 { margin: 0; font-family: var(--title); font-weight: 400; font-size: 32px; line-height: 1.05; }
+.tally { margin: 0; font-size: 15px; color: var(--frost); font-variant-numeric: tabular-nums; }
+.tally b { color: var(--bone); }
+.warn { color: var(--bone); font-weight: 700; }
+.body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 6px; }
+.label { margin: 4px 0 0; font-size: 13px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--lichen); }
+
+/* A: grid of mini cards */
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.card { position: relative; min-height: 132px; padding: 10px 6px 8px; border-radius: 8px; border: 1px solid var(--thorn); background: var(--soot); color: var(--frost); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; text-align: center; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.card .art { width: 100%; height: 64px; border-radius: 4px; background: #110E0B; border: 1px solid #241F1A; display: flex; align-items: center; justify-content: center; }
+.card .nm { font-size: 14px; font-weight: 700; line-height: 1.15; }
+.card.on { border: 2px solid var(--bone); background: var(--raised); color: var(--bone); }
+.card:not(.on) .art, .card:not(.on) .nm { opacity: 0.45; }
+.card .tick { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--bone); color: var(--pitch); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.card .rec { position: absolute; top: 7px; left: 7px; font-size: 11px; color: var(--lichen); }
+.card .stepper { display: flex; align-items: center; gap: 4px; }
+.card .stepper button { width: 36px; height: 36px; border-radius: 18px; border: 1px solid var(--frost); background: var(--pitch); color: var(--bone); font-size: 18px; font-weight: 700; line-height: 1; }
+.card .stepper button[disabled] { opacity: 0.3; }
+.card .stepper b { min-width: 18px; font-variant-numeric: tabular-nums; }
+
+/* B: shelves (smaller cards) */
+.shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.shelf .card { min-height: 104px; padding: 8px 4px 6px; }
+.shelf .card .art { height: 46px; }
+.shelf .card .nm { font-size: 13px; }
+.shelf .card[role="group"] { grid-column: span 2; }
+.empty { margin: 0; padding: 14px; border: 1px dashed var(--thorn); border-radius: 8px; text-align: center; color: var(--dim); font-size: 15px; }
+
+/* C: fan */
+.picked { display: flex; flex-wrap: wrap; gap: 6px; }
+.picked span { padding: 3px 10px; border-radius: 12px; background: var(--raised); border: 1px solid var(--thorn); font-size: 13px; color: var(--frost); }
+.fan { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 4px 12% 10px; margin: 0 -16px; scrollbar-width: none; }
+.fan::-webkit-scrollbar { display: none; }
+.big { flex: 0 0 76%; scroll-snap-align: center; min-height: 340px; padding: 14px; border-radius: 12px; border: 1px solid var(--thorn); background: var(--soot); display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center; }
+.big.on { border: 2px solid var(--bone); background: var(--raised); }
+.big .art { width: 100%; height: 150px; border-radius: 8px; background: #110E0B; border: 1px solid #241F1A; display: flex; align-items: center; justify-content: center; }
+.big h2 { margin: 0; font-family: var(--title); font-weight: 400; font-size: 30px; line-height: 1; }
+.big p { margin: 0; color: var(--frost); font-size: 15px; }
+.big .act { margin-top: auto; width: 100%; min-height: 48px; border-radius: 4px; border: 1px solid var(--frost); background: transparent; color: var(--bone); font-weight: 700; }
+.big.on .act { background: var(--bone); color: var(--pitch); border: 0; }
+.big .stepper { margin-top: auto; display: flex; align-items: center; gap: 14px; }
+.big .stepper button { width: 52px; height: 48px; border-radius: 24px; border: 1px solid var(--frost); background: var(--pitch); color: var(--bone); font-size: 22px; font-weight: 700; }
+.big .stepper button[disabled] { opacity: 0.3; }
+.big .stepper b { font-size: 28px; font-variant-numeric: tabular-nums; }
+.swipe { margin: 0; text-align: center; font-size: 14px; color: var(--lichen); }
+
+/* D: chips */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 44px; padding: 6px 14px; border-radius: 22px; border: 1px solid var(--thorn); background: transparent; color: var(--lichen); font-size: 16px; display: inline-flex; align-items: center; gap: 6px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.chip.on { border: 2px solid var(--bone); background: var(--raised); color: var(--bone); font-weight: 700; }
+.chipstep { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 14px; border-radius: 24px; border: 2px solid var(--bone); background: var(--raised); font-weight: 700; }
+.chipstep button { width: 36px; height: 36px; border-radius: 18px; border: 1px solid var(--frost); background: var(--pitch); color: var(--bone); font-weight: 700; }
+.chipstep button[disabled] { opacity: 0.3; }
+
+.foot { flex: none; display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--thorn); }
+.main { height: 56px; border: 0; border-radius: 4px; background: var(--bone); color: var(--pitch); font-weight: 700; font-size: 19px; }
+.back { height: 40px; border: 0; background: transparent; color: var(--lichen); font-size: 16px; }
+.overlay { position: fixed; inset: 0; z-index: 20; display: flex; }
+.scrim { position: absolute; inset: 0; background: rgba(5, 4, 3, 0.72); border: 0; }
+.sheet { position: relative; margin-top: auto; width: 100%; max-width: 440px; margin-inline: auto; padding: 18px 20px calc(18px + env(safe-area-inset-bottom, 0px)); background: var(--soot); border-top: 1px solid var(--thorn); border-radius: 10px 10px 0 0; display: flex; gap: 14px; align-items: center; }
+.sheet h2 { margin: 0; font-family: var(--title); font-weight: 400; font-size: 28px; line-height: 1; }
+.sheet p { margin: 4px 0 0; color: var(--frost); }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(110px + env(safe-area-inset-bottom, 0px)); z-index: 25; max-width: calc(100% - 32px); padding: 10px 14px; border-radius: 6px; background: var(--raised); border: 1px solid var(--frost); font-size: 15px; }
+</style>
+
+<div id="app"></div>
+
+<script>
+// ---------- the deck (Gravewatch, 8 players: 16 cards) ----------
+const TOTAL = 16;
+const WOLVES = ['Werewolf', 'Gargoyle', 'Big Bad Wolf', 'Charming Wolf', 'Blood Moon Apostle'];
+const SPECIALS = ['Seer', 'Witch', 'Guardian Angel', 'Hunter', 'Priest', 'Village Recluse', 'Gravekeeper', 'Demon Hunter'];
+const REC = { Werewolf: 2, Gargoyle: 1, Seer: 1, Witch: 1, 'Guardian Angel': 1, Hunter: 1, Priest: 1, 'Village Recluse': 1, Gravekeeper: 1 };
+const INFO = {
+  Werewolf: 'Wakes with the pack; together they attack one player each night.',
+  Gargoyle: 'A lone wolf who learns one player’s exact role each night.',
+  'Big Bad Wolf': 'A wolf who shoots one player when it dies.',
+  'Charming Wolf': 'A wolf who also charms one player each night.',
+  'Blood Moon Apostle': 'A pack wolf whose sacrifice seals the next night.',
+  Seer: 'Learns each night whether one player is good or evil.',
+  Witch: 'One save potion and one poison for the whole game.',
+  'Guardian Angel': 'Protects one player from the wolves each night.',
+  Hunter: 'Shoots one player when it dies.',
+  Priest: 'Once a game, by day, points at a player: a wolf card dies.',
+  'Village Recluse': 'Survives being voted out once, but is revealed.',
+  Gravekeeper: 'Learns the team of the card that died in the vote.',
+  'Demon Hunter': 'From night 2, hunts one player: a wolf card dies.',
+};
+const OPTIONS = [
+  { id: 'grid', key: 'A', name: 'Grid', about: 'A · Every card in a fixed grid. Bright with a tick means in the deck. Press and hold a card to see what it does.' },
+  { id: 'shelves', key: 'B', name: 'Shelves', about: 'B · Cards in the deck sit on the top shelf, the rest below. Tap moves a card between them. Press and hold for what it does.' },
+  { id: 'fan', key: 'C', name: 'Fan', about: 'C · Swipe through big cards one at a time, like a hand. The names at the top show your deck so far.' },
+  { id: 'chips', key: 'D', name: 'Chips', about: 'D · Names only, as pills. Fastest and most compact. Press and hold for what it does.' },
+];
+
+let S = { count: { ...REC }, step: 'wolves', info: null, toast: '' };
+const app = document.getElementById('app');
+const n = (r) => S.count[r] || 0;
+const wolves = () => WOLVES.reduce((s, r) => s + n(r), 0);
+const specials = () => SPECIALS.reduce((s, r) => s + n(r), 0);
+const villagers = () => TOTAL - wolves() - specials();
+const opt = () => OPTIONS.find((o) => `#${o.id}` === location.hash) || OPTIONS[0];
+
+// ---------- etched emblems, one per role (stand-ins for real card art) ----------
+function art(role, size = 46) {
+  const s = `fill="none" stroke="var(--bone)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"`;
+  const wolf = `<path d="M10 34 L14 12 L20 20 L28 20 L34 12 L38 34 L24 42 Z" ${s}/><circle cx="19" cy="28" r="1.8" fill="var(--bone)"/><circle cx="29" cy="28" r="1.8" fill="var(--bone)"/>`;
+  const glyph = {
+    Werewolf: wolf,
+    Gargoyle: `<path d="M24 14 C18 14 16 20 16 26 L16 36 L32 36 L32 26 C32 20 30 14 24 14 Z" ${s}/><path d="M16 24 L4 16 L8 30 Z M32 24 L44 16 L40 30 Z" ${s}/><circle cx="21" cy="24" r="1.6" fill="var(--bone)"/><circle cx="27" cy="24" r="1.6" fill="var(--bone)"/>`,
+    'Big Bad Wolf': wolf + `<circle cx="24" cy="24" r="21" ${s} stroke-dasharray="3 4"/>`,
+    'Charming Wolf': wolf + `<path d="M24 8 C22 4 16 6 18 10 L24 15 L30 10 C32 6 26 4 24 8 Z" fill="var(--bone)"/>`,
+    'Blood Moon Apostle': wolf + `<circle cx="38" cy="9" r="6" fill="var(--bone)"/>`,
+    Seer: `<path d="M4 24 Q24 6 44 24 Q24 42 4 24 Z" ${s}/><circle cx="24" cy="24" r="7" ${s}/><circle cx="24" cy="24" r="2.5" fill="var(--bone)"/>`,
+    Witch: `<path d="M19 8 H29 M21 8 V18 L13 34 Q12 40 18 40 H30 Q36 40 35 34 L27 18 V8" ${s}/><path d="M16 30 H32" ${s}/>`,
+    'Guardian Angel': `<ellipse cx="24" cy="9" rx="8" ry="3" ${s}/><path d="M24 16 L24 40 M24 20 C14 14 6 20 6 30 C14 28 20 30 24 34 C28 30 34 28 42 30 C42 20 34 14 24 20" ${s}/>`,
+    Hunter: `<circle cx="24" cy="24" r="14" ${s}/><circle cx="24" cy="24" r="5" ${s}/><path d="M24 4 V14 M24 34 V44 M4 24 H14 M34 24 H44" ${s}/>`,
+    Priest: `<path d="M24 6 V42 M14 16 H34" ${s}/><path d="M16 42 H32" ${s}/>`,
+    'Village Recluse': `<path d="M12 42 L14 20 Q24 4 34 20 L36 42 Z" ${s}/><path d="M19 26 Q24 22 29 26" ${s}/>`,
+    Gravekeeper: `<path d="M14 40 V20 A10 10 0 0 1 34 20 V40 Z" ${s}/><path d="M24 20 V32 M19 25 H29 M8 41 H40" ${s}/>`,
+    'Demon Hunter': `<path d="M10 38 L38 10 M30 10 H38 V18 M14 26 L22 34" ${s}/><path d="M12 12 L18 18 M36 30 L30 36" ${s}/>`,
+  }[role];
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">${glyph}</svg>`;
+}
+
+// ---------- shared ----------
+function canAdd(role) { return villagers() > 0; }
+function toggle(role) {
+  if (n(role)) S.count[role] = 0;
+  else if (canAdd(role)) S.count[role] = 1;
+  else return flash('No villagers left to swap: remove a card first.');
+  render();
+}
+function stepWolf(d) {
+  if (d > 0 && !canAdd('Werewolf')) return flash('No villagers left to swap: remove a card first.');
+  S.count.Werewolf = Math.max(0, n('Werewolf') + d); render();
+}
+let toastTimer;
+function flash(t) { S.toast = t; render(); clearTimeout(toastTimer); toastTimer = setTimeout(() => { S.toast = ''; render(); }, 2200); }
+const list = () => (S.step === 'wolves' ? WOLVES : SPECIALS);
+const tally = () => `<p class="tally"><b>${wolves()} wolves</b> · <b>${specials()} special roles</b> · ${villagers()} villagers fill the rest · ${TOTAL} cards</p>`;
+
+function miniCard(role) {
+  const on = n(role) > 0;
+  if (role === 'Werewolf') {
+    return `<div class="card on" data-role="${role}" role="group" aria-label="Werewolf, ${n(role)} in the deck"><span class="art">${art(role)}</span><span class="nm">Werewolf</span><span class="stepper"><button type="button" data-wolf="-1" aria-label="One fewer" ${n(role) ? '' : 'disabled'}>−</button><b>${n(role)}</b><button type="button" data-wolf="1" aria-label="One more">+</button></span></div>`;
+  }
+  return `<button type="button" class="card${on ? ' on' : ''}" data-role="${role}" data-toggle="${role}" aria-pressed="${on}">${REC[role] ? '<span class="rec" aria-label="recommended">★</span>' : ''}${on ? '<span class="tick" aria-hidden="true">✓</span>' : ''}<span class="art">${art(role)}</span><span class="nm">${role}</span></button>`;
+}
+
+// ---------- the four options ----------
+const VIEWS = {
+  grid: () => `<div class="grid">${list().map(miniCard).join('')}</div><p class="tally" style="color:var(--lichen)">★ recommended for Gravewatch at 8 players</p>`,
+  shelves: () => {
+    const inn = list().filter((r) => n(r) > 0 || r === 'Werewolf'), out = list().filter((r) => !n(r) && r !== 'Werewolf');
+    return `<p class="label">In the deck</p>${inn.length ? `<div class="shelf">${inn.map(miniCard).join('')}</div>` : '<p class="empty">Nothing yet</p>'}
+      <p class="label">Add more</p>${out.length ? `<div class="shelf">${out.map(miniCard).join('')}</div>` : '<p class="empty">Every card is in</p>'}`;
+  },
+  fan: () => {
+    const picked = list().filter((r) => n(r) > 0).map((r) => `<span>${r}${n(r) > 1 ? ` ×${n(r)}` : ''}</span>`).join('');
+    return `<div class="picked">${picked || '<span>none yet</span>'}</div>
+      <div class="fan">${list().map((r) => `<div class="big${n(r) ? ' on' : ''}"><span class="art">${art(r, 96)}</span><h2>${r}</h2><p>${INFO[r]}</p>${r === 'Werewolf'
+        ? `<span class="stepper"><button type="button" data-wolf="-1" aria-label="One fewer" ${n(r) ? '' : 'disabled'}>−</button><b>${n(r)}</b><button type="button" data-wolf="1" aria-label="One more">+</button></span>`
+        : `<button type="button" class="act" data-toggle="${r}">${n(r) ? '✓ In the deck · tap to remove' : 'Add to the deck'}</button>`}</div>`).join('')}</div>
+      <p class="swipe">Swipe for more cards →</p>`;
+  },
+  chips: () => `<div class="chips">${list().map((r) => (r === 'Werewolf'
+    ? `<span class="chipstep" data-role="${r}">Werewolf <button type="button" data-wolf="-1" aria-label="One fewer" ${n(r) ? '' : 'disabled'}>−</button>${n(r)}<button type="button" data-wolf="1" aria-label="One more">+</button></span>`
+    : `<button type="button" class="chip${n(r) ? ' on' : ''}" data-role="${r}" data-toggle="${r}" aria-pressed="${n(r) > 0}">${n(r) ? '✓ ' : ''}${r}${REC[r] ? ' ★' : ''}</button>`)).join('')}</div><p class="tally" style="color:var(--lichen)">★ recommended for Gravewatch at 8 players</p>`,
+};
+
+function render() {
+  const o = opt();
+  const scroll = { body: app.querySelector('.body')?.scrollTop || 0, fan: app.querySelector('.fan')?.scrollLeft || 0 };
+  let h = `<nav class="tabs" aria-label="Options">${OPTIONS.map((x) => `<a href="#${x.id}" ${x === o ? 'aria-current="page"' : ''}><b>${x.key}</b>${x.name}</a>`).join('')}</nav>
+    <p class="about">${o.about}</p>
+    <div class="head"><h1>${S.step === 'wolves' ? 'Your wolves' : 'Special roles'}</h1>${tally()}</div>
+    <div class="body">${VIEWS[o.id]()}</div>
+    <div class="foot">${S.step === 'wolves' ? '<button type="button" class="main" data-go="specials">Next: special roles</button><button type="button" class="back" data-go="reset">Reset to the recommended deck</button>' : '<button type="button" class="main" data-go="wolves">Looks good</button><button type="button" class="back" data-go="wolves">Back to the wolves</button>'}</div>`;
+  if (S.info) h += `<div class="overlay" role="dialog" aria-label="${S.info}"><button type="button" class="scrim" aria-label="Close" data-close="1"></button><div class="sheet">${art(S.info, 64)}<div><h2>${S.info}</h2><p>${INFO[S.info]}</p></div></div></div>`;
+  if (S.toast) h += `<div class="toast" role="status">${S.toast}</div>`;
+  app.innerHTML = h;
+  const b = app.querySelector('.body'); if (b) b.scrollTop = scroll.body;
+  const f = app.querySelector('.fan'); if (f) f.scrollLeft = scroll.fan;
+}
+
+// press and hold a card: what it does
+let holdTimer = null, held = false;
+app.addEventListener('pointerdown', (e) => {
+  const c = e.target.closest('[data-role]'); if (!c || e.target.closest('[data-wolf]')) return;
+  held = false;
+  holdTimer = setTimeout(() => { held = true; S.info = c.dataset.role; render(); }, 480);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => app.addEventListener(ev, () => clearTimeout(holdTimer)));
+app.addEventListener('pointermove', (e) => { if (Math.abs(e.movementX) + Math.abs(e.movementY) > 6) clearTimeout(holdTimer); });
+app.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-role]')) e.preventDefault(); });
+
+app.addEventListener('click', (e) => {
+  if (held) { held = false; e.preventDefault(); return; }
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const d = b.dataset;
+  if (d.close) { S.info = null; return render(); }
+  if (d.wolf) return stepWolf(+d.wolf);
+  if (d.toggle) return toggle(d.toggle);
+  if (d.go === 'reset') { S.count = { ...REC }; return render(); }
+  if (d.go) { S.step = d.go; return render(); }
+});
+window.addEventListener('hashchange', render);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.info) { S.info = null; render(); } });
+render();
+</script>

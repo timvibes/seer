@@ -1,0 +1,534 @@
+<title>Grimm Day Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Alegreya:wght@500&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: one phone-sized column in three zones (where am I / what is happening / what to do), Grimm skin, single dark look. Same kit as the night prototype. */
+:root {
+  --pitch: #0A0908; --soot: #16130F; --raised: #1F1A15; --thorn: #2E2924; --dim: #5D564D;
+  --lichen: #9F9A8F; --frost: #C9C6BC; --bone: #E4E2DA; --blood: #C2342B; --on-blood: #FFFFFF;
+  --title: 'Pirata One', 'Palatino Linotype', serif;
+  --tale: 'Alegreya', Georgia, 'Times New Roman', serif;
+  --ui: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
+  --body: 17px; --spoken: 23px;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--pitch); color: var(--bone); font-family: var(--ui); font-size: var(--body); line-height: 1.4; }
+* { box-sizing: border-box; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--bone); outline-offset: 3px; }
+#app {
+  height: 100%; max-width: 440px; margin: 0 auto; display: flex; flex-direction: column;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 10px 12px;
+  background: radial-gradient(120% 70% at 50% 30%, #13110E 0%, var(--pitch) 70%);
+}
+
+/* top: where am I */
+.top { flex: none; display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; }
+.top .row { display: flex; align-items: center; justify-content: space-between; }
+.chapter { font-family: var(--title); font-size: 28px; line-height: 1; }
+.menu-btn { width: 44px; height: 44px; border-radius: 4px; border: 1px solid var(--thorn); background: transparent; color: var(--frost); font-size: 22px; line-height: 1; }
+.moons { display: block; width: 100%; height: 34px; }
+.where { font-size: 16px; } .where b { font-weight: 700; } .where span { color: var(--lichen); }
+
+/* middle: what is happening */
+.mid { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 8px; }
+.holder { margin: 0; color: var(--frost); } .holder b { color: var(--bone); }
+.say { margin: 0; padding-left: 14px; border-left: 3px solid var(--bone); font-family: var(--tale); font-weight: 500; font-size: var(--spoken); line-height: 1.3; color: var(--bone); }
+.say + .say { margin-top: -4px; }
+.do { margin: 0; color: var(--frost); }
+.outcome { margin: 0; padding: 10px 12px; border-radius: 4px; background: var(--soot); border: 1px solid var(--thorn); color: var(--frost); }
+.outcome b { color: var(--bone); }
+.why { color: var(--lichen); }
+.why summary { list-style: none; cursor: pointer; min-height: 28px; display: flex; align-items: center; gap: 8px; }
+.why summary::-webkit-details-marker { display: none; }
+.why p { margin: 6px 0 0 28px; color: var(--frost); }
+.circle-wrap { display: flex; justify-content: center; padding-top: 24px; }
+.circle { position: relative; flex: none; }
+.seat { position: absolute; padding: 0; border-radius: 50%; border: 1.5px solid var(--thorn); background: var(--soot); color: var(--bone); font-weight: 700; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.seat[disabled] { cursor: default; }
+.seat.chosen { border: 3px solid var(--bone); background: var(--raised); }
+.seat.cand { border: 2px dashed var(--bone); }
+.seat.spoken { color: var(--lichen); }
+.seat.hit { border: 2px solid var(--blood); }
+.seat.out { border: 1px solid #221E1A; background: transparent; color: #4A443D; }
+.card { position: absolute; width: 9px; height: 13px; border-radius: 1.5px; }
+.card.alive { background: var(--frost); } .card.lost { border: 1.2px solid var(--dim); }
+.badge { position: absolute; min-width: 22px; padding: 0 5px; height: 22px; border-radius: 11px; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; pointer-events: none; }
+.badge.mine { background: var(--bone); color: var(--pitch); }
+.badge.other { background: var(--raised); color: var(--frost); border: 1px solid var(--dim); }
+.centre { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2px; padding: 8px; }
+.centre .small { font-size: 14px; color: var(--frost); } .centre .hint { font-size: 14px; color: var(--lichen); }
+.centre .big { font-family: var(--ui); font-weight: 700; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+.centre .role { font-family: var(--tale); font-weight: 500; font-size: 24px; line-height: 1.15; }
+.flow { stroke-dasharray: 9 7; }
+@media (prefers-reduced-motion: no-preference) {
+  .flow { animation: flow 0.8s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -16; } }
+}
+.dirbtn { min-height: 44px; padding: 6px 12px; border: 1px solid var(--frost); border-radius: 22px; background: var(--raised); color: var(--bone); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.circle.compact .centre .small, .circle.compact .centre .hint { display: none; }
+.circle.compact .centre .big { font-size: 30px; }
+.circle.compact .centre .role { font-size: 18px; }
+.ring { position: absolute; inset: 0; transform: rotate(-90deg); pointer-events: none; }
+.seg { display: flex; border: 1px solid var(--thorn); border-radius: 4px; overflow: hidden; }
+.seg button { flex: 1; height: 44px; border: 0; background: transparent; color: var(--lichen); font-size: 15px; }
+.seg button[aria-pressed="true"] { background: var(--raised); color: var(--bone); font-weight: 700; }
+.cstep { width: 48px; height: 40px; border-radius: 20px; border: 1px solid var(--frost); background: var(--raised); color: var(--bone); font-size: 24px; font-weight: 700; line-height: 1; }
+.cstep[disabled] { opacity: 0.3; cursor: default; }
+.circle.compact .cstep { width: 44px; height: 34px; font-size: 20px; }
+.halfbtn { align-self: flex-start; min-height: 44px; padding: 6px 14px; border-radius: 22px; border: 1px solid var(--thorn); background: transparent; color: var(--frost); font-size: 15px; }
+.halfbtn[aria-pressed="true"] { border: 2px solid var(--bone); color: var(--bone); font-weight: 700; }
+.bar { display: flex; flex-direction: column; gap: 8px; }
+.bar .row { display: flex; justify-content: space-between; align-items: baseline; }
+.bar .time { font-weight: 700; font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.bar .track { height: 10px; border-radius: 5px; background: var(--thorn); overflow: hidden; }
+.bar .fill { height: 100%; background: var(--bone); }
+.bar.big { padding-top: 28px; gap: 14px; }
+.bar.big .row { flex-direction: column; align-items: center; gap: 6px; }
+.bar.big .row b { font-weight: 500; color: var(--lichen); }
+.bar.big .time { font-size: 72px; }
+.thumb-note { margin: 0 0 4px; font-size: 16px; color: var(--frost); text-align: center; }
+.thumb-note b { color: var(--bone); }
+.small-line { margin: 0; text-align: center; font-size: 15px; color: var(--lichen); font-variant-numeric: tabular-nums; }
+
+/* thumb: what to do next */
+.thumb { flex: none; display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--thorn); }
+.main { height: 58px; border: 0; border-radius: 4px; background: var(--bone); color: var(--pitch); font-weight: 700; font-size: 19px; }
+.main.kill { background: var(--blood); color: var(--on-blood); }
+.main[disabled] { opacity: 0.4; cursor: default; }
+.alt { height: 52px; border-radius: 4px; border: 1px solid var(--frost); background: transparent; color: var(--bone); font-weight: 700; font-size: 17px; }
+.back { height: 40px; border: 0; background: transparent; color: var(--lichen); font-size: 16px; }
+
+/* full-screen moments */
+.moment { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; border: 0; background: transparent; padding: 24px 8px; }
+.moment .spacer { flex: 1; }
+.moment h1 { margin: 0; font-family: var(--title); font-weight: 400; font-size: 58px; line-height: 1; }
+.moment .sub { font-family: var(--tale); font-size: 22px; color: var(--frost); }
+.moment .tap { font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lichen); }
+.moment .note { font-size: 15px; color: var(--lichen); max-width: 32ch; }
+.pick { width: 100%; padding: 16px; border-radius: 6px; border: 1px solid var(--thorn); background: var(--soot); text-align: left; display: flex; flex-direction: column; gap: 4px; }
+.pick b { font-family: var(--title); font-weight: 400; font-size: 30px; line-height: 1; }
+.pick span { color: var(--frost); font-size: 16px; }
+
+/* overlays */
+.overlay { position: fixed; inset: 0; z-index: 20; display: flex; }
+.scrim { position: absolute; inset: 0; background: rgba(5, 4, 3, 0.72); border: 0; }
+.sheet { position: relative; margin-top: auto; width: 100%; max-width: 440px; margin-inline: auto; padding: 8px 0 calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--soot); border-top: 1px solid var(--thorn); border-radius: 10px 10px 0 0; max-height: 80%; overflow-y: auto; }
+.sheet .item { width: 100%; min-height: 56px; padding: 8px 20px; border: 0; border-top: 1px solid var(--thorn); background: transparent; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.sheet .item:first-child { border-top: 0; }
+.sheet .item b { font-size: 17px; } .sheet .item span { font-size: 14px; color: var(--lichen); }
+.sheet .panel { padding: 14px 20px 6px; }
+.sheet .panel p { margin: 0; color: var(--frost); }
+</style>
+
+<div id="app"></div>
+
+<script>
+// ---------- the example table: Gravewatch, 8 players ----------
+const NAMES = ['Anna', 'Ben', 'Cleo', 'Dan', 'Eva', 'Finn', 'Gus', 'Hana'];
+const N = 8, MAYOR2 = 4;
+// cards left per seat. Day I: after night 1 (players 2 and 7 lost their first card).
+// Day II: after night 2 (player 1 lost a first card, player 6 a second card and is out; player 7 went out on Day I).
+const CARDS = { d1: [2, 1, 2, 2, 2, 2, 1, 2], d2: [1, 1, 2, 2, 2, 0, 0, 2] };
+const DAY1 = ['Mayor', 'News', 'Speaking', 'Accusation', 'Vote'];
+const DAY2 = ['News', 'Speaking', 'Accusation', 'Vote'];
+
+const fresh = () => ({
+  hist: ['start'], track: null, guide: false, menu: null,
+  cands: [], round: 1, tied: [], speech: 0, mvote: { counts: {}, current: null, half: false }, mayor: null, noMayor: false,
+  start: null, dir: 1, speaker: 0, accused: null, stands: false, vote: { counts: {}, current: null, half: false },
+});
+let S = fresh();
+const app = document.getElementById('app');
+const screen = () => S.hist[S.hist.length - 1];
+
+// ---------- table state ----------
+function cardsNow() {
+  const c = [...CARDS[S.track || 'd1']];
+  if (S.track === 'd2' && screen() === 'castout') { const t = voteResult().out; if (t) c[t - 1]--; }
+  return c;
+}
+const living = () => cardsNow().map((c, i) => (c > 0 ? i + 1 : 0)).filter(Boolean);
+const mayorSeat = () => (S.track === 'd2' ? MAYOR2 : S.mayor);
+const half = (x) => (x % 1 ? `${Math.floor(x) || ''}½` : `${x}`);
+
+// ---------- votes ----------
+// hands counted per seat (the GM counts with + and -); `bonus` adds the Mayor's extra half
+function tally(v, bonus) {
+  const t = {};
+  for (const [k, n] of Object.entries(v.counts)) t[k] = n + (bonus ? bonus(+k) : 0);
+  return t;
+}
+function leadersOf(t) {
+  const max = Math.max(0, ...Object.values(t));
+  return { max, leaders: Object.keys(t).filter((k) => t[k] === max && max > 0).map(Number) };
+}
+function voteResult() {
+  const t = tally(S.vote, (k) => (S.stands && S.vote.half && k === S.accused ? 0.5 : 0));
+  const bar = Math.ceil(CARDS.d2.filter((c) => c > 0).length / 3);
+  const { max, leaders } = leadersOf(t);
+  const out = leaders.length === 1 && max >= bar ? leaders[0] : null;
+  return { t, bar, max, leaders, out };
+}
+function mayorResult() {
+  const t = tally(S.mvote);
+  const { leaders } = leadersOf(t);
+  return { t, leaders, winner: leaders.length === 1 ? leaders[0] : null };
+}
+
+// ---------- timers (count down, then count on past zero; one buzz at zero) ----------
+let T = null, tick = null;
+function timer(id, total, extra) {
+  if (!T || T.id !== id) { T = { id, total, left: total, running: true, buzzed: false, round: extra || 0 }; }
+  if (!tick) tick = setInterval(() => {
+    if (!T || !T.running) return;
+    T.left--; if (T.round) T.round--;
+    if (T.left === 0 && !T.buzzed) { T.buzzed = true; try { navigator.vibrate && navigator.vibrate(180); } catch (e) {} }
+    paintTimer();
+  }, 1000);
+}
+function stopTimer() { T = null; }
+const fmt = (s) => (s < 0 ? `+${Math.floor(-s / 60)}:${String(-s % 60).padStart(2, '0')}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`);
+function paintTimer() {
+  if (!T) return;
+  const f = Math.max(0, T.left) / T.total;
+  app.querySelectorAll('[data-time]').forEach((el) => (el.textContent = fmt(T.left)));
+  app.querySelectorAll('[data-fill]').forEach((el) => { el.style.width = `${(T.left < 0 ? 1 : f) * 100}%`; el.style.background = T.left < 0 ? 'var(--frost)' : 'var(--bone)'; });
+  app.querySelectorAll('[data-arc]').forEach((el) => { const k = +el.dataset.arc; el.setAttribute('stroke-dasharray', `${k * f} ${k}`); });
+  app.querySelectorAll('[data-round]').forEach((el) => (el.textContent = fmt(Math.max(0, T.round))));
+  app.querySelectorAll('[data-pause]').forEach((el) => (el.textContent = T.running ? 'Pause' : 'Resume'));
+}
+const bar = (label) => `<div class="bar big"><div class="row"><b>${label}</b><span class="time" data-time>${fmt(T ? T.left : 0)}</span></div><div class="track"><div class="fill" data-fill style="width:100%"></div></div></div>`;
+
+// ---------- pieces ----------
+function moons(list, cur) {
+  const n = list.length, w = 340, gap = w / n, r = 10.5, cy = 17;
+  let defs = '', g = '';
+  for (let i = 0; i < n; i++) {
+    const cx = gap * i + gap / 2, done = i < cur, now = i === cur;
+    const col = done ? 'var(--frost)' : now ? 'var(--bone)' : 'var(--dim)';
+    const f = (i + 1) / n;
+    defs += `<clipPath id="mc${i}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>`;
+    g += `<g clip-path="url(#mc${i})"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}"/><circle cx="${cx - 2 * r * f}" cy="${cy}" r="${r}" fill="var(--pitch)"/></g><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="1.2"/>`;
+    if (now) g += `<circle cx="${cx}" cy="${cy}" r="${r + 4.5}" fill="none" stroke="var(--bone)" stroke-width="1.6"/>`;
+  }
+  return `<svg class="moons" viewBox="0 0 ${w} 34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Step ${cur + 1} of ${n}"><defs>${defs}</defs>${g}</svg>`;
+}
+const qmark = `<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:none"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="10" y="14.4" text-anchor="middle" font-family="Alegreya Sans, sans-serif" font-size="13" font-weight="700" fill="currentColor">?</text></svg>`;
+const crown = (x, y) => `<svg width="18" height="13" viewBox="0 0 18 13" aria-hidden="true" style="position:absolute;left:${x - 9}px;top:${y - 6}px"><path d="M1 12 L2 3 L6 7 L9 1 L12 7 L16 3 L17 12 Z" fill="var(--bone)" stroke="var(--pitch)" stroke-width="1"/></svg>`;
+
+let fit = 0;
+// o: { tap(n) -> bool, cls(n) -> string, badge(n) -> html|'', hits: [], centre, ring: true }
+function circle(o) {
+  const avail = Math.min(app.clientWidth - 32, 360) - fit;
+  const D = Math.max(220, avail), t = D >= 320 ? 50 : D >= 270 ? 44 : 40, c = D / 2, R = D / 2 - t / 2 - 18;
+  const inner = R - t / 2 - 10, cards = cardsNow(), may = mayorSeat();
+  let h = `<svg width="${D}" height="${D}" aria-hidden="true" style="position:absolute;left:0;top:0"><defs><pattern id="hx" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><line x1="0" y1="0" x2="0" y2="5" stroke="#1D1915" stroke-width="1.2"/></pattern></defs><circle cx="${c}" cy="${c}" r="${inner + 2}" fill="url(#hx)" stroke="var(--thorn)" stroke-width="1.5"/><circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="var(--thorn)" stroke-dasharray="2 5"/></svg>`;
+  if (o.arrow) {
+    // the speaking direction: an arrow that leaves the first speaker's seat and flows the way the round goes.
+    // Before a first speaker is tapped, a faint arrow over the top of the table shows the direction only.
+    const { dir, from } = o.arrow, r = inner - 9;
+    const pt = (deg) => [c + r * Math.cos(deg * Math.PI / 180), c + r * Math.sin(deg * Math.PI / 180)];
+    const a0 = from ? -90 + (360 * (from - 1)) / N + dir * 6 : dir === 1 ? -150 : -30;
+    const [a, b] = [pt(a0), pt(a0 + dir * 115)];
+    const d = `M${a[0]} ${a[1]} A${r} ${r} 0 0 ${dir === 1 ? 1 : 0} ${b[0]} ${b[1]}`;
+    h += `<svg width="${D}" height="${D}" aria-hidden="true" style="position:absolute;left:0;top:0;opacity:${from ? 1 : 0.45}"><defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="var(--bone)"/></marker></defs><path d="${d}" fill="none" stroke="var(--bone)" stroke-opacity="0.25" stroke-width="3" stroke-linecap="round"/><path class="${from ? 'flow' : ''}" d="${d}" fill="none" stroke="var(--bone)" stroke-width="3" stroke-linecap="round" marker-end="url(#ah)"/></svg>`;
+  }
+  if (o.ring) { const rr = inner - 4, k = 2 * Math.PI * rr; h += `<svg class="ring" style="left:${c - inner}px;top:${c - inner}px;width:${inner * 2}px;height:${inner * 2}px" viewBox="0 0 ${inner * 2} ${inner * 2}" aria-hidden="true"><circle cx="${inner}" cy="${inner}" r="${rr}" fill="none" stroke="var(--thorn)" stroke-width="4"/><circle data-arc="${k}" cx="${inner}" cy="${inner}" r="${rr}" fill="none" stroke="var(--bone)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${k} ${k}"/></svg>`; }
+  h += `<div class="centre" style="left:${c - inner}px;top:${c - inner}px;width:${inner * 2}px;height:${inner * 2}px">${o.centre || ''}</div>`;
+  for (let n = 1; n <= N; n++) {
+    const a = (-90 + (360 * (n - 1)) / N) * Math.PI / 180, x = c + R * Math.cos(a), y = c + R * Math.sin(a);
+    const out = cards[n - 1] === 0, can = !out && o.tap && o.tap(n);
+    const extra = out ? 'out' : (o.cls ? o.cls(n) : '');
+    const hit = (o.hits || []).includes(n);
+    h += `<button type="button" class="seat ${extra}${hit && !out ? ' hit' : ''}" data-seat="${n}" ${can ? '' : 'disabled'} aria-label="Seat ${n}, ${NAMES[n - 1]}${out ? ', out' : `, ${cards[n - 1]} card${cards[n - 1] === 1 ? '' : 's'} left`}" style="left:${x - t / 2}px;top:${y - t / 2}px;width:${t}px;height:${t}px;font-size:${t >= 50 ? 21 : 18}px">${n}${out ? `<svg width="${t}" height="${t}" aria-hidden="true" style="position:absolute;left:-1px;top:-1px"><path d="M${t * 0.22} ${t * 0.78} L${t * 0.78} ${t * 0.22}" stroke="var(--blood)" stroke-width="2.2" stroke-linecap="round" opacity="0.85"/></svg>` : ''}</button>`;
+    if (!out) {
+      const ox = c + (R + t / 2 + 11) * Math.cos(a), oy = c + (R + t / 2 + 11) * Math.sin(a);
+      h += `<span class="card alive" style="left:${ox - 10.5}px;top:${oy - 6.5}px"></span><span class="card ${cards[n - 1] >= 2 ? 'alive' : 'lost'}" style="left:${ox + 1.5}px;top:${oy - 6.5}px"></span>`;
+      if (cards[n - 1] < 2) h += `<svg width="14" height="16" aria-hidden="true" style="position:absolute;left:${ox - 1}px;top:${oy - 8}px"><path d="M2 14 L12 2" stroke="var(--blood)" stroke-width="2" stroke-linecap="round"/></svg>`;
+      const b = o.badge ? o.badge(n) : '';
+      if (b) h += `<span class="badge ${b.cls}" style="left:${x + t * 0.36 - 11}px;top:${y - t * 0.36 - 11}px">${b.text}</span>`;
+    }
+    if (may === n) h += crown(c + (R - t / 2 - 3) * Math.cos(a) - 14 * Math.sin(a), c + (R - t / 2 - 3) * Math.sin(a) + 14 * Math.cos(a));
+  }
+  return `<div class="circle-wrap"><div class="circle${D < 290 ? ' compact' : ''}" style="width:${D}px;height:${D}px" aria-label="The table">${h}</div></div>`;
+}
+
+// counting votes: tap a seat that got votes, then count its hands with - and +.
+// `voters` caps the hands: no more can be counted than there are people who may vote.
+const handsLeft = (v, voters) => voters - Object.values(v.counts).reduce((a, b) => a + b, 0);
+const minusBtn = (v, cls) => `<button type="button" class="${cls}" data-step="-1" aria-label="One vote fewer" ${v.counts[v.current] ? '' : 'disabled'}>−</button>`;
+const plusBtn = (v, cls, left) => `<button type="button" class="${cls}" data-step="1" aria-label="One vote more" ${left > 0 ? '' : 'disabled'}>+</button>`;
+function countCircle(v, canPick, total, left) {
+  return circle({
+    tap: canPick,
+    cls: (n) => (n === v.current ? 'chosen' : ''),
+    badge: (n) => (v.counts[n] ? { cls: n === v.current ? 'mine' : 'other', text: half(total(n)) } : ''),
+    centre: v.current ? `${plusBtn(v, 'cstep', left)}<span class="small">seat ${v.current}</span><span class="big">${half(total(v.current))}</span>${minusBtn(v, 'cstep')}` : '<span class="hint">tap a seat</span>',
+  });
+}
+function speakOrder() {
+  const L = living(), out = [];
+  for (let k = 0; k < N; k++) { const n = (((S.start - 1 + S.dir * k) % N) + N) % N + 1; if (L.includes(n)) out.push(n); }
+  return out;
+}
+
+// ---------- screens ----------
+// Each returns { chapter, moons:[list, cur], label, holder, say:[], doText, why, body, after, main:{text,go,kill,disabled}, alt, pause }
+const SCREENS = {
+  mayor_cands() {
+    const n = S.cands.length;
+    return { name: 'the candidates', chapter: 'Day I', moons: [DAY1, 0], label: 'Mayor',
+      holder: '<b>The Mayor election</b> · only on Day I',
+      say: ['“Who wants to be Mayor? Raise your hand.”'],
+      doText: 'Tap the seat of everyone who raises a hand.',
+      body: circle({ tap: () => true, cls: (s) => (S.cands.includes(s) ? 'chosen' : ''), centre: n ? `<span class="big">${n}</span><span class="hint">candidate${n === 1 ? '' : 's'}</span>` : '<span class="hint">Tap each candidate</span>' }),
+      main: n >= 2 ? { text: `Start the speeches · 30 s each`, go: 'speech' } : n === 1 ? { text: `Make seat ${S.cands[0]} Mayor`, go: 'only' } : { text: 'No one runs · no Mayor', go: 'nomayor' } };
+  },
+  mayor_speech() {
+    const list = S.round === 1 ? S.cands : S.tied, s = list[S.speech], last = S.speech === list.length - 1;
+    timer(`ms${S.round}-${S.speech}`, 30);
+    return { name: 'the speeches', chapter: 'Day I', moons: [DAY1, 0], label: 'Mayor',
+      holder: `<b>Candidate ${S.speech + 1} of ${list.length}</b>${S.round === 2 ? ' · the tie-break' : ''}`,
+      say: [`“Player ${s}, you have 30 seconds.”`],
+      body: bar('Speech'),
+      main: last ? { text: S.round === 1 ? 'Start the vote' : 'Vote again', go: 'mvote' } : { text: `Next candidate: seat ${list[S.speech + 1]}`, go: 'nextspeech' }, pause: true };
+  },
+  mayor_vote() {
+    const r = mayorResult(), cands = S.round === 1 ? S.cands : S.tied;
+    const voters = living().filter((n) => !S.cands.includes(n)).length, left = handsLeft(S.mvote, voters);
+    let main;
+    if (r.winner) main = { text: `Make seat ${r.winner} Mayor`, go: 'elect' };
+    else if (S.round === 1) main = { text: r.leaders.length ? `Tie: 30 s again for seats ${r.leaders.join(' and ')}` : 'No votes yet', go: r.leaders.length ? 'tiebreak' : null, disabled: !r.leaders.length };
+    else main = { text: 'Still tied: no Mayor this game', go: 'nomayor' };
+    return { name: 'the Mayor vote', chapter: 'Day I', moons: [DAY1, 0], label: 'Mayor',
+      holder: `<b>Only non-candidates vote</b> · ${left} of ${voters} hands left`,
+      say: ['“Everyone not running: point at your Mayor.”'],
+      doText: 'Tap a candidate, then count the hands pointing at them with − and +.',
+      body: countCircle(S.mvote, (n) => cands.includes(n), (n) => r.t[n] || 0, left),
+      note: `${r.winner ? `<b>Seat ${r.winner}</b> has the most votes.` : r.leaders.length > 1 ? `<b>Tied</b> between seats ${r.leaders.join(' and ')}.` : 'No votes counted yet.'}`,
+      main };
+  },
+  mayor_result() {
+    return { name: 'the result', chapter: 'Day I', moons: [DAY1, 0], label: 'Mayor',
+      holder: S.mayor ? `<b>Seat ${S.mayor} is Mayor</b> for the whole game` : '<b>No Mayor</b> this game',
+      say: [S.mayor ? `“Player ${S.mayor} is our Mayor.”` : '“There is no Mayor this game.”'],
+      body: circle({ hits: [] }), main: { text: 'Done · next: the night’s news', go: 'news1' } };
+  },
+  news1() {
+    return { name: 'the news', chapter: 'Day I', moons: [DAY1, 1], label: 'News',
+      holder: '<b>The night’s news</b> · read it out',
+      say: ['“In the night, the first card of player 2 was killed.”', '“The first card of player 7 was killed.”'],
+      doText: 'Seat numbers only, never which card. Players who lost a card see their new card on their phone.',
+      why: ['Why never say which card?', 'The table learns that a card died, not what it was. That is the heart of Double Werewolf.'],
+      body: circle({ hits: [2, 7] }), main: { text: 'Done · next: the speaking round', go: 'end1' } };
+  },
+  news() {
+    return { name: 'the news', chapter: 'Day II', moons: [DAY2, 0], label: 'News',
+      holder: '<b>The night’s news</b> · read it out',
+      say: ['“In the night, the first card of player 1 was killed.”', '“The second card of player 6 was killed, therefore player 6 is out.”'],
+      doText: 'Seat numbers only, never which card. Players who lost a card see their new card on their phone.',
+      why: ['Why never say which card?', 'The table learns that a card died, not what it was. That is the heart of Double Werewolf.'],
+      body: circle({ hits: [1, 6] }), main: { text: 'Done · next: the speaking round', go: 'speak_setup' } };
+  },
+  speak_setup() {
+    const order = S.start ? speakOrder() : [];
+    return { name: 'who starts', chapter: 'Day II', moons: [DAY2, 1], label: 'Speaking',
+      holder: `<b>Seat ${MAYOR2} is Mayor</b> · they choose who starts`,
+      say: ['“Mayor, who starts, and which way round?”'],
+      body: circle({ tap: () => true, cls: (n) => (n === S.start ? 'chosen' : ''), arrow: { dir: S.dir, from: S.start },
+        centre: `<button type="button" class="dirbtn" data-dir="${-S.dir}" aria-label="Change order. Now ${S.dir === 1 ? 'clockwise' : 'counter-clockwise'}${S.start ? `, next is seat ${order[1]}` : ''}.">Change order</button><span class="hint">${S.start ? `next: seat ${order[1]}` : 'tap who starts'}</span>` }),
+      main: S.start ? { text: 'Start the round · 1:00 each', go: 'speaking' } : { text: 'Tap who starts', disabled: true } };
+  },
+  speaking() {
+    const order = speakOrder(), s = order[S.speaker], last = S.speaker === order.length - 1;
+    timer(`sp${S.speaker}`, 60, T && T.id && T.id.startsWith('sp') ? T.round : order.length * 60);
+    return { name: 'the speaking round', chapter: 'Day II', moons: [DAY2, 1], label: 'Speaking',
+      holder: `<b>Speaker ${S.speaker + 1} of ${order.length}</b>`,
+      say: [`“Player ${s}, you have the floor.”`],
+      body: circle({ ring: true, cls: (n) => (n === s ? 'chosen' : order.indexOf(n) < S.speaker ? 'spoken' : ''), centre: `<span class="small">Seat ${s}</span><span class="big" data-time>${fmt(T.left)}</span><span class="hint">${last ? 'last speaker' : `next: seat ${order[S.speaker + 1]}`}</span>` })
+        + `<p class="small-line">Whole round: <span data-round>${fmt(T.round)}</span> left</p>`,
+      main: last ? { text: 'Free discussion · 2:00', go: 'discussion' } : { text: `Next speaker: seat ${order[S.speaker + 1]}`, go: 'nextspeaker' }, pause: true };
+  },
+  discussion() {
+    timer('disc', 120);
+    return { name: 'free discussion', chapter: 'Day II', moons: [DAY2, 1], label: 'Speaking',
+      holder: '<b>Free discussion</b> · anyone may speak',
+      say: ['“The floor is open.”'],
+      body: bar('Discussion'), main: { text: 'Done · next: the accusation', go: 'accuse' }, pause: true };
+  },
+  accuse() {
+    return { name: 'the accusation', chapter: 'Day II', moons: [DAY2, 2], label: 'Accusation',
+      holder: `<b>The Mayor may accuse one player</b> · optional`,
+      say: ['“Mayor, do you want to accuse someone?”'],
+      doText: 'Tap the seat the Mayor names, or skip if they don’t.',
+      body: circle({ tap: (n) => n !== MAYOR2, cls: (n) => (n === S.accused ? 'chosen' : ''), centre: S.accused ? `<span class="small">Accused</span><span class="role">Seat ${S.accused}</span>` : '<span class="hint">Tap the accused, if any</span>' }),
+      main: S.accused ? { text: `Accuse seat ${S.accused} · 30 s defence`, go: 'defence' } : { text: 'No accusation · next: the vote', go: 'vote' } };
+  },
+  defence() {
+    timer('def', 30);
+    return { name: 'the defence', chapter: 'Day II', moons: [DAY2, 2], label: 'Accusation',
+      holder: `<b>Seat ${S.accused} is accused</b>`,
+      say: [`“Player ${S.accused}, you have 30 seconds to defend yourself.”`],
+      body: bar('Defence'), main: { text: 'Defence over', go: 'stands' }, pause: true };
+  },
+  stands() {
+    return { name: 'the Mayor’s decision', chapter: 'Day II', moons: [DAY2, 2], label: 'Accusation',
+      holder: '<b>The Mayor decides</b>',
+      say: ['“Mayor, does your accusation stand?”'],
+      body: `<p class="do">If it stands, the Mayor’s vote against player ${S.accused} counts 1½. It never counts extra against anyone else.</p>`,
+      main: { text: 'It stands', go: 'stand' }, alt: { text: 'It doesn’t stand', go: 'nostand' } };
+  },
+  vote() {
+    const r = voteResult();
+    const voters = living().length, left = handsLeft(S.vote, voters);
+    let line;
+    if (r.out) line = `<b>Seat ${r.out} is cast out</b> · ${half(r.max)} votes, bar ${r.bar}`;
+    else if (r.leaders.length > 1) line = `<b>Tie</b> · seats ${r.leaders.join(' and ')} at ${half(r.max)}: no one is cast out`;
+    else if (r.leaders.length === 1) line = `<b>Seat ${r.leaders[0]} · ${half(r.max)}</b> · below the bar of ${r.bar}: no one is cast out`;
+    else line = `No votes yet · the bar is <b>${r.bar}</b>`;
+    return { name: 'the vote', chapter: 'Day II', moons: [DAY2, 3], label: 'Vote',
+      holder: `<b>Bar: ${r.bar} votes</b> · ${left} of ${voters} hands left${S.stands ? ` · Mayor ×1½ on seat ${S.accused}` : ''}`,
+      say: ['“Everyone, vote now.”'],
+      doText: 'Everyone points at the player they want out at the same time, or keeps their hand down. Tap a player who got votes and count the hands with − and +; then the next player. The bar is a third of the living players, rounded up.',
+      body: (S.stands && S.vote.current === S.accused ? `<button type="button" class="halfbtn" data-act="half" aria-pressed="${S.vote.half}">The Mayor is among them · +½</button>` : '')
+        + countCircle(S.vote, () => true, (n) => r.t[n] || 0, left),
+      note: line,
+      main: r.out ? { text: `Cast out seat ${r.out}`, go: 'castout', kill: true } : { text: 'No one is cast out', go: 'castout' } };
+  },
+  castout() {
+    const r = voteResult(), t = r.out, before = t ? CARDS.d2[t - 1] : 0;
+    return { name: 'the result', chapter: 'Day II', moons: [DAY2, 3], label: 'Vote',
+      holder: t ? `<b>Seat ${t} ${before === 1 ? 'is out' : 'loses a card'}</b>` : '<b>No one is cast out</b>',
+      say: [t ? `“The village has decided. The ${before === 2 ? 'first' : 'second'} card of player ${t} was killed${before === 1 ? `, therefore player ${t} is out` : ''}.”` : '“The village could not agree. No one is cast out today.”'],
+      body: circle({ hits: t ? [t] : [] }) + `<p class="outcome"><b>No side has won yet.</b> The night comes next.</p>`,
+      main: { text: 'Night falls', go: 'end2' } };
+  },
+};
+
+// what "Back to …" says for each screen
+const BACK_TO = { mayor_cands: 'the candidates', mayor_speech: 'the speeches', mayor_vote: 'the Mayor vote', mayor_result: 'the result', news1: 'the news', news: 'the news', speak_setup: 'who starts', speaking: 'the speaking round', discussion: 'free discussion', accuse: 'the accusation', defence: 'the defence', stands: 'the Mayor’s decision', vote: 'the vote', castout: 'the result' };
+
+// ---------- full-screen moments ----------
+function forest(night) {
+  let trees = '', x = -10, i = 0;
+  while (x < 330) { const tw = 34 + ((i * 17) % 22), th = 70 * (0.55 + ((i * 37) % 40) / 100); trees += `<path d="M${x} 90 L${x + tw / 2} ${90 - th} L${x + tw} 90 Z"/>`; x += tw * 0.62; i++; }
+  const sky = night ? `<circle cx="160" cy="26" r="20" fill="var(--bone)"/>` : `<circle cx="160" cy="30" r="20" fill="none" stroke="var(--frost)" stroke-width="2"/><path d="M160 2 v10 M134 12 l6 7 M186 12 l-6 7" stroke="var(--frost)" stroke-width="2"/>`;
+  return `<svg width="320" height="92" viewBox="0 0 320 92" aria-hidden="true"><defs><pattern id="ht" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="5" stroke="var(--thorn)" stroke-width="1.6"/></pattern></defs>${sky}<g fill="url(#ht)" stroke="var(--lichen)" stroke-width="1.2">${trees}</g></svg>`;
+}
+const MOMENTS = {
+  start: () => `<div class="moment"><span class="spacer"></span>${forest(false)}<h1 style="font-size:48px">The day</h1>
+    <p class="note">Prototype · Gravewatch, 8 players. Timers really run. Turn on Guide me in the ⋯ menu for what to do and why.</p>
+    <button type="button" class="pick" data-track="d1"><b>Day I</b><span>The Mayor election, then the night’s news.</span></button>
+    <button type="button" class="pick" data-track="d2"><b>Day II</b><span>The news with a player going out, the speaking round, the accusation, the vote.</span></button>
+    <span class="spacer"></span></div>`,
+  d1_break: () => `<button type="button" class="moment" data-go="mayor_cands"><span class="spacer"></span>${forest(false)}<h1>Day breaks</h1><span class="sub">the first day</span>
+    <p class="say" style="border:0;padding:0">“The village wakes. Open your eyes.”</p><span class="spacer"></span><span class="tap">Tap to begin</span></button>`,
+  d2_break: () => `<button type="button" class="moment" data-go="news"><span class="spacer"></span>${forest(false)}<h1>Day breaks</h1><span class="sub">the second day</span>
+    <p class="say" style="border:0;padding:0">“The village wakes. Open your eyes.”</p><span class="spacer"></span><span class="tap">Tap to begin</span></button>`,
+  end1: () => `<div class="moment"><span class="spacer"></span><h1 style="font-size:44px">The rest of Day I</h1>
+    <p class="note" style="color:var(--frost);font-size:16px">…runs like Day II: speaking round, accusation, vote.</p><span class="spacer"></span>
+    <button type="button" class="main" style="width:100%" data-track="d2">Try Day II</button><button type="button" class="back" data-act="restart">Back to the start</button></div>`,
+  end2: () => `<div class="moment"><span class="spacer"></span>${forest(true)}<h1>Night falls</h1><span class="sub">the third night</span>
+    <p class="note" style="color:var(--frost);font-size:16px">That was the day. Tell Claude what felt like too much, or too little.</p><span class="spacer"></span>
+    <button type="button" class="main" style="width:100%" data-act="restart">Back to the start</button></div>`,
+};
+
+// ---------- render ----------
+function renderScreen(k) {
+  const s = SCREENS[k]();
+  const prev = S.hist[S.hist.length - 2];
+  const prevName = BACK_TO[prev] || (prev === 'd1_break' || prev === 'd2_break' ? 'Day breaks' : 'the start');
+  if (!s.pause) stopTimer();
+  let mid = `<p class="holder">${s.holder}</p>${s.say.map((l) => `<p class="say">${l}</p>`).join('')}`;
+  if (S.guide && s.doText) mid += `<p class="do">${s.doText}</p>`;
+  if (S.guide && s.why) mid += `<details class="why"><summary>${qmark}<span>${s.why[0]}</span></summary><p>${s.why[1]}</p></details>`;
+  mid += s.body + (s.after || '');
+  const m = s.main;
+  return `<header class="top"><div class="row"><span class="chapter">${s.chapter}</span><button type="button" class="menu-btn" aria-label="Menu" data-act="menu">⋯</button></div>
+    ${moons(s.moons[0], s.moons[1])}<div class="where"><b>${s.label}</b> <span>· ${s.moons[1] + 1} of ${s.moons[0].length}</span></div></header>
+    <main class="mid">${mid}</main>
+    <footer class="thumb">${s.note ? `<p class="thumb-note">${s.note}</p>` : ''}<button type="button" class="main${m.kill ? ' kill' : ''}" ${m.disabled ? 'disabled' : ''} data-go="${m.go || ''}">${m.text}</button>
+    ${s.alt ? `<button type="button" class="alt" data-go="${s.alt.go}">${s.alt.text}</button>` : ''}
+    ${s.pause ? `<button type="button" class="back" data-act="pause" data-pause>${T && !T.running ? 'Resume' : 'Pause'}</button>` : ''}
+    <button type="button" class="back" data-act="back">Back to ${prevName}</button></footer>`;
+}
+function build() {
+  const k = screen();
+  let html = MOMENTS[k] ? MOMENTS[k]() : renderScreen(k);
+  if (MOMENTS[k]) stopTimer();
+  if (S.menu) html += `<div class="overlay" role="dialog" aria-label="Menu"><button type="button" class="scrim" aria-label="Close menu" data-act="close"></button><div class="sheet">${S.menu === 'na' ? '<div class="panel"><p>Not in this prototype.</p></div>' : [['guide', 'Guide me', S.guide ? 'On: what to do and why · tap to turn off' : 'Off: only the line to read · tap to turn on'], ['na', 'Rewind', 'Go back to an earlier step'], ['na', 'Players and cards', 'Every hand, for your eyes only'], ['na', 'Settings', 'Timers and house rules'], ['restart', 'Start the prototype again', '']].map(([a, b, c]) => `<button type="button" class="item" data-menu="${a}"><b>${b}</b>${c ? `<span>${c}</span>` : ''}</button>`).join('')}</div></div>`;
+  return html;
+}
+function render() {
+  const scroll = app.querySelector('.mid')?.scrollTop || 0;
+  fit = 0;
+  app.innerHTML = build();
+  let mid = app.querySelector('.mid');
+  // shrink the circle until the screen fits (two passes: seat size steps down as the circle shrinks)
+  for (let pass = 0; pass < 3 && mid && mid.querySelector('.circle'); pass++) {
+    const over = mid.scrollHeight - mid.clientHeight;
+    if (over <= 0) break;
+    fit += over + 4; app.innerHTML = build(); mid = app.querySelector('.mid');
+  }
+  if (mid && S.keep) mid.scrollTop = scroll;
+  S.keep = false;
+  paintTimer();
+}
+const go = (k) => { S.hist.push(k); render(); };
+
+// ---------- actions ----------
+const GO = {
+  speech: () => { S.round = 1; S.speech = 0; go('mayor_speech'); },
+  nextspeech: () => { S.speech++; S.hist[S.hist.length - 1] = 'mayor_speech'; render(); },
+  only: () => { S.mayor = S.cands[0]; go('mayor_result'); },
+  nomayor: () => { S.mayor = null; S.noMayor = true; go('mayor_result'); },
+  mvote: () => { const list = S.round === 1 ? S.cands : S.tied; S.mvote = { counts: Object.fromEntries(list.map((c) => [c, 0])), current: list[0], half: false }; go('mayor_vote'); },
+  tiebreak: () => { S.tied = mayorResult().leaders; S.round = 2; S.speech = 0; go('mayor_speech'); },
+  elect: () => { S.mayor = mayorResult().winner; go('mayor_result'); },
+  news1: () => go('news1'), end1: () => go('end1'),
+  speak_setup: () => go('speak_setup'),
+  speaking: () => { S.speaker = 0; stopTimer(); go('speaking'); },
+  nextspeaker: () => { S.speaker++; S.hist[S.hist.length - 1] = 'speaking'; render(); },
+  discussion: () => go('discussion'), accuse: () => go('accuse'), defence: () => go('defence'), stands: () => go('stands'),
+  stand: () => { S.stands = true; S.vote = { counts: { [S.accused]: 0 }, current: S.accused, half: false }; go('vote'); },
+  nostand: () => { S.stands = false; S.vote = { counts: { [S.accused]: 0 }, current: S.accused, half: false }; go('vote'); },
+  vote: () => { S.stands = false; S.vote = { counts: {}, current: null, half: false }; go('vote'); },
+  castout: () => go('castout'), end2: () => go('end2'),
+  mayor_cands: () => go('mayor_cands'), news: () => go('news'),
+};
+
+app.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  const k = screen();
+  if (b.dataset.track) { const g = S.guide; S = fresh(); S.guide = g; S.track = b.dataset.track; return go(S.track === 'd1' ? 'd1_break' : 'd2_break'); }
+  if (b.dataset.seat) {
+    const n = +b.dataset.seat; S.keep = true;
+    if (k === 'mayor_cands') S.cands = S.cands.includes(n) ? S.cands.filter((x) => x !== n) : [...S.cands, n].sort((a, c) => a - c);
+    else if (k === 'speak_setup') S.start = S.start === n ? null : n;
+    else if (k === 'accuse') S.accused = S.accused === n ? null : n;
+    else if (k === 'vote' || k === 'mayor_vote') {
+      const v = k === 'vote' ? S.vote : S.mvote;
+      if (!(n in v.counts)) v.counts[n] = 0;
+      v.current = n;
+    }
+    return render();
+  }
+  if (b.dataset.step) { const v = k === 'vote' ? S.vote : S.mvote; v.counts[v.current] = Math.max(0, (v.counts[v.current] || 0) + +b.dataset.step); S.keep = true; return render(); }
+  if (b.dataset.dir) { S.dir = +b.dataset.dir; S.keep = true; return render(); }
+  const g = b.dataset.go, a = b.dataset.act, m = b.dataset.menu;
+  if (g && GO[g]) return GO[g]();
+  if (a === 'half') { S.vote.half = !S.vote.half; S.keep = true; return render(); }
+  if (a === 'back') { if (S.hist.length > 1) { S.hist.pop(); if (screen() === 'speaking' || screen() === 'mayor_speech') stopTimer(); } return render(); }
+  if (a === 'pause') { if (T) T.running = !T.running; return paintTimer(); }
+  if (a === 'menu') { S.menu = 'root'; return render(); }
+  if (a === 'close') { S.menu = null; return render(); }
+  if (a === 'restart' || m === 'restart') { const gd = S.guide; stopTimer(); S = fresh(); S.guide = gd; return render(); }
+  if (m === 'guide') { S.guide = !S.guide; S.menu = null; return render(); }  if (m === 'na') { S.menu = 'na'; return render(); }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.menu) { S.menu = null; render(); } });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 120); });
+render();
+</script>

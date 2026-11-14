@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ember Console — concept</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&amp;family=Fira+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#f38f17}a:hover{color:#ffa94a}
+</style>
+</helmet>
+<div style="width: 480px; height: 844px; box-sizing: border-box; padding: 40px 36px; background: #0c0d0f; color: #f3f5f8; font-family: 'Fira Sans', sans-serif; display: flex; flex-direction: column; gap: 26px">
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <p style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: 0.2em; text-transform: uppercase; color: #a0a5ae">Direction B</p>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 60px; line-height: 0.95; text-transform: uppercase">Ember Console</h1>
+    <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #c4c8cf">An instrument, not a book. The top half says what to say; the bottom half is a pad of seat numbers under your thumb, because seat numbers are what players signal. One ember button, always in the same place.</p>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <p style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; color: #a0a5ae">Palette</p>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+      <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 48px; border-radius: 6px; background: #0c0d0f; border: 1px solid #2f3339"></div><span style="font-size: 13px; color: #c4c8cf">Ground #0C0D0F</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 48px; border-radius: 6px; background: #17191c; border: 1px solid #2f3339"></div><span style="font-size: 13px; color: #c4c8cf">Surface #17191C</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 48px; border-radius: 6px; background: #2f3339"></div><span style="font-size: 13px; color: #c4c8cf">Line #2F3339</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 48px; border-radius: 6px; background: #f38f17"></div><span style="font-size: 13px; color: #c4c8cf">Ember #F38F17, the one action</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 48px; border-radius: 6px; background: #a0a5ae"></div><span style="font-size: 13px; color: #c4c8cf">Ash #A0A5AE</span></div>
+      <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 48px; border-radius: 6px; background: #f3f5f8"></div><span style="font-size: 13px; color: #c4c8cf">Ink #F3F5F8</span></div>
+    </div>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <p style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; color: #a0a5ae">Type</p>
+    <p style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 40px; line-height: 1; text-transform: uppercase; font-variant-numeric: tabular-nums">Seat 5 · 4 votes</p>
+    <p style="margin: 0; font-size: 15px; color: #c4c8cf">Barlow Condensed for labels and numbers · Fira Sans (today's font) for sentences</p>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <p style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; color: #a0a5ae">The ideas</p>
+    <p style="margin: 0; font-size: 15px; line-height: 1.45">▮ Say / Do split: what to read aloud on top, what to tap at the bottom.</p>
+    <p style="margin: 0; font-size: 15px; line-height: 1.45">▦ The seat pad: big numbered keys in seat order, like a phone dialer. Names stay small.</p>
+    <p style="margin: 0; font-size: 15px; line-height: 1.45">▬ The step bar: the night as segments; tap one to jump back.</p>
+  </div>
+  <div style="margin-top: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+    <button type="button" style="height: 64px; border-radius: 10px; border: 1px solid #2f3339; background: #17191c; color: #f3f5f8; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 30px">4</button>
+    <button type="button" aria-pressed="true" style="height: 64px; border-radius: 10px; border: 2px solid #f38f17; background: #24180a; color: #f3f5f8; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 30px">5</button>
+    <button type="button" style="grid-column: span 2; height: 64px; border-radius: 10px; border: 0; background: #f38f17; color: #0c0d0f; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 24px; text-transform: uppercase">Inspect 5</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":480,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {} }
+}
+</script>
+</body>
+</html>

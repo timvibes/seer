@@ -1,0 +1,353 @@
+<title>Grimm Night Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pirata+One&family=Alegreya:wght@500&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+/* Layout: one phone-sized column in three zones (where am I / what is happening / what to do), Grimm skin, single dark look. */
+:root {
+  --pitch: #0A0908; --soot: #16130F; --raised: #1F1A15; --thorn: #2E2924; --dim: #5D564D;
+  --lichen: #9F9A8F; --frost: #C9C6BC; --bone: #E4E2DA; --blood: #C2342B; --on-blood: #FFFFFF;
+  --title: 'Pirata One', 'Palatino Linotype', serif;
+  --tale: 'Alegreya', Georgia, 'Times New Roman', serif;
+  --ui: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
+  --body: 17px; --spoken: 23px;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--pitch); color: var(--bone); font-family: var(--ui); font-size: var(--body); line-height: 1.4; }
+* { box-sizing: border-box; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--bone); outline-offset: 3px; }
+#app {
+  height: 100%; max-width: 440px; margin: 0 auto; display: flex; flex-direction: column;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 10px 12px;
+  background: radial-gradient(120% 70% at 50% 30%, #13110E 0%, var(--pitch) 70%);
+}
+
+/* top: where am I */
+.top { flex: none; display: flex; flex-direction: column; gap: 6px; padding-bottom: 10px; }
+.top .row { display: flex; align-items: center; justify-content: space-between; }
+.chapter { font-family: var(--title); font-size: 28px; line-height: 1; }
+.menu-btn { width: 44px; height: 44px; border-radius: 4px; border: 1px solid var(--thorn); background: transparent; color: var(--frost); font-size: 22px; line-height: 1; }
+.moons { display: block; width: 100%; height: 34px; }
+.where { font-size: 16px; } .where b { font-weight: 700; } .where span { color: var(--lichen); }
+
+/* middle: what is happening */
+.mid { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 8px; }
+.holder { margin: 0; color: var(--frost); } .holder b { color: var(--bone); }
+.say { margin: 0; padding-left: 14px; border-left: 3px solid var(--bone); font-family: var(--tale); font-weight: 500; font-size: var(--spoken); line-height: 1.3; color: var(--bone); }
+.do { margin: 0; color: var(--frost); }
+.act { margin: 0; display: flex; gap: 10px; align-items: flex-start; color: var(--frost); } .act b { color: var(--bone); }
+.why { color: var(--lichen); }
+.why summary { list-style: none; cursor: pointer; min-height: 28px; display: flex; align-items: center; gap: 8px; }
+.why summary::-webkit-details-marker { display: none; }
+.why p { margin: 6px 0 0 28px; color: var(--frost); }
+.circle-wrap { display: flex; justify-content: center; padding-top: 24px; }
+.circle { position: relative; flex: none; }
+.circle.dimmed { opacity: 0.45; pointer-events: none; }
+.seat { position: absolute; padding: 0; border-radius: 50%; border: 1.5px solid var(--thorn); background: var(--soot); color: var(--bone); font-weight: 700; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.seat[disabled] { cursor: default; }
+.seat.holder { border: 2px dashed var(--frost); background: transparent; color: var(--lichen); }
+.seat.chosen { border: 3px solid var(--bone); background: var(--raised); }
+.seat.out { border: 1px solid #221E1A; background: transparent; color: #4A443D; }
+.card { position: absolute; width: 9px; height: 13px; border-radius: 1.5px; }
+.card.alive { background: var(--frost); } .card.lost { border: 1.2px solid var(--dim); }
+.centre { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2px; padding: 8px; }
+.centre .small { font-size: 14px; color: var(--frost); } .centre .hint { font-size: 14px; color: var(--lichen); }
+.centre .big { font-family: var(--title); font-size: 44px; line-height: 1; }
+.centre .role { font-family: var(--tale); font-weight: 500; font-size: 28px; line-height: 1.1; }
+.evil { color: var(--blood); }
+.pair { display: flex; gap: 8px; }
+.ghost { flex: 1; min-height: 48px; padding: 6px 10px; border-radius: 4px; border: 1px solid var(--frost); background: transparent; color: var(--bone); font-weight: 700; font-size: 16px; }
+.ghost.done { border-color: var(--thorn); color: var(--lichen); font-weight: 500; }
+.news { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.news li { padding: 12px 14px; border-radius: 4px; background: var(--soot); border: 1px solid var(--thorn); display: flex; justify-content: space-between; gap: 12px; }
+.news li span { color: var(--lichen); }
+.news li.hit b { color: var(--bone); }
+
+/* thumb: what to do next */
+.thumb { flex: none; display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid var(--thorn); }
+.main { height: 58px; border: 0; border-radius: 4px; background: var(--bone); color: var(--pitch); font-weight: 700; font-size: 19px; }
+.main.kill { background: var(--blood); color: var(--on-blood); }
+.back { height: 44px; border: 0; background: transparent; color: var(--lichen); font-size: 16px; }
+
+/* full-screen moments */
+.moment { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px; border: 0; background: transparent; padding: 24px 8px; }
+.moment .spacer { flex: 1; }
+.moment h1 { margin: 0; font-family: var(--title); font-weight: 400; font-size: 58px; line-height: 1; }
+.moment .sub { font-family: var(--tale); font-size: 22px; color: var(--frost); }
+.moment .tap { font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--lichen); }
+.moment .note { font-size: 14px; color: var(--lichen); max-width: 30ch; }
+
+/* overlays */
+.overlay { position: fixed; inset: 0; z-index: 20; display: flex; }
+.scrim { position: absolute; inset: 0; background: rgba(5, 4, 3, 0.72); border: 0; }
+.sheet { position: relative; margin-top: auto; width: 100%; max-width: 440px; margin-inline: auto; padding: 8px 0 calc(10px + env(safe-area-inset-bottom, 0px)); background: var(--soot); border-top: 1px solid var(--thorn); border-radius: 10px 10px 0 0; max-height: 80%; overflow-y: auto; }
+.sheet .item { width: 100%; min-height: 56px; padding: 8px 20px; border: 0; border-top: 1px solid var(--thorn); background: transparent; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.sheet .item:first-child { border-top: 0; }
+.sheet .item b { font-size: 17px; } .sheet .item span { font-size: 14px; color: var(--lichen); }
+.sheet .panel { padding: 14px 20px 6px; display: flex; flex-direction: column; gap: 10px; }
+.sheet .panel h2 { margin: 0; font-family: var(--title); font-weight: 400; font-size: 30px; line-height: 1; }
+.sheet .panel p { margin: 0; color: var(--frost); }
+.sheet table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.sheet td { padding: 7px 0; border-top: 1px solid var(--thorn); vertical-align: top; } .sheet td.n { width: 36px; color: var(--lichen); font-variant-numeric: tabular-nums; }
+.sheet td.gone { color: #6B645B; text-decoration: line-through; }
+.reveal { position: fixed; inset: 0; z-index: 30; border: 0; background: var(--pitch); color: var(--bone); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; }
+.reveal .role { font-family: var(--title); font-size: 64px; line-height: 1; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(140px + env(safe-area-inset-bottom, 0px)); z-index: 25; max-width: calc(100% - 32px); padding: 12px 16px; border-radius: 6px; background: var(--raised); border: 1px solid var(--frost); color: var(--bone); font-size: 16px; }
+@media (prefers-reduced-motion: no-preference) { .toast { animation: rise 180ms ease-out; } @keyframes rise { from { opacity: 0; transform: translate(-50%, 6px); } } }
+</style>
+
+<div id="app"></div>
+
+<script>
+// ---------- the example table: Gravewatch, 8 players, Night II ----------
+const SEATS = [
+  { n: 1, name: 'Anna', cards: 2, active: 'Villager', reserve: 'Villager', evil: false },
+  { n: 2, name: 'Ben', cards: 1, active: 'Werewolf', lost: 'Villager', evil: true },
+  { n: 3, name: 'Cleo', cards: 2, active: 'Seer', reserve: 'Villager', evil: false },
+  { n: 4, name: 'Dan', cards: 2, active: 'Gargoyle', reserve: 'Villager', evil: true, mayor: true },
+  { n: 5, name: 'Eva', cards: 2, active: 'Gravekeeper', reserve: 'Villager', evil: false },
+  { n: 6, name: 'Finn', cards: 1, active: 'Werewolf', lost: 'Villager', evil: true },
+  { n: 7, name: 'Gus', cards: 0, lostBoth: ['Guardian Angel', 'Villager'], evil: false },
+  { n: 8, name: 'Hana', cards: 2, active: 'Witch', reserve: 'Villager', evil: false },
+];
+const seat = (n) => SEATS[n - 1];
+const who = (n) => `Seat ${n} · ${seat(n).name}`;
+
+const ROLE_HELP = {
+  'Guardian Angel': 'Each night protects one player from the wolves’ attack.',
+  Wolves: 'The pack wakes together and attacks one player each night. A hit player loses their active card.',
+  Gargoyle: 'A lone wolf. Wakes alone and learns the exact role of one player’s active card. It does not know the pack and the pack does not know it.',
+  Seer: 'Learns whether one player’s active card is good or evil.',
+  Gravekeeper: 'From night 2, learns the team of the card that died in the previous day’s vote: Werewolf, Villager, or no card died.',
+  Witch: 'Has one save potion and one poison potion for the whole game, and may use only one of them per night.',
+};
+
+const STEPS = [
+  { key: 'fall', full: 'night' },
+  { key: 'guardian', moon: 0, label: 'Guardian', the: 'the Guardian', help: 'Guardian Angel', holders: [7], act: true,
+    holder: `<b>Guardian Angel is out</b> · ${who(7)} held it`,
+    say: '“Guardian, open your eyes. Who do you want to protect this night?”',
+    actText: 'Read it the same way, and wait as if someone were choosing. Nothing to tap.',
+    why: ['Why call a role no one can use?', 'If you skipped it, the sleeping table would hear that the Guardian is gone. Every role in the deck is called, every night, in the same order.'] },
+  { key: 'wolves', moon: 1, label: 'Wolves', the: 'the Wolves', help: 'Wolves', holders: [2, 6], pick: true, verb: 'Attack', kills: true,
+    holder: '<b>Seats 2 · Ben and 6 · Finn</b> are the wolves',
+    say: '“Wolves, open your eyes. Who do you want to attack this night?”',
+    doText: 'Watch the wolves agree on one player and tap that seat. Then: “Wolves, close your eyes.”',
+    why: ['Why does no one die yet?', 'The attack is only noted now. The Witch may still act, and the night is worked out at dawn.'] },
+  { key: 'gargoyle', moon: 2, label: 'Gargoyle', the: 'the Gargoyle', help: 'Gargoyle', holders: [4], pick: true, reveal: true,
+    holder: `<b>${who(4)}</b> holds the Gargoyle`,
+    say: '“Gargoyle, open your eyes. Point to the player you want to look at.”',
+    doText: 'Tap the seat it points at. Show the answer on your screen, or send it to its phone. Then: “Gargoyle, close your eyes.”',
+    why: ['Why not give a sign?', 'The Gargoyle learns an exact role, which is hard to sign by hand. At a real table your screen is safer: a phone lighting up at night can give away who is acting.'] },
+  { key: 'seer', moon: 3, label: 'Seer', the: 'the Seer', help: 'Seer', holders: [3], pick: true,
+    holder: `<b>${who(3)}</b> holds the Seer`,
+    say: '“Seer, open your eyes. Who do you want to inspect this night?”',
+    doText: 'Tap the seat the Seer points at, then give the answer with your sign. Then: “Seer, close your eyes.”',
+    why: ['Why might a wolf look good?', 'The Seer only sees the active card. A wolf whose Villager card is on top reads as good.'] },
+  { key: 'gravekeeper', moon: 4, label: 'Gravekeeper', the: 'the Gravekeeper', help: 'Gravekeeper', holders: [5], send: 5,
+    holder: `<b>${who(5)}</b> holds the Gravekeeper`,
+    say: '“Gravekeeper, open your eyes.”',
+    doText: 'Give the answer with your sign. Then: “Gravekeeper, close your eyes.”',
+    why: ['Why this answer?', 'It reads the card that died in yesterday’s vote, never the card underneath it.'] },
+  { key: 'witch_save', moon: 5, label: 'Witch: save', the: 'the Witch', help: 'Witch', holders: [8], act: true,
+    holder: `<b>Save potion is used</b> · ${who(8)} holds the Witch`,
+    say: '“Witch, open your eyes. The following player got attacked last night. Do you want to save that player?”',
+    actText: 'Read it the same way, point as if showing someone, and wait. Nothing to tap.',
+    why: ['Why read it when the potion is gone?', 'If the call changed, the table would learn the save is spent.'] },
+  { key: 'witch_kill', moon: 6, label: 'Witch: poison', the: 'the poison', help: 'Witch', holders: [8], pick: true, verb: 'Poison', kills: true,
+    holder: `<b>${who(8)}</b> holds the Witch`,
+    say: '“You also have a poison potion. Do you want to attack a player?”',
+    doText: 'If the Witch points at someone, tap that seat. If they shake their head, leave it. Then: “Witch, close your eyes.”',
+    why: ['One potion a night', 'The Witch may use one potion per night. The save is spent, so only the poison is left.'] },
+  { key: 'dawn', moon: 7, label: 'Dawn', the: 'dawn', holders: [] },
+  { key: 'day', full: 'day' },
+  { key: 'end', full: 'end' },
+];
+
+// ---------- state ----------
+let S = { i: 0, picks: {}, sent: {}, guide: false, menu: null, reveal: false, toast: '' };
+const step = () => STEPS[S.i];
+const app = document.getElementById('app');
+let toastTimer;
+
+// ---------- pieces ----------
+function moons(cur) {
+  const n = 8, w = 340, gap = w / n, r = 10.5, cy = 17;
+  let defs = '', g = '';
+  for (let i = 0; i < n; i++) {
+    const cx = gap * i + gap / 2, done = i < cur, now = i === cur;
+    const col = done ? 'var(--frost)' : now ? 'var(--bone)' : 'var(--dim)';
+    const f = (i + 1) / n;
+    defs += `<clipPath id="mc${i}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>`;
+    g += `<g clip-path="url(#mc${i})"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}"/><circle cx="${cx - 2 * r * f}" cy="${cy}" r="${r}" fill="var(--pitch)"/></g><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="1.2"/>`;
+    if (now) g += `<circle cx="${cx}" cy="${cy}" r="${r + 4.5}" fill="none" stroke="var(--bone)" stroke-width="1.6"/>`;
+  }
+  return `<svg class="moons" viewBox="0 0 ${w} 34" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Call ${cur + 1} of 8"><defs>${defs}</defs>${g}</svg>`;
+}
+const shut = `<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M3 10 Q11 18 19 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6 13.5 l-1.5 3 M11 15 v3.2 M16 13.5 l1.5 3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+const qmark = `<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style="flex:none"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="10" y="14.4" text-anchor="middle" font-family="Alegreya Sans, sans-serif" font-size="13" font-weight="700" fill="currentColor">?</text></svg>`;
+const crown = (x, y) => `<svg width="18" height="13" viewBox="0 0 18 13" aria-hidden="true" style="position:absolute;left:${x - 9}px;top:${y - 6}px"><path d="M1 12 L2 3 L6 7 L9 1 L12 7 L16 3 L17 12 Z" fill="var(--bone)" stroke="var(--pitch)" stroke-width="1"/></svg>`;
+
+function centre(st) {
+  const p = S.picks[st.key];
+  if (st.act) return `<span style="color:var(--frost)">${shut}</span><span class="hint">nothing to tap</span>`;
+  if (st.key === 'gravekeeper') return `<span class="small">Yesterday’s vote took</span><span class="role">a Villager</span><span class="hint">from seat 6 · Finn</span>`;
+  if (!p) return `<span class="hint">Tap the seat ${st.key === 'wolves' ? 'the wolves point' : st.key === 'witch_kill' ? 'the Witch points' : st.key === 'seer' ? 'the Seer points' : 'it points'} at</span>`;
+  if (st.key === 'seer') { const e = seat(p).evil; return `<span class="small">${who(p)} is</span><span class="big${e ? ' evil' : ''}">${e ? 'Evil' : 'Good'}</span><span class="hint">give the Seer your sign</span>`; }
+  if (st.key === 'gargoyle') return `<span class="small">${who(p)} is</span><span class="role">${seat(p).active === 'Seer' ? 'the Seer' : 'a ' + seat(p).active}</span>`;
+  return `<span class="small">${st.key === 'wolves' ? 'The wolves attack' : 'The Witch poisons'}</span><span class="role">${who(p)}</span>`;
+}
+
+function circle(st) {
+  // as wide as the column allows, then shrunk (render's second pass) so the whole table fits above the thumb zone
+  const avail = Math.min(app.clientWidth - 32, 360) - fit;
+  const D = Math.max(250, avail), t = D >= 320 ? 50 : 44, c = D / 2, R = D / 2 - t / 2 - 18;
+  const inner = R - t / 2 - 10;
+  let h = `<svg width="${D}" height="${D}" aria-hidden="true" style="position:absolute;left:0;top:0"><defs><pattern id="hx" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><line x1="0" y1="0" x2="0" y2="5" stroke="#1D1915" stroke-width="1.2"/></pattern></defs><circle cx="${c}" cy="${c}" r="${inner + 2}" fill="url(#hx)" stroke="var(--thorn)" stroke-width="1.5"/><circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="var(--thorn)" stroke-dasharray="2 5"/></svg>`;
+  h += `<div class="centre" style="left:${c - inner}px;top:${c - inner}px;width:${inner * 2}px;height:${inner * 2}px">${centre(st)}</div>`;
+  SEATS.forEach((s, k) => {
+    const a = (-90 + (360 * k) / SEATS.length) * Math.PI / 180, x = c + R * Math.cos(a), y = c + R * Math.sin(a);
+    const out = s.cards === 0, isHolder = st.holders.includes(s.n), chosen = S.picks[st.key] === s.n;
+    const can = st.pick && !out && !isHolder;
+    const cls = ['seat', out && 'out', isHolder && !out && 'holder', chosen && 'chosen'].filter(Boolean).join(' ');
+    const label = `Seat ${s.n}, ${s.name}${out ? ', out' : `, ${s.cards} card${s.cards === 1 ? '' : 's'} left`}${isHolder ? ', being called' : ''}`;
+    h += `<button type="button" class="${cls}" data-seat="${s.n}" ${can ? '' : 'disabled'} aria-pressed="${chosen}" aria-label="${label}" style="left:${x - t / 2}px;top:${y - t / 2}px;width:${t}px;height:${t}px;font-size:${t >= 50 ? 21 : 18}px">${s.n}${out ? `<svg width="${t}" height="${t}" aria-hidden="true" style="position:absolute;left:-1px;top:-1px"><path d="M${t * 0.22} ${t * 0.78} L${t * 0.78} ${t * 0.22}" stroke="var(--blood)" stroke-width="2.2" stroke-linecap="round" opacity="0.85"/></svg>` : ''}</button>`;
+    if (!out) {
+      const ox = c + (R + t / 2 + 11) * Math.cos(a), oy = c + (R + t / 2 + 11) * Math.sin(a);
+      h += `<span class="card alive" style="left:${ox - 10.5}px;top:${oy - 6.5}px"></span><span class="card ${s.cards >= 2 ? 'alive' : 'lost'}" style="left:${ox + 1.5}px;top:${oy - 6.5}px"></span>`;
+      if (s.cards < 2) h += `<svg width="14" height="16" aria-hidden="true" style="position:absolute;left:${ox - 1}px;top:${oy - 8}px"><path d="M2 14 L12 2" stroke="var(--blood)" stroke-width="2" stroke-linecap="round"/></svg>`;
+    }
+    if (s.mayor) h += crown(c + (R - t / 2 - 3) * Math.cos(a), c + (R - t / 2 - 3) * Math.sin(a));
+  });
+  return `<div class="circle-wrap"><div class="circle${st.act ? ' dimmed' : ''}" style="width:${D}px;height:${D}px" aria-label="The table">${h}</div></div>`;
+}
+
+function nextCall(i) { const n = STEPS[i + 1]; return n && n.moon !== undefined ? n.the : 'dawn'; }
+function mainButton(st) {
+  const p = S.picks[st.key];
+  if (st.key === 'dawn') return `<button type="button" class="main" data-go="next">Day breaks</button>`;
+  if (st.kills && p) return `<button type="button" class="main kill" data-go="next">${st.verb} seat ${p}</button>`;
+  if (st.kills) return `<button type="button" class="main" data-go="next">${st.verb} no one</button>`;
+  if (st.pick && !p) return `<button type="button" class="main" data-go="next">${st.key === 'seer' ? 'No inspection' : 'No look'} · next: ${nextCall(S.i)}</button>`;
+  return `<button type="button" class="main" data-go="next">${st.act ? 'Continue' : 'Done'} · next: ${nextCall(S.i)}</button>`;
+}
+function backButton() {
+  const prev = STEPS[S.i - 1];
+  return `<button type="button" class="back" data-go="back">Back to ${prev.full ? 'Night falls' : prev.key === 'witch_save' ? 'the Witch’s save' : prev.the}</button>`;
+}
+
+function dawnNews() {
+  const hits = {};
+  if (S.picks.wolves) hits[S.picks.wolves] = 'the wolves';
+  if (S.picks.witch_kill && !hits[S.picks.witch_kill]) hits[S.picks.witch_kill] = 'the poison';
+  const rows = Object.entries(hits).map(([n, cause]) => {
+    const s = seat(+n);
+    return `<li class="hit"><b>${who(+n)}</b><span>${s.cards === 1 ? 'is out' : 'loses a card'} · ${cause}</span></li>`;
+  });
+  return `<p class="holder"><b>For your eyes only.</b> This is how Night II ends.</p>
+    <ul class="news">${rows.length ? rows.join('') : '<li><b>No one</b><span>loses a card tonight</span></li>'}</ul>
+    ${S.guide ? `<p class="do">Say nothing yet. When day breaks, tell the table who lost a card and who is out. Never which card.</p>` : ''}
+    ${S.picks.wolves && S.picks.wolves === S.picks.witch_kill ? `<p class="do">The wolves and the poison hit the same player: one card goes, and the wolves count as the cause.</p>` : ''}`;
+}
+
+// ---------- screens ----------
+function renderMoment(kind) {
+  if (kind === 'night') return `<button type="button" class="moment" data-go="next">
+    <span class="spacer"></span>${forest(true)}
+    <h1>Night falls</h1><span class="sub">the second night</span>
+    <p class="say" style="border:0;padding:0">“The village sleeps. Close your eyes.”</p>
+    <span class="spacer"></span><span class="tap">Tap when every eye is closed</span>
+    <span class="note">Prototype · Gravewatch, 8 players. Tap seats, try Back, and turn on Guide me in the ⋯ menu.</span></button>`;
+  if (kind === 'day') return `<button type="button" class="moment" data-go="next">
+    <span class="spacer"></span>${forest(false)}
+    <h1>Day breaks</h1><span class="sub">the second day</span>
+    <p class="say" style="border:0;padding:0">“The village wakes. Open your eyes.”</p>
+    <span class="spacer"></span><span class="tap">Tap to begin the day</span></button>`;
+  return `<div class="moment"><span class="spacer"></span><h1 style="font-size:44px">That was the night</h1>
+    <p class="note" style="font-size:16px;color:var(--frost)">The day (Mayor, news, speaking, vote) is round 3. Tell Claude what felt like too much, or too little, on any step.</p>
+    <span class="spacer"></span><button type="button" class="main" style="width:100%" data-go="restart">Start the night again</button></div>`;
+}
+function forest(night) {
+  let trees = '', x = -10, i = 0;
+  while (x < 330) { const tw = 34 + ((i * 17) % 22), th = 70 * (0.55 + ((i * 37) % 40) / 100); trees += `<path d="M${x} 90 L${x + tw / 2} ${90 - th} L${x + tw} 90 Z"/>`; x += tw * 0.62; i++; }
+  const moon = night ? `<circle cx="160" cy="26" r="20" fill="var(--bone)"/>` : `<circle cx="160" cy="30" r="20" fill="none" stroke="var(--frost)" stroke-width="2"/><path d="M160 2 v10 M134 12 l6 7 M186 12 l-6 7" stroke="var(--frost)" stroke-width="2"/>`;
+  const eyes = night ? `<g transform="translate(205 70)"><path d="M0 4 Q6 -1 12 4 Q6 7 0 4 Z" fill="var(--blood)"/><path d="M20 4 Q26 -1 32 4 Q26 7 20 4 Z" fill="var(--blood)"/></g>` : '';
+  return `<svg width="320" height="92" viewBox="0 0 320 92" aria-hidden="true"><defs><pattern id="ht" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="5" stroke="var(--thorn)" stroke-width="1.6"/></pattern></defs>${moon}<g fill="url(#ht)" stroke="var(--lichen)" stroke-width="1.2">${trees}</g>${eyes}</svg>`;
+}
+
+function renderStep(st) {
+  const p = S.picks[st.key];
+  let mid = '';
+  if (st.key === 'dawn') mid = dawnNews();
+  else {
+    mid += `<p class="holder">${st.holder}</p><p class="say">${st.say}</p>`;
+    if (st.act) mid += `<p class="act">${shut}<span><b>Act it out.</b>${S.guide ? ' ' + st.actText : ''}</span></p>`;
+    else if (S.guide) mid += `<p class="do">${st.doText}</p>`;
+    if (S.guide) mid += `<details class="why"><summary>${qmark}<span>${st.why[0]}</span></summary><p>${st.why[1]}</p></details>`;
+    mid += circle(st);
+    if (st.reveal && p) mid += `<div class="pair"><button type="button" class="ghost" data-act="show">Show on my screen</button><button type="button" class="ghost${S.sent[st.key] ? ' done' : ''}" data-act="send">${S.sent[st.key] ? 'Sent to Dan’s phone' : 'Send to Dan’s phone'}</button></div>`;
+    if (st.send) mid += `<div class="pair"><button type="button" class="ghost${S.sent[st.key] ? ' done' : ''}" data-act="send">${S.sent[st.key] ? 'Sent to Eva’s phone' : 'Send to Eva’s phone'}</button></div>`;
+  }
+  return `<header class="top"><div class="row"><span class="chapter">Night II</span><button type="button" class="menu-btn" aria-label="Menu" data-act="menu">⋯</button></div>
+    ${moons(st.moon)}<div class="where"><b>${st.label}</b> <span>· ${st.moon + 1} of 8</span></div></header>
+    <main class="mid">${mid}</main>
+    <footer class="thumb">${mainButton(st)}${backButton()}</footer>`;
+}
+
+function renderMenu() {
+  const st = step();
+  if (S.menu === 'list') return `<div class="panel"><h2>Players and cards</h2><p>For your eyes only.</p><table>${SEATS.map((s) => `<tr><td class="n">${s.n}</td><td>${s.name}${s.mayor ? ' · Mayor' : ''}</td><td>${s.cards === 0 ? `<span class="gone">${s.lostBoth.join(', ')}</span> · out` : `${s.active}${s.reserve ? ` <span style="color:var(--lichen)">over ${s.reserve}</span>` : ''}${s.lost ? ` <span class="gone">${s.lost}</span>` : ''}`}</td></tr>`).join('')}</table></div>`;
+  if (S.menu === 'role') return `<div class="panel"><h2>${st.help || 'This step'}</h2><p>${ROLE_HELP[st.help] || 'At dawn the night is worked out: who lost a card, and who is out.'}</p></div>`;
+  if (S.menu === 'na') return `<div class="panel"><p>Not in this prototype.</p></div>`;
+  const items = [['list', 'Players and cards', 'Every hand, for your eyes only'], ['role', 'What does this role do?', st.help ? `About ${st.help === 'Wolves' ? 'the wolves' : 'the ' + st.help}` : 'About this step'], ['guide', 'Guide me', S.guide ? 'On: what to do and why · tap to turn off' : 'Off: only the line to read · tap to turn on'], ['na', 'Rewind', 'Go back to an earlier step'], ['na', 'Settings', 'Timers and house rules'], ['na', 'End the game', '']];
+  return items.map(([k, a, b]) => `<button type="button" class="item" data-menu="${k}"><b>${a}</b>${b ? `<span>${b}</span>` : ''}</button>`).join('');
+}
+
+function build() {
+  const st = step();
+  let html = st.full ? renderMoment(st.full) : renderStep(st);
+  if (S.menu) html += `<div class="overlay" role="dialog" aria-label="Menu"><button type="button" class="scrim" aria-label="Close menu" data-act="close"></button><div class="sheet">${renderMenu()}</div></div>`;
+  if (S.reveal) { const p = S.picks.gargoyle; html += `<button type="button" class="reveal" data-act="hide"><span style="color:var(--lichen)">Show this to seat 4 · Dan only</span><span style="color:var(--frost)">${who(p)} is</span><span class="role">${seat(p).active === 'Seer' ? 'the Seer' : seat(p).active}</span><span style="color:var(--lichen);margin-top:20px">Tap to hide</span></button>`; }
+  if (S.toast) html += `<div class="toast" role="status">${S.toast}</div>`;
+  return html;
+}
+
+function render() {
+  const scroll = app.querySelector('.mid')?.scrollTop || 0;
+  fit = 0;
+  app.innerHTML = build();
+  let mid = app.querySelector('.mid');
+  const over = mid && mid.querySelector('.circle') ? mid.scrollHeight - mid.clientHeight : 0;
+  if (over > 0) { fit = over + 4; app.innerHTML = build(); mid = app.querySelector('.mid'); }
+  if (mid && S.keepScroll) mid.scrollTop = scroll;
+  S.keepScroll = false;
+}
+let fit = 0;
+
+function toast(t) { S.toast = t; render(); clearTimeout(toastTimer); toastTimer = setTimeout(() => { S.toast = ''; render(); }, 2600); }
+
+app.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const st = step();
+  if (b.dataset.seat) { const n = +b.dataset.seat; S.picks[st.key] = S.picks[st.key] === n ? undefined : n; S.sent[st.key] = false; S.keepScroll = true; return render(); }
+  const go = b.dataset.go, act = b.dataset.act, m = b.dataset.menu;
+  if (go === 'next') { S.i = Math.min(S.i + 1, STEPS.length - 1); return render(); }
+  if (go === 'back') { S.i = Math.max(S.i - 1, 0); return render(); }
+  if (go === 'restart') { S = { i: 0, picks: {}, sent: {}, guide: S.guide, menu: null, reveal: false, toast: '' }; return render(); }
+  if (act === 'menu') { S.menu = 'root'; return render(); }
+  if (act === 'close') { S.menu = null; return render(); }
+  if (act === 'show') { S.reveal = true; return render(); }
+  if (act === 'hide') { S.reveal = false; return render(); }
+  if (act === 'send') { S.sent[st.key] = true; S.keepScroll = true; return toast(st.key === 'gargoyle' ? 'Sent. Dan’s phone shows the role for 5 seconds.' : 'Sent. Eva’s phone shows the answer for 5 seconds.'); }
+  if (m === 'guide') { S.guide = !S.guide; S.menu = null; return render(); }
+  if (m) { S.menu = m; return render(); }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (S.menu || S.reveal)) { S.menu = null; S.reveal = false; render(); } });
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 120); });
+
+function start(data) { if (data && typeof data.i === 'number') S = { ...S, i: data.i, picks: data.picks || {}, sent: data.sent || {}, menu: null, reveal: false, toast: '' }; render(); }
+window.claude?.hot?.snapshot?.(() => ({ i: S.i, picks: S.picks, sent: S.sent }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>

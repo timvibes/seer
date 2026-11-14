@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grimm · setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Pirata+One&amp;family=Alegreya:ital,wght@0,500;1,500&amp;family=Alegreya+Sans:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#E4E2DA}a:hover{color:#ffffff}
+summary{list-style:none}summary::-webkit-details-marker{display:none}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 24px 20px; background: radial-gradient(120% 70% at 50% 30%, #13110E 0%, #0A0908 70%); color: #E4E2DA; font-family: 'Alegreya Sans', sans-serif; display: flex; flex-direction: column; gap: 16px">
+  <div style="display: flex; justify-content: space-between; align-items: center">
+    <button type="button" aria-label="Back" style="width: 44px; height: 44px; border-radius: 4px; border: 1px solid #2E2924; background: transparent; color: #C9C6BC; font-size: 20px">‹</button>
+    <span style="font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; color: #9F9A8F">Chapter 2 of 5 · The tale</span>
+    <span style="width: 44px"></span>
+  </div>
+  <h1 style="margin: 0; font-family: 'Pirata One', serif; font-weight: 400; font-size: 38px; line-height: 1.05">Which tale will you tell tonight?</h1>
+  <div style="padding: 12px 14px; border-radius: 4px; border-left: 3px solid #C9C6BC; background: #16130F">
+    <p style="margin: 0; font-size: 16px; line-height: 1.45; color: #C9C6BC">First time in the wood? Choose Standard. I'll explain every role as it wakes.</p>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <button type="button" aria-pressed="true" style="text-align: left; padding: 14px; border-radius: 4px; border: 2px solid #E4E2DA; background: #1C1814; color: #E4E2DA; display: flex; gap: 14px; align-items: flex-start; font-family: 'Alegreya Sans', sans-serif">
+      <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true" style="flex: none"><defs><pattern id="hs1" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="#C9C6BC" stroke-width="1.4"></line></pattern></defs><circle cx="23" cy="20" r="14" fill="url(#hs1)" stroke="#E4E2DA" stroke-width="2"></circle><path d="M2 44 L10 30 L16 44 Z M12 44 L20 26 L28 44 Z M26 44 L34 30 L42 44 Z" fill="#0A0908" stroke="#E4E2DA" stroke-width="1.5"></path></svg>
+      <span style="display: flex; flex-direction: column; gap: 3px">
+        <span style="font-family: 'Pirata One', serif; font-size: 27px; line-height: 1.05">Standard</span>
+        <span style="font-size: 15px; line-height: 1.4; color: #C9C6BC">The old tale: a Seer, a Witch, a Guardian Angel and three wolves among you.</span>
+        <span style="font-size: 14px; color: #9F9A8F">Good for: first games, mixed groups</span>
+      </span>
+    </button>
+    <button type="button" aria-pressed="false" style="text-align: left; padding: 14px; border-radius: 4px; border: 1px solid #2E2924; background: #16130F; color: #E4E2DA; display: flex; gap: 14px; align-items: flex-start; font-family: 'Alegreya Sans', sans-serif">
+      <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true" style="flex: none"><circle cx="23" cy="20" r="14" fill="#C2342B"></circle><path d="M17 33 q0 6 2 8 q2 -2 2 -8 Z M27 33 q0 4 1.5 6 q1.5 -2 1.5 -6 Z" fill="#C2342B"></path><path d="M2 44 L10 32 L16 44 Z M30 44 L38 32 L44 44 Z" fill="#0A0908" stroke="#E4E2DA" stroke-width="1.5"></path></svg>
+      <span style="display: flex; flex-direction: column; gap: 3px">
+        <span style="font-family: 'Pirata One', serif; font-size: 27px; line-height: 1.05">Blood Moon</span>
+        <span style="font-size: 15px; line-height: 1.4; color: #C9C6BC">One wolf can give its life to blind the village for a night. A Demon Hunter gambles each dark.</span>
+        <span style="font-size: 14px; color: #9F9A8F">Good for: groups who know the basics · best at 8</span>
+      </span>
+    </button>
+    <button type="button" aria-pressed="false" style="text-align: left; padding: 14px; border-radius: 4px; border: 1px solid #2E2924; background: #16130F; color: #E4E2DA; display: flex; gap: 14px; align-items: flex-start; font-family: 'Alegreya Sans', sans-serif">
+      <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true" style="flex: none"><defs><pattern id="hs3" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="#9F9A8F" stroke-width="1.4"></line></pattern></defs><path d="M13 40 V18 a10 10 0 0 1 20 0 V40 Z" fill="url(#hs3)" stroke="#E4E2DA" stroke-width="2"></path><path d="M23 19 v11 M18.5 23.5 h9" stroke="#E4E2DA" stroke-width="2"></path><path d="M4 41 h38" stroke="#E4E2DA" stroke-width="2"></path><path d="M6 41 l2 -5 M11 41 l1 -4 M36 41 l1 -5 M40 41 l2 -4" stroke="#9F9A8F" stroke-width="1.4"></path></svg>
+      <span style="display: flex; flex-direction: column; gap: 3px">
+        <span style="font-family: 'Pirata One', serif; font-size: 27px; line-height: 1.05">Gravewatch</span>
+        <span style="font-size: 15px; line-height: 1.4; color: #C9C6BC">A stone Gargoyle watches alone; a Gravekeeper learns what the village buried.</span>
+        <span style="font-size: 14px; color: #9F9A8F">Good for: players who like secrets · any size</span>
+      </span>
+    </button>
+  </div>
+  <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+    <svg width="350" height="26" viewBox="0 0 350 26" aria-hidden="true"><path d="M0 13 C 87.5 9, 175 17, 262.5 12 S 340 14, 350 13" fill="none" stroke="#C9C6BC" stroke-width="2"></path><path d="M14 12 l5 -9 l3 9" fill="#C9C6BC"></path><path d="M40 13 l5 9 l3 -9" fill="#C9C6BC"></path><path d="M66 12 l5 -9 l3 9" fill="#C9C6BC"></path><path d="M92 13 l5 9 l3 -9" fill="#C9C6BC"></path><path d="M118 12 l5 -9 l3 9" fill="#C9C6BC"></path><path d="M144 13 l5 9 l3 -9" fill="#C9C6BC"></path><path d="M170 12 l5 -9 l3 9" fill="#C9C6BC"></path><path d="M196 13 l5 9 l3 -9" fill="#C9C6BC"></path><path d="M222 12 l5 -9 l3 9" fill="#C9C6BC"></path><path d="M248 13 l5 9 l3 -9" fill="#C9C6BC"></path><path d="M274 12 l5 -9 l3 9" fill="#C9C6BC"></path><path d="M300 13 l5 9 l3 -9" fill="#C9C6BC"></path><path d="M326 12 l5 -9 l3 9" fill="#C9C6BC"></path></svg>
+    <button type="button" style="height: 58px; border: 0; border-radius: 4px; background: #E4E2DA; color: #0A0908; font-family: 'Alegreya Sans', sans-serif; font-weight: 700; font-size: 19px; letter-spacing: 0.02em">Tell the Standard tale</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {} }
+}
+</script>
+</body>
+</html>

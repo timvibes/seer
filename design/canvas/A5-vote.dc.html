@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Moon Rite — the vote</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&amp;family=Figtree:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#e9c46a}a:hover{color:#f3d68d}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 22px 22px 24px; background: linear-gradient(180deg, #1b2236 0%, #0f1322 55%); color: #ecf0f8; font-family: 'Figtree', sans-serif; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <span style="font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; color: #a3abc6">Day 2 · The vote</span>
+    <button type="button" aria-label="Menu" style="width: 44px; height: 44px; border-radius: 50%; border: 1px solid #2b3452; background: transparent; color: #c9d1e6; font-size: 20px">⋯</button>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 32px; line-height: 1.1">Who stands accused?</h1>
+    <p style="margin: 0; font-size: 15px; line-height: 1.45; color: #c9d1e6">Tap the accused, then everyone who raised a hand against them.</p>
+  </div>
+  <div style="position: relative; width: 346px; height: 340px; margin-top: 4px" aria-label="Votes around the table">
+    <div style="position: absolute; left: 63px; top: 50px; width: 220px; height: 220px; border-radius: 50%; border: 1px solid #2b3452; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: radial-gradient(circle, #222a46 0%, #0f1322 75%)">
+      <span style="font-size: 13px; color: #a3abc6">against Player 5 · Eva</span>
+      <span style="font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 56px; line-height: 1; font-variant-numeric: tabular-nums">4</span>
+      <span style="font-size: 13px; color: #a3abc6">votes · 3 needed</span>
+    </div>
+    <button type="button" aria-label="Seat 1, Anna, voted for 5" style="position: absolute; left: 145px; top: 4px; width: 56px; height: 56px; border-radius: 50%; border: 2px solid #c9d1e6; background: #222a46; color: #ecf0f8; font-family: 'Figtree', sans-serif; font-weight: 600; font-size: 20px">1</button>
+    <span aria-hidden="true" style="position: absolute; left: 190px; top: 0px; font-size: 11px; font-weight: 600; color: #0b0e1a; background: #c9d1e6; border-radius: 999px; padding: 2px 6px">→5</span>
+    <button type="button" aria-label="Seat 2, Ben, voted for 5" style="position: absolute; left: 235px; top: 42px; width: 56px; height: 56px; border-radius: 50%; border: 2px solid #c9d1e6; background: #222a46; color: #ecf0f8; font-family: 'Figtree', sans-serif; font-weight: 600; font-size: 20px">2</button>
+    <span aria-hidden="true" style="position: absolute; left: 280px; top: 38px; font-size: 11px; font-weight: 600; color: #0b0e1a; background: #c9d1e6; border-radius: 999px; padding: 2px 6px">→5</span>
+    <button type="button" aria-label="Seat 3, Cleo" style="position: absolute; left: 273px; top: 132px; width: 56px; height: 56px; border-radius: 50%; border: 1px solid #2b3452; background: #151b2e; color: #ecf0f8; font-family: 'Figtree', sans-serif; font-weight: 600; font-size: 20px">3</button>
+    <button type="button" aria-label="Seat 4, Dan, voted for 5" style="position: absolute; left: 235px; top: 222px; width: 56px; height: 56px; border-radius: 50%; border: 2px solid #c9d1e6; background: #222a46; color: #ecf0f8; font-family: 'Figtree', sans-serif; font-weight: 600; font-size: 20px">4</button>
+    <span aria-hidden="true" style="position: absolute; left: 280px; top: 218px; font-size: 11px; font-weight: 600; color: #0b0e1a; background: #c9d1e6; border-radius: 999px; padding: 2px 6px">→5</span>
+    <button type="button" aria-pressed="true" aria-label="Seat 5, Eva, accused" style="position: absolute; left: 145px; top: 260px; width: 56px; height: 56px; border-radius: 50%; border: 3px solid #e9c46a; background: #2c2a24; color: #ecf0f8; font-family: 'Figtree', sans-serif; font-weight: 600; font-size: 20px">5</button>
+    <button type="button" aria-label="Seat 6, Finn" style="position: absolute; left: 55px; top: 222px; width: 56px; height: 56px; border-radius: 50%; border: 1px solid #2b3452; background: #151b2e; color: #ecf0f8; font-family: 'Figtree', sans-serif; font-weight: 600; font-size: 20px">6</button>
+    <span aria-label="Seat 7, Gus, out" style="position: absolute; left: 17px; top: 132px; width: 56px; height: 56px; border-radius: 50%; border: 1px solid #1d2338; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #4a5372; font-weight: 600; font-size: 20px; text-decoration: line-through">7</span>
+    <button type="button" aria-label="Seat 8, Hana, voted for 5" style="position: absolute; left: 55px; top: 42px; width: 56px; height: 56px; border-radius: 50%; border: 2px solid #c9d1e6; background: #222a46; color: #ecf0f8; font-family: 'Figtree', sans-serif; font-weight: 600; font-size: 20px">8</button>
+    <span aria-hidden="true" style="position: absolute; left: 100px; top: 38px; font-size: 11px; font-weight: 600; color: #0b0e1a; background: #c9d1e6; border-radius: 999px; padding: 2px 6px">→5</span>
+  </div>
+  <div style="padding: 14px 16px; border-radius: 14px; background: #151b2e; display: flex; flex-direction: column; gap: 4px">
+    <span style="font-size: 16px; font-weight: 600">Eva is voted out</span>
+    <span style="font-size: 14px; color: #c9d1e6">Most votes and above the threshold of 3 (one third of the 7 living).</span>
+  </div>
+  <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px">
+    <button type="button" style="height: 58px; border: 0; border-radius: 16px; background: #e9c46a; color: #0b0e1a; font-family: 'Figtree', sans-serif; font-weight: 600; font-size: 18px">Confirm the vote</button>
+    <button type="button" style="height: 40px; border: 0; background: transparent; color: #a3abc6; font-family: 'Figtree', sans-serif; font-size: 15px">Someone else got votes too</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {} }
+}
+</script>
+</body>
+</html>
