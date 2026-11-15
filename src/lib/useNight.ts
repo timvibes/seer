@@ -159,11 +159,12 @@ export function useNight(
   const huntHit = hunt ? (isWolf(activeRoleOf(hunt)) ? hunt : hunterId) : ''
   // One card per player per night (D23): a player hit twice still loses one card,
   // so list each player once (resolve_night keeps the first hit in night order).
-  const deaths = [
+  const deathIds = [
     ...new Set(
       [packDies ? wolf : '', poisonLands ? witchKill : '', huntHit, cursedId ?? ''].filter(Boolean),
     ),
-  ].map(name)
+  ]
+  const deaths = deathIds.map(name)
   const attackLine =
     !wolf || hideAttack ? 'no one was attacked' : `${name(wolf)} was attacked`
 
@@ -516,6 +517,16 @@ export function useNight(
   }
 
   return {
+    // For the redesigned console (D27 stage 3): where we are in the night, who
+    // answers, and whether the call is real or theatre. Display only.
+    steps,
+    index: stepIdx,
+    real: stepReal,
+    holderIds,
+    firstNightQuiet,
+    attackedId: wolf && !hideAttack ? wolf : null,
+    deathIds,
+    sealed,
     step,
     role,
     action,

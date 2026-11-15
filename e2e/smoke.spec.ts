@@ -180,17 +180,20 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
 
   await test.step('GM starts the game — Night 1', async () => {
     await gm.getByTestId('start-game').click()
+    // Night falls: the GM reads the line, then taps into the first call.
+    await expect(gm.getByTestId('night-falls')).toContainText('Night I')
+    await gm.getByTestId('night-falls').click()
     await expect(gm.getByTestId('night-role')).toHaveText('Guardian Angel')
     for (const phone of phones) await expect(phone.getByText('Night 1', { exact: true })).toBeVisible()
   })
 
   await test.step('Night 1: Guardian Angel protects', async () => {
     // Who answers the call, so the GM never needs the roster (2026-11-01).
-    await expect(gm.getByTestId('night-holders')).toHaveText(`Player ${c.guardian.seat} · ${c.guardian.name}`)
+    await expect(gm.getByTestId('night-holders')).toContainText(`Seat ${c.guardian.seat} · ${c.guardian.name}`)
     await expect(gm.getByTestId('night-script')).toContainText('protect')
     await expect(gmAction).toHaveText('Protect no one')
-    await gm.locator(`[data-testid="tap-row"][data-seat="${c.seer.seat}"]`).click()
-    await expect(gmAction).toHaveText(`Protect Player ${c.seer.seat}`)
+    await gm.locator(`button[data-seat="${c.seer.seat}"]`).click()
+    await expect(gmAction).toHaveText(`Protect seat ${c.seer.seat}`)
     await expectInThumbZone(gm, gmAction)
     await snap('Night 1 — Guardian', { GM: gm, [c.guardian.name]: phoneOf(c.guardian.name) })
     await gmAction.click()
@@ -199,34 +202,35 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
   await test.step('Night 1: the wolves attack', async () => {
     await expect(gm.getByTestId('night-role')).toHaveText('Wolves')
     await expect(gm.getByTestId('night-holders')).toContainText(c.wolf.name)
-    await gm.locator(`[data-testid="tap-row"][data-seat="${c.victim.seat}"]`).click()
-    await expect(gmAction).toHaveText(`Attack Player ${c.victim.seat}`)
+    await gm.locator(`button[data-seat="${c.victim.seat}"]`).click()
+    await expect(gmAction).toHaveText(`Attack seat ${c.victim.seat}`)
     await gmAction.click()
   })
 
   await test.step('Night 1: the Seer inspects a wolf and sees EVIL', async () => {
     await expect(gm.getByTestId('night-role')).toHaveText('Seer')
-    await expect(gmAction).toHaveText('No inspection')
-    await gm.locator(`[data-testid="tap-row"][data-seat="${c.wolf.seat}"]`).click()
+    await expect(gmAction).toContainText('No inspection')
+    await gm.locator(`button[data-seat="${c.wolf.seat}"]`).click()
     await expect(gm.getByTestId('seer-verdict')).toContainText(c.wolf.name)
-    await expect(gm.getByTestId('seer-verdict')).toContainText('EVIL')
-    await expect(gmAction).toHaveText('Done')
+    await expect(gm.getByTestId('seer-verdict')).toContainText('Evil')
+    await expect(gmAction).toContainText('Done')
     await snap('Night 1 — Seer verdict', { GM: gm })
     await gmAction.click()
   })
 
   await test.step("Night 1: the Witch is told the victim, doesn't save, doesn't poison", async () => {
-    await expect(gm.getByTestId('night-role')).toHaveText('Witch')
-    await expect(gm.getByText(`${c.victim.name} was attacked.`)).toBeVisible()
-    await expect(gm.getByTestId('witch-save')).toHaveText(`Save Player ${c.victim.seat}`)
+    await expect(gm.getByTestId('night-role')).toHaveText('Witch: save')
+    await expect(gm.getByText(`Seat ${c.victim.seat} · ${c.victim.name}`, { exact: true })).toBeVisible()
+    await expect(gm.getByTestId('witch-save')).toHaveText(`Save seat ${c.victim.seat}`)
     await gm.getByTestId('witch-no-save').click()
     await expect(gmAction).toHaveText('Poison no one')
     await gmAction.click()
   })
 
   await test.step('Night 1 resolves: the victim is the one death', async () => {
-    await expect(gm.getByTestId('night-relay')).toHaveText(`Deaths: ${c.victim.name}`)
-    await expect(gmAction).toHaveText('Resolve night → Day 1')
+    await expect(gm.getByTestId('dawn-list').locator('li')).toHaveCount(1)
+    await expect(gm.getByTestId('dawn-list')).toContainText(c.victim.name)
+    await expect(gmAction).toHaveText('Day breaks')
     await gmAction.click()
     await expect(gm.getByTestId('phase-transition')).toContainText('Day 1')
     // Day 1 elects the Mayor first; the night's results come after (2026-11-01).
@@ -284,8 +288,8 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
     await expect(advance).toHaveText('Advance to Night 2')
     await expectInThumbZone(gm, advance)
     await advance.click()
-    await expect(gm.getByTestId('phase-transition')).toContainText('Night 2')
-    await gm.getByTestId('phase-transition').click()
+    await expect(gm.getByTestId('night-falls')).toContainText('Night II')
+    await gm.getByTestId('night-falls').click()
     await expect(gm.getByTestId('night-role')).toHaveText('Guardian Angel')
     for (const phone of phones) await expect(phone.getByText('Night 2', { exact: true })).toBeVisible()
     await snap('Night 2', { GM: gm, [c.wolf.name]: phoneOf(c.wolf.name) })

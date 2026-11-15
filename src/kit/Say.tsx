@@ -33,14 +33,18 @@ export function useGuide(): boolean {
 // Say/Do/Why, style B: the spoken line large and upright with a bar, the rest small.
 
 // Who is being called, leading with what changes what you do ("Guardian Angel is out · Seat 7 · Gus held it").
-export function Holder({ children }: { children: ReactNode }) {
-  return <p className="m-0 text-soft [&_b]:text-ink">{children}</p>
+export function Holder({ children, testid }: { children: ReactNode; testid?: string }) {
+  return (
+    <p data-testid={testid} className="m-0 text-soft [&_b]:text-ink">
+      {children}
+    </p>
+  )
 }
 
 // The line the GM reads aloud.
-export function Say({ children }: { children: ReactNode }) {
+export function Say({ children, testid }: { children: ReactNode; testid?: string }) {
   return (
-    <p className="m-0 border-l-[3px] border-ink pl-3.5 font-tale text-spoken font-medium text-ink">{children}</p>
+    <p data-testid={testid} className="m-0 border-l-[3px] border-ink pl-3.5 font-tale text-spoken font-medium text-ink">{children}</p>
   )
 }
 

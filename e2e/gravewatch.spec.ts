@@ -58,17 +58,17 @@ test('the Gargoyle checks a player: shown full-screen on the GM phone, and sent 
 
   await test.step('the GM taps a player and sees their exact role', async () => {
     await nightUntil(gm, 'Gargoyle')
-    await expect(gm.getByTestId('night-action')).toHaveText('No check')
-    await gm.locator(`[data-testid="tap-row"][data-seat="${c.target.seat}"]`).click()
+    await expect(gm.getByTestId('night-action')).toContainText('No look')
+    await gm.locator(`button[data-seat="${c.target.seat}"]`).click()
     await expect(gm.getByTestId('reveal-text')).toHaveText(expected)
-    await expect(gm.getByTestId('night-action')).toHaveText('Done')
+    await expect(gm.getByTestId('night-action')).toContainText('Done')
   })
 
   await test.step('"Show on my screen": only the role, nothing else of the console', async () => {
     await gm.getByTestId('reveal-show').click()
     await expect(gm.getByTestId('reveal-screen')).toContainText(expected)
     await expect(gm.getByTestId('night-role')).toHaveCount(0)
-    await expect(gm.getByTestId('tap-row')).toHaveCount(0)
+    await expect(gm.locator('button[data-seat]')).toHaveCount(0)
     await snap('Gargoyle — GM screen', { GM: gm })
     await gm.getByTestId('reveal-screen').click()
     await expect(gm.getByTestId('night-role')).toHaveText('Gargoyle')
@@ -76,7 +76,7 @@ test('the Gargoyle checks a player: shown full-screen on the GM phone, and sent 
 
   await test.step('"Send to their phone": the Gargoyle sees it for a few seconds; no one else does', async () => {
     await gm.getByTestId('reveal-send').click()
-    await expect(gm.getByTestId('reveal-send')).toHaveText('Sent to their phone ✓')
+    await expect(gm.getByTestId('reveal-send')).toHaveText(`Sent to ${c.gargoyle.name}’s phone`)
     const gargoylePhone = phoneOf(c.gargoyle.name)
     await expect(gargoylePhone.getByTestId('phone-reveal')).toContainText(
       `Player ${c.target.seat} — ${expected}`,
@@ -128,8 +128,8 @@ for (const joins of ['no_active_wolves', 'all_wolf_cards_dead'] as const) {
       await expect(gm.getByTestId('night-relay')).toContainText('The Gargoyle wakes with the pack')
     } else {
       // A wolf card still lives in reserve → the Gargoyle stays out; no one can kill.
-      await expect(gm.getByText('(not active)')).toBeVisible()
-      await expect(gm.getByTestId('night-action')).toHaveText('Continue')
+      await expect(gm.getByTestId('night-holders')).toContainText('No wolf is on top')
+      await expect(gm.getByTestId('night-action')).toContainText('Continue')
     }
   })
 }
@@ -156,7 +156,7 @@ test('the Gravekeeper: called on night 1, then learns night 2 that the voted-out
 
   await test.step('night 1: called, but learns only from night 2', async () => {
     await nightUntil(gm, 'Gravekeeper')
-    await expect(gm.getByText('(learns from night 2 — give no signal)')).toBeVisible()
+    await expect(gm.getByTestId('night-holders')).toContainText('learns from night 2')
     await expect(gm.getByTestId('reveal-card')).toHaveCount(0)
     await nightToDawn(gm)
   })
@@ -170,14 +170,13 @@ test('the Gravekeeper: called on night 1, then learns night 2 that the voted-out
     await recordVotes(gm, c.wolf.seat, [c.v1, c.v2, c.v3].map((p) => p.seat))
     await gm.getByTestId('vote-apply').click()
     await gm.getByTestId('advance-phase').click()
-    await gm.getByTestId('phase-transition').click()
+    await gm.getByTestId('night-falls').click()
   })
 
   await test.step('night 2: the Gravekeeper learns "Werewolf", and can get it on its phone', async () => {
     await nightUntil(gm, 'Gravekeeper')
-    await expect(gm.getByTestId('night-holders')).toHaveText(`Player ${c.keeper.seat} · ${c.keeper.name}`)
-    await expect(gm.getByTestId('reveal-text')).toHaveText('Werewolf')
-    await expect(gm.getByText('Signal the answer to the Gravekeeper.')).toBeVisible()
+    await expect(gm.getByTestId('night-holders')).toContainText(`Seat ${c.keeper.seat} · ${c.keeper.name}`)
+    await expect(gm.getByTestId('reveal-text')).toHaveText('a Werewolf')
     await expect(gm.getByTestId('reveal-show')).toHaveCount(0) // the hand signal does that job
     await snap('Gravekeeper', { GM: gm })
     await gm.getByTestId('reveal-send').click()

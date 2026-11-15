@@ -38,7 +38,7 @@ The source is the private Claude Design canvas https://claude.ai/artifact/PDoCTK
 3. **Seat circle.**
    - The table as it really sits, **numbers only, no names**.
    - Two small card marks outside each seat. A lost card is an outline with a red slash. A player who is out has a dimmed seat with a red slash.
-   - The Mayor wears a crown. The role holder being called has a dashed seat. The tapped seat has a bright ring.
+   - The Mayor wears a crown. The role holder being called glows softly (since stage 3a; it was a dashed seat). The tapped seat has a bright ring.
    - It shows how many cards are left, never which roles, and only on the GM's screen.
    - After seating, the GM **turns the table** so the person opposite them at the real table is opposite them on screen. Seat numbers stay with the players; turning changes only the view. This is drawn in round 4.
    - **Small phones (Tim, 2026-11-15):** the circle protects its size and the rest gives way.
@@ -112,6 +112,17 @@ Prototype: https://claude.ai/artifact/Fhh6bwrztLiTJ6L97wB6zA · source `design/p
   - **Gravekeeper:** the answer is already there, with **Send to their phone**.
 - **Fit:** a clear gap sits between the line to say and the circle, and the circle shrinks so the whole table fits above the thumb zone. Tim confirmed it is big enough to tap.
 - **Dawn:** for now, a for-your-eyes-only summary of who loses a card and why. Tim finds it not very useful. It will be **reworked together with the morning announcement in round 3**, which matters more.
+
+- **As built (stage 3a, 2026-11-15):**
+  - **Night falls** shows at the start of every night, night 1 included ("the first night · Night I"). It is remembered on the GM's phone, so a reload mid-night doesn't show it again. "The blood moon rises." appears on it for a sealed night.
+  - **The player being called glows** with a soft, slowly breathing light (Tim chose option c to try, replacing the dashed outline). The tapped seat keeps its bright ring. With reduced motion the glow stays still.
+  - **Who can be tapped follows the rules, not the prototype:** the Guardian may protect themselves, so the holder's seat isn't greyed out. Only "protected last night", the Gargoyle itself and the Demon Hunter itself are blocked. A line under the circle says which seat was protected last night.
+  - **Act-it-out holder lines** lead with the fact: "Guardian Angel is out · Seat 7 · Gus held it", "Guardian Angel is not on top · Seat 7 · Gus", "Save potion is used · Seat 8 · Hana holds the Witch", "Sealed by the Blood Moon: give the blocked sign · …".
+  - **The Gargoyle's and Gravekeeper's buttons** ("Show on my screen", "Send to Dan's phone") sit in the thumb zone above the main button, not under the circle. They are actions, and under the circle they slid off a medium phone.
+  - **The Seer's answer stays a hand sign** (Tim, 2026-11-15: "the Seer only sees good or bad, so the hand signal is fine"). No "send to phone" for the Seer.
+  - **Dawn** is kept as the last step for now ("For your eyes only. This is how Night I ends", who loses a card, then **Day breaks**). Stage 4's news screen replaces it, and brings the Day breaks moment. Until then, after the night the day uses the old screens.
+  - **The menu:** Players and cards, What does this role do?, Guide me, Rewind, House rules, Leave for now. "Settings" became House rules; **End the game** comes with stage 5.
+  - The Gargoyle's answer is the role's name ("Hunter"), not "a Hunter". The Gravekeeper's centre doesn't name whose card it was.
 
 ### The day (round 3, settled 2026-11-14)
 

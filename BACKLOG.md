@@ -14,10 +14,6 @@ phase, scan this list and pull in anything that now fits.
 - **Turn Vercel's preview protection back on before opening up to a wider crowd (Tim, 2026-11-15).** Vercel Authentication on preview links (Settings → Deployment Protection) was switched **off**, so friends can join redesign test games without a Vercel login.
   - Previews connect only to the **test** database, and their addresses are hard to guess, so the risk is small for now.
   - But anyone with a preview link can open it. Switch it back on, and hand testers Vercel **Share** links instead, once more features land or more people get involved.
-- **A clearer mark for the player being called (redesign, Tim 2026-11-15).** In the seat circle, the role holder who is acting right now (the Seer during the Seer's call, the wolves during the attack) has a **dashed outline** (DESIGN.md §0, seat circle). Tim finds it hard to read in a first or second game: it doesn't say "this is who's acting".
-  - Options to explore: a filled or glowing seat in the skin's accent, a small closed-eye or role sign on the seat, or a one-word label beside it ("Seer").
-  - Whatever is picked must stay distinct from the **tapped seat** (bright ring) and the **Mayor** (crown).
-  - Decide before or during stage 3 (the night), where the mark appears most.
 - **"Wolf" vs "Werewolf" wording (decide later).** The app mixes them: "Wolves, open your eyes…" (Tim's
   script), "Wolf sacrifice", "Forbid Seer + Wolf", "Wolves win when…", history labels. Tim's working idea:
   **"Wolves" for the pack, "Werewolf" for a single card** — but undecided, so the existing wording stays.

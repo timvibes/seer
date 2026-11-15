@@ -27,7 +27,8 @@ import { MayorPanel } from './MayorPanel'
 import { SpeakingTimer } from './SpeakingTimer'
 import { Roster } from './Roster'
 import { PlayerHand } from './PlayerHand'
-import { NightStage } from './NightStage'
+import { NightFalls } from '../night/NightFalls'
+import { NightConsole } from '../night/NightConsole'
 import { RevealScreen } from './RevealScreen'
 import { usePhoneReveal } from '../lib/usePhoneReveal'
 import { PhaseTransition } from './PhaseTransition'
@@ -127,6 +128,17 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   // current phase, so a reload lands straight in the phase — the transition
   // fires only for a phase change observed live (advance / resolve).
   const [ackedPhase, setAckedPhase] = useState<string | null>(phaseKeyOf(game))
+  // Night falls (D27 stage 3): the night whose moment the GM has tapped through, kept
+  // on this phone so a reload mid-night doesn't show it again — but night 1 does
+  // show it, unlike the old transition, because its line opens the night.
+  const fallKey = `seer.fall.${game.id}`
+  const [fallSeen, setFallSeen] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(fallKey)
+    } catch {
+      return null
+    }
+  })
 
   useEffect(() => {
     let active = true
@@ -235,9 +247,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
     (dayBefore.find((e) => e.type === 'death' && (e.payload as { cause?: string }).cause === 'day_vote')
       ?.payload as { role?: string } | undefined)?.role ?? null
   const night = useNight(game, players, cards, roles, isHost, sealed, cursedId, votedCard)
-  // A private reveal (D24): the GM full-screening one on their own phone, and a
-  // player's phone showing one the GM sent it.
-  const [shown, setShown] = useState<string | null>(null)
+  // A private reveal (D24): a player's phone showing one the GM sent it.
   const myPlayerId = isHost ? null : (players.find((p) => p.user_id === userId)?.id ?? null)
   const phoneReveal = usePhoneReveal(myPlayerId)
 
@@ -311,18 +321,11 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   // --- Host view: live play, or a private preview while reversing ---
   const previewing = draftSeq !== null
 
-  // The GM holding up their phone to one player: ONLY the role, nothing else.
-  if (shown) {
-    return (
-      <RevealScreen text={shown} caption="Tap to hide" testId="reveal-screen" onHide={() => setShown(null)} />
-    )
-  }
-
   // "The Fall": when the committed phase changes under us, take over the whole
   // viewport with the transition until the GM taps in. Suppressed during a
   // reversal preview — that's a different context, not a forward beat.
   const phaseKey = phaseKeyOf(game)
-  if (!previewing && phaseKey && ackedPhase !== phaseKey) {
+  if (!previewing && phaseKey && ackedPhase !== phaseKey && game.phase_kind !== 'night') {
     return (
       <PhaseTransition
         game={game}
@@ -373,6 +376,42 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
         onJump={jumpTo}
         onRestore={restore}
         onClose={closeRewind}
+      />
+    )
+  }
+
+  // The night (D27 stage 3): Night falls, then one call per screen, in the redesign.
+  if (game.phase_kind === 'night' && phaseKey) {
+    if (fallSeen !== phaseKey) {
+      return (
+        <NightFalls
+          game={game}
+          sealed={sealed}
+          onBegin={() => {
+            setFallSeen(phaseKey)
+            setAckedPhase(phaseKey)
+            try {
+              localStorage.setItem(fallKey, phaseKey)
+            } catch {
+              // storage blocked: the moment may show again after a reload
+            }
+          }}
+        />
+      )
+    }
+    // The calls come from the cards dealt, so wait for them: before they load, the
+    // night would look like it has no calls and offer "Day breaks" at once.
+    if (cards.length === 0 || players.length === 0) return <div className="fixed inset-0 z-10 bg-ground" />
+    return (
+      <NightConsole
+        game={game}
+        players={players}
+        cards={cards}
+        roles={roles}
+        night={night}
+        onFall={() => setFallSeen(null)}
+        onRewind={game.committed_seq > 1 ? () => setRewinding(true) : undefined}
+        onLeave={onLeave}
       />
     )
   }
@@ -492,9 +531,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
           owed shots — so a win at dawn isn't hidden behind the day's opening
           steps (playtest, 2026-10-25). Renders nothing until a condition holds. */}
       {!isNight && <WinCheck game={game} cards={cards} roles={roles} />}
-      {isNight ? (
-        <NightStage night={night} gameId={game.id} onShow={setShown} rows={rows} />
-      ) : currentShot ? (
+      {currentShot ? (
         // Owed shots interrupt the day until the chain clears.
         <ShotResolver
           shot={currentShot}
@@ -567,56 +604,6 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
         </>
       )}
       </div>
-
-      {/* BOTTOM — what now. The thumb zone, and the only ember on screen. */}
-      {!previewing && isNight && (
-        <div className="-mx-6 shrink-0 space-y-2 border-t border-line bg-ground px-6 py-3">
-          {/* Treatment A: the payload lives up in NightStage; the thumb keeps
-              only the one action, whose label now carries the pending choice
-              ("Protect Player 5"). The advance bar is Title, not Headline — it
-              cedes the glance to the read above and keeps the ember without
-              shouting (BACKLOG: night hierarchy). */}
-          {night.witchSave ? (
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                data-testid="witch-save"
-                onClick={() => night.witchSave?.choose(true)}
-                className="rounded-lg bg-ember px-4 py-4 text-title text-ground"
-              >
-                {night.witchSave.saveLabel}
-              </button>
-              <button
-                type="button"
-                data-testid="witch-no-save"
-                onClick={() => night.witchSave?.choose(false)}
-                className="rounded-lg border border-line px-4 py-4 text-title text-ink hover:border-ink"
-              >
-                Don't save
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              data-testid="night-action"
-              onClick={night.act}
-              disabled={night.busy}
-              className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
-            >
-              {night.actionLabel}
-            </button>
-          )}
-          {night.canBack && (
-            <button
-              type="button"
-              onClick={night.back}
-              className="w-full text-label text-muted hover:text-ink"
-            >
-              Back
-            </button>
-          )}
-        </div>
-      )}
 
       {/* The guided shot resolver's thumb: a hit records the death with the known
           cause; a decline records the marker. Charm has no choice — the linked

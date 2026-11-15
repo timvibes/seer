@@ -93,9 +93,21 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
   // Who has joined, and which seats they've tapped, live — with a backstop poll while
   // gathering and seating, when players are tapping and the GM is watching.
   const watching = s.step === 'gather'
+  // A refresh that started before the GM's latest seat change would bring back the old
+  // seating (a moved player reappearing as unseated), so only the newest one applies,
+  // and none while a change is still on its way to the server.
+  const seatChanges = useRef({ version: 0, busy: 0 })
+  const loadPlayers = () => {
+    const v = seatChanges.current.version
+    return fetchPlayers(game.id)
+      .then((p) => {
+        if (seatChanges.current.version === v && seatChanges.current.busy === 0) setPlayers(p)
+      })
+      .catch(() => {})
+  }
   useEffect(() => {
     let on = true
-    const load = () => fetchPlayers(game.id).then((p) => on && setPlayers(p))
+    const load = () => on && loadPlayers()
     load()
     const unsub = subscribeToPlayers(game.id, load)
     const poll = watching ? setInterval(load, 3000) : undefined
@@ -105,7 +117,6 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
       clearInterval(poll)
     }
   }, [game.id, watching])
-  const reloadPlayers = () => fetchPlayers(game.id).then(setPlayers).catch(() => {})
 
   // Once dealt, the deal screens (the GM sees every card; players see only theirs).
   useEffect(() => {
@@ -120,7 +131,7 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
     // when many phones are busy, and here the GM is watching for exactly those changes.
     const poll = setInterval(() => {
       load()
-      fetchPlayers(game.id).then(setPlayers).catch(() => {})
+      loadPlayers()
     }, 3000)
     return () => {
       unsub()
@@ -129,7 +140,7 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
   }, [dealt, game.id, cardFetch])
   useVisibilityRefetch(() => {
     if (dealt) cardFetch.run(fetchVisibleCards(game.id), setCards)
-    fetchPlayers(game.id).then(setPlayers).catch(() => {})
+    loadPlayers()
   })
 
   useEffect(() => {
@@ -175,6 +186,8 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
     const back = from != null && from <= s.n ? from : null
     // Show it at once (quick taps must see the seats change), then confirm with the server.
     setPlayers((ps) => ps.map((p) => (p.id === id ? { ...p, claimed_seat: k } : p.id === other ? { ...p, claimed_seat: back } : p)))
+    seatChanges.current.version++
+    seatChanges.current.busy++
     try {
       if (other) await claimSeat(game.id, null, other)
       await claimSeat(game.id, k, id)
@@ -182,7 +195,9 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
     } catch (e) {
       setToast((e as Error).message)
     }
-    reloadPlayers()
+    seatChanges.current.busy--
+    seatChanges.current.version++
+    loadPlayers()
   }
   // Fixing works both ways round: a name (or a seated player) then a seat, or an open seat
   // then a name. Tapping two filled seats swaps them.

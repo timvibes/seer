@@ -33,12 +33,14 @@ export function TopBar({
   step,
   steps,
   label,
+  labelTestid,
   onMenu,
 }: {
   chapter: string
   step?: number // 0-based; omit for screens without steps
   steps?: number
   label?: string
+  labelTestid?: string // a handle for the automated tests
   onMenu?: () => void
 }) {
   return (
@@ -59,7 +61,9 @@ export function TopBar({
       {steps !== undefined && step !== undefined && <Moons count={steps} current={step} />}
       {label && (
         <div className="text-base">
-          <b className="font-bold">{label}</b>
+          <b data-testid={labelTestid} className="font-bold">
+            {label}
+          </b>
           {steps !== undefined && step !== undefined && (
             <span className="text-muted">
               {' '}

@@ -124,6 +124,16 @@
   .kit-flow { animation: kit-flow 0.8s linear infinite; }
 }
 @keyframes kit-flow { to { stroke-dashoffset: -16; } }
+/* The player being called glows softly, breathing slowly (Tim, 2026-11-15: option c,
+   replacing the dashed outline). With reduced motion it simply glows. */
+.kit-glow { box-shadow: 0 0 0 2px color-mix(in oklab, var(--sk-ink) 55%, transparent), 0 0 16px 5px color-mix(in oklab, var(--sk-ink) 35%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .kit-glow { animation: kit-glow 1.8s ease-in-out infinite; }
+}
+@keyframes kit-glow {
+  0%, 100% { box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--sk-ink) 35%, transparent), 0 0 6px 1px color-mix(in oklab, var(--sk-ink) 15%, transparent); }
+  50% { box-shadow: 0 0 0 2.5px color-mix(in oklab, var(--sk-ink) 75%, transparent), 0 0 22px 8px color-mix(in oklab, var(--sk-ink) 45%, transparent); }
+}
 
 /* The phase transition — "The Fall" (DECISIONS D16b). The one console screen
    licensed to be atmospheric: it has nothing to signal, so ember costs nothing.

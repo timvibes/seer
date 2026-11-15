@@ -31,12 +31,23 @@ export function MainButton({
   )
 }
 
-export function AltButton({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
+export function AltButton({
+  children,
+  onClick,
+  disabled,
+  testid,
+}: {
+  children: ReactNode
+  onClick: () => void
+  disabled?: boolean
+  testid?: string // a handle for the automated tests
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      data-testid={testid}
       className="min-h-[50px] rounded border border-soft px-3 text-[17px] font-bold text-ink disabled:opacity-40"
     >
       {children}

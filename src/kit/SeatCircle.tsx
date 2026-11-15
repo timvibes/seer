@@ -3,7 +3,7 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode, type PointerE
 // The seat circle (DESIGN.md §0, the kit): the table as it really sits, numbers
 // only. Two card marks outside each seat (a lost card is an outline with a red
 // slash; a player who is out has a dimmed seat with a red slash). The Mayor wears a
-// crown. It shows how many cards are left — never roles — and is GM-screen only.
+// crown. The player being called glows softly. It shows how many cards are left — never roles — and is GM-screen only.
 //
 // It sizes itself: as wide as the column allows (max 360 px), then shrinks until
 // the whole screen fits above the thumb zone — but never below a floor where every
@@ -166,7 +166,7 @@ export function SeatCircle({
     : {}
 
   return (
-    <div ref={wrap} className="flex w-full justify-center pt-[var(--kit-circle-pad)]">
+    <div ref={wrap} className="flex w-full flex-none justify-center pt-[var(--kit-circle-pad)]">
       <div
         data-compact={compact}
         className={`group relative flex-none ${dimmed ? 'pointer-events-none opacity-45' : ''} ${onTurnEnd ? 'cursor-grab touch-none' : ''}`}
@@ -224,7 +224,7 @@ export function SeatCircle({
             : looks.includes('chosen')
               ? 'border-[3px] border-ink bg-raised'
               : looks.includes('holder')
-                ? 'border-2 border-dashed border-soft bg-transparent text-muted'
+                ? 'border-2 border-soft bg-surface'
                 : looks.includes('cand')
                   ? 'border-2 border-dashed border-ink bg-surface'
                   : looks.includes('hit')
@@ -245,7 +245,7 @@ export function SeatCircle({
                 }${s.mayor ? ', Mayor' : ''}`}
                 className={`absolute flex items-center justify-center rounded-full p-0 font-bold tabular-nums disabled:cursor-default ${seatCls} ${
                   looks.includes('spoken') ? 'text-muted' : ''
-                }`}
+                } ${looks.includes('holder') ? 'kit-glow' : ''}`}
                 style={{ left: x - t / 2, top: y - t / 2, width: t, height: t, fontSize: t >= 50 ? 21 : 18 }}
               >
                 {s.n}

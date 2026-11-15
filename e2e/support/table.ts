@@ -104,9 +104,10 @@ export async function seatAndDeal(gm: Page, size: number) {
 }
 
 // From "Deal and check" to Night 1 (with everyone ready that's "Night falls",
-// otherwise "Start anyway" — both carry start-game).
+// otherwise "Start anyway" — both carry start-game), then through the Night falls moment.
 export async function beginNight(gm: Page) {
   await gm.getByTestId('start-game').click()
+  await gm.getByTestId('night-falls').click()
 }
 
 // On the house rules screen: open the rules and tap a choice until it reads `text`.
@@ -168,7 +169,7 @@ export async function pickActive(page: Page, role: string, dealt?: DealtPlayer) 
 // Tap through the night (choosing nothing) until the GM reaches `role`'s step.
 export async function nightUntil(gm: Page, role: string) {
   for (let i = 0; i < 12; i++) {
-    if ((await gm.getByTestId('night-role').textContent()) === role) return
+    if (((await gm.getByTestId('night-role').textContent()) ?? '').startsWith(role)) return
     if (await gm.getByTestId('witch-no-save').isVisible()) await gm.getByTestId('witch-no-save').click()
     else await gm.getByTestId('night-action').click()
   }
@@ -183,7 +184,7 @@ export async function nightToDawn(gm: Page) {
       await gm.getByTestId('witch-no-save').click()
       continue
     }
-    const resolving = ((await action.textContent()) ?? '').startsWith('Resolve night')
+    const resolving = (await action.textContent()) === 'Day breaks'
     await action.click()
     if (resolving) return
   }
