@@ -160,6 +160,11 @@ Prototype: https://claude.ai/artifact/YBfyz42MFfEKAqwH2hbGTe · source `design/p
   - you can't add a card when no villagers are left to swap;
   - "Reset to the recommended deck" puts everything back.
 - **House rules** are folded under "Use the usual rules". The night reveal (screen or phone) is **not** a house rule, because the GM chooses it each time (D24).
+  - **As built (stage 2a, 2026-11-15):**
+    - **Folded:** the view lists the rules most groups talk about: day discussion, time per speaker, Double Villagers meet, the Gargoyle (when in the deck), Double Villager win.
+    - **"Change the rules":** opens **every** setting the old lobby had, grouped The day / The night / The deal / Winning. A card's own rules show only while that card is in the deck.
+    - **Day discussion:** shown as two numbers, time per speaker and time for the whole round. That is how the app has always worked; the prototype's "then 2:00 free" was never a real setting.
+  - **What each card does** (the press-and-hold sheet) comes from a `description` column on the roles table (migration 0037), since roles are data (D6).
 - **"First time running a game?"** — Yes switches on Guide me.
 - **Seats work both ways round** (Tim, round 4):
   - tap a name and then the seat; or

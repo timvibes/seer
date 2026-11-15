@@ -64,7 +64,7 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
 
   await test.step('8 players join — half type the code, half use the QR link', async () => {
     for (let i = 0; i < SIZE; i++) await join(phones[i], code, NAMES[i], i % 2 ? 'qr' : 'code')
-    await expect(gm.getByTestId('joined-count')).toHaveText(`${SIZE} joined`)
+    await expect(gm.getByTestId('joined-count')).toHaveText(`${SIZE} of ${SIZE} joined`)
     await expectInThumbZone(gm, gm.getByTestId('deal'))
     await snap('Lobby', { GM: gm, [NAMES[0]]: phones[0] })
   })

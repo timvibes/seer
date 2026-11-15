@@ -2,14 +2,13 @@ import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { createGame, joinGame, fetchMyName } from '../lib/games'
 import { roleInfo, type RoleMap } from '../lib/roles'
-import { PRESET_SIZES, DEFAULT_SIZE, scenariosFor, type ScenarioKey } from '../lib/presets'
 import type { ActiveGame, Game } from '../types'
 
 type Props = {
   activeGames: ActiveGame[]
   roles: RoleMap
   onClose: (gameId: string) => void
-  onEnter: (game: Game, isHost: boolean, size?: number, scenario?: ScenarioKey) => void
+  onEnter: (game: Game, isHost: boolean) => void
 }
 
 // "Night 2" / "Day 1" from a game's current phase (nothing before play starts).
@@ -26,16 +25,9 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
     [],
   )
   const fromQr = !!urlCode
-  const [mode, setMode] = useState<'choose' | 'create' | 'join'>(fromQr ? 'join' : 'choose')
+  const [mode, setMode] = useState<'choose' | 'join'>(fromQr ? 'join' : 'choose')
   const [code, setCode] = useState(urlCode)
   const [name, setName] = useState('')
-  const [size, setSize] = useState<number>(DEFAULT_SIZE)
-  const [scenario, setScenario] = useState<ScenarioKey>('standard')
-  // A size that doesn't fit the chosen scenario falls back to Standard.
-  const pickSize = (n: number) => {
-    setSize(n)
-    if (!scenariosFor(n).some((sc) => sc.key === scenario)) setScenario('standard')
-  }
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   // Joining a running game you're already seated in just returns your seat — the
@@ -48,8 +40,8 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
     setError(null)
     try {
       const game = await createGame()
-      // Size + scenario seed the lobby's deck + rules; not stored server-side.
-      onEnter(game, true, size, scenario)
+      // Table size, tale and deck are chosen in the setup walk-through (src/setup).
+      onEnter(game, true)
     } catch (e) {
       setError((e as Error).message)
       setBusy(false)
@@ -120,10 +112,11 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
           <button
             type="button"
             data-testid="home-create"
-            onClick={() => setMode('create')}
-            className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground"
+            onClick={handleCreate}
+            disabled={busy}
+            className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
           >
-            Create game (I'm the GM)
+            {busy ? 'Creating…' : "Create game (I'm the GM)"}
           </button>
           <button
             type="button"
@@ -132,70 +125,6 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
             className="w-full rounded-lg border border-line px-4 py-3 text-title text-ink hover:border-ink"
           >
             Join a game
-          </button>
-        </div>
-      )}
-
-      {mode === 'create' && (
-        <div className="space-y-3">
-          {/* The table size seeds the deck + win thresholds for the new game. */}
-          <div className="rounded-lg border border-line bg-surface p-3 text-left">
-            <p className="text-label text-muted">Table size — loads a suggested deck &amp; rules</p>
-            <div className="mt-2 grid grid-cols-5 gap-2">
-              {PRESET_SIZES.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={size === n}
-                  data-testid={`size-${n}`}
-                  onClick={() => pickSize(n)}
-                  className={`rounded-lg border py-2 text-title ${
-                    size === n ? 'border-ink bg-surface text-ink' : 'border-line text-muted hover:border-ink'
-                  }`}
-                >
-                  {n}
-                </button>
-              ))}
-            </div>
-          </div>
-          {/* Then the scenarios that fit this size (DECISIONS D23). */}
-          <div className="space-y-2 rounded-lg border border-line bg-surface p-3 text-left">
-            <p className="text-label text-muted">Scenario</p>
-            {scenariosFor(size).map((sc) => (
-              <button
-                key={sc.key}
-                type="button"
-                aria-pressed={scenario === sc.key}
-                data-testid={`scenario-${sc.key}`}
-                onClick={() => setScenario(sc.key)}
-                className={`w-full rounded-lg border px-3 py-2.5 text-left ${
-                  scenario === sc.key ? 'border-ink' : 'border-line hover:border-ink'
-                }`}
-              >
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className="text-title text-ink">{sc.name}</span>
-                  <span className="text-label text-muted">{sc.hint}</span>
-                </span>
-                <span className="block text-label text-muted">{sc.blurb}</span>
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            data-testid="create-confirm"
-            onClick={handleCreate}
-            disabled={busy}
-            className="w-full rounded-lg bg-ember px-4 py-3 text-title text-ground disabled:opacity-50"
-          >
-            {busy ? 'Creating…' : 'Create game'}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('choose')}
-            disabled={busy}
-            className="w-full text-label text-muted hover:text-ink"
-          >
-            ← Back
           </button>
         </div>
       )}

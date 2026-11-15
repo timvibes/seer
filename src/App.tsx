@@ -12,13 +12,13 @@ import { useVisibilityRefetch } from './lib/useVisibilityRefetch'
 import { makeLatest } from './lib/latest'
 import { humanCheckToken } from './lib/captcha'
 import type { RoleMap } from './lib/roles'
-import type { ScenarioKey } from './lib/presets'
 import type { ActiveGame } from './types'
 import { Home } from './components/Home'
 import { Lobby } from './components/Lobby'
 import { CardScreen } from './components/CardScreen'
 import { PlayView } from './components/PlayView'
 import { GameOver } from './components/GameOver'
+import { SetupFlow } from './setup/SetupFlow'
 import type { Game } from './types'
 
 function App() {
@@ -27,9 +27,6 @@ function App() {
   const [userId, setUserId] = useState<string | null>(null)
   const [game, setGame] = useState<Game | null>(null)
   const [isHost, setIsHost] = useState(false)
-  // The size the GM picked at creation, to seed the lobby preset (not persisted).
-  const [setupSize, setSetupSize] = useState<number | null>(null)
-  const [setupScenario, setSetupScenario] = useState<ScenarioKey>('standard')
   const [roles, setRoles] = useState<RoleMap>({})
   const [activeGames, setActiveGames] = useState<ActiveGame[]>([])
   // Game refetches can overlap (realtime + wake); only the newest answer applies.
@@ -102,8 +99,6 @@ function App() {
     gameFetch.cancel()
     setGame(null)
     setIsHost(false)
-    setSetupSize(null)
-    setSetupScenario('standard')
   }
 
   async function closeActiveGame(id: string) {
@@ -159,6 +154,12 @@ function App() {
   // pinned to the bottom, so it can't sit in a centred stack under a title (D14).
   // Both the setup (host lobby) and the in-play console use it; every other screen
   // — players, dealing, ended — keeps the centred shell.
+  // The GM's setup is the redesign's walk-through (DECISIONS D27, stage 2): it owns
+  // the whole screen, in its own skin.
+  if (ready && game && isHost && game.status === 'lobby') {
+    return <SetupFlow game={game} roles={roles} onLeave={leave} />
+  }
+
   const fullHeight =
     ready && !!game && isHost && ['lobby', 'dealing', 'in_play'].includes(game.status)
 
@@ -182,11 +183,9 @@ function App() {
           activeGames={activeGames}
           roles={roles}
           onClose={closeActiveGame}
-          onEnter={(g, host, size, scenario) => {
+          onEnter={(g, host) => {
             setGame(g)
             setIsHost(host)
-            setSetupSize(size ?? null)
-            setSetupScenario(scenario ?? 'standard')
           }}
         />
       )}
@@ -196,8 +195,6 @@ function App() {
           game={game}
           isHost={isHost}
           roles={roles}
-          initialSize={setupSize ?? undefined}
-          initialScenario={setupScenario}
           onLeave={leave}
           onQuit={quitCurrentGame}
         />

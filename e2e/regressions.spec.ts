@@ -19,7 +19,7 @@ test("a player screen on the GM's own login shows only that seat's two cards", a
   await gmTab.getByTestId('join-name').fill(NAMES[0])
   await gmTab.getByTestId('join-submit').click()
   for (let i = 1; i < 6; i++) await join(await openPhone(browser), code, NAMES[i], 'qr')
-  await expect(gm.getByTestId('joined-count')).toHaveText('6 joined')
+  await expect(gm.getByTestId('joined-count')).toHaveText('6 of 6 joined')
 
   await gm.getByTestId('deal').click()
   await expect(gm.getByTestId('deal-card')).toHaveCount(12)

@@ -57,14 +57,42 @@ export async function expectInThumbZone(page: Page, button: Locator) {
   expect(box.y, 'button is not in the bottom thumb zone').toBeGreaterThan(height * 0.55)
 }
 
-export async function createGame(gm: Page, size: number, scenario = 'standard'): Promise<string> {
+// Create a game and walk the GM's setup (DECISIONS D27) to "Gather the players":
+// how many → the tale → (optional deck/rule changes) → the usual rules → no guide.
+// `customise` starts on the wolves screen and may move on through the special
+// roles and the house rules; the walk then continues from wherever it left off.
+export async function createGame(
+  gm: Page,
+  size: number,
+  scenario = 'standard',
+  customise?: (gm: Page) => Promise<void>,
+): Promise<string> {
   await gm.goto('/')
   await gm.getByTestId('home-create').click()
-  await gm.getByTestId(`size-${size}`).click()
-  await gm.getByTestId(`scenario-${scenario}`).click()
-  await gm.getByTestId('create-confirm').click()
+  const count = gm.getByTestId('count-value')
+  await expect(count).toBeVisible()
+  const start = Number(await count.textContent())
+  for (let i = start; i < size; i++) await gm.getByTestId('count-plus').click()
+  for (let i = start; i > size; i--) await gm.getByTestId('count-minus').click()
+  await expect(count).toHaveText(String(size))
+  await gm.getByTestId('setup-next').click()
+  await gm.getByTestId(`tale-${scenario}`).click()
+  await gm.getByTestId('setup-next').click()
+  await customise?.(gm)
+  const guide = gm.getByTestId('guide-no')
+  for (let i = 0; i < 4 && !(await guide.isVisible()); i++) await gm.getByTestId('setup-next').click()
+  await guide.click()
+  await gm.getByTestId('setup-next').click()
   const code = (await gm.getByTestId('room-code').textContent())!.trim()
   return code
+}
+
+// On the house rules screen: open the rules and tap a choice until it reads `text`.
+export async function chooseRule(gm: Page, key: string, text: string) {
+  if (await gm.getByTestId('rules-open').isVisible()) await gm.getByTestId('rules-open').click()
+  const rule = gm.getByTestId(`rule-${key}`)
+  for (let i = 0; i < 4 && (await rule.textContent()) !== text; i++) await rule.click()
+  await expect(rule).toHaveText(text)
 }
 
 // Join the way a player types it in, or the way the GM's QR code opens it.
@@ -139,7 +167,7 @@ export async function nightToDawn(gm: Page) {
   throw new Error('The night never reached its resolve step')
 }
 
-// Set up a dealt table and start it: create (size, scenario) → everyone joins →
+// Set up a dealt table and start it: create (size, scenario, setup changes) → everyone joins →
 // deal, redealing until `cast` can be cast from the deal → each cast player makes
 // their card active → start. Returns the pages and the cast.
 export async function playTable<C extends Record<string, DealtPlayer>>(
@@ -148,17 +176,16 @@ export async function playTable<C extends Record<string, DealtPlayer>>(
   scenario: string,
   cast: (deal: DealtPlayer[]) => C | null,
   picks: (c: C) => [DealtPlayer, string][],
-  beforeDeal?: (gm: Page) => Promise<void>, // e.g. customise the deck in the lobby
+  customise?: (gm: Page) => Promise<void>, // deck/rule changes during setup (see createGame)
 ) {
   const gm = await openPhone(browser)
   const phones: Page[] = []
   for (let i = 0; i < size; i++) phones.push(await openPhone(browser))
   const phoneOf = (name: string) => phones[NAMES.indexOf(name)]
 
-  const code = await createGame(gm, size, scenario)
+  const code = await createGame(gm, size, scenario, customise)
   for (let i = 0; i < size; i++) await join(phones[i], code, NAMES[i], 'qr')
-  await expect(gm.getByTestId('joined-count')).toHaveText(`${size} joined`)
-  await beforeDeal?.(gm)
+  await expect(gm.getByTestId('joined-count')).toHaveText(`${size} of ${size} joined`)
   await gm.getByTestId('deal').click()
   await expect(gm.getByTestId('deal-card')).toHaveCount(2 * size)
 

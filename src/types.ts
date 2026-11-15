@@ -38,6 +38,7 @@ export type Role = {
   emoji: string
   team: 'village' | 'werewolf'
   is_special: boolean
+  description: string | null // what the card does, in a sentence or two (migration 0037)
   on_death_fires_on: string[] | null // causes this role's dying ability fires on
   on_death_kind: 'shot' | 'charm_link' | null
 }

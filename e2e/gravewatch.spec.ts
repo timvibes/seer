@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { presetFor, scenariosFor } from '../src/lib/presets.ts'
 import {
+  chooseRule,
   closePhones,
   createGame,
   isWolf,
@@ -110,10 +111,14 @@ for (const joins of ['no_active_wolves', 'all_wolf_cards_dead'] as const) {
       ],
       async (gm: Page) => {
         // Down to one plain Werewolf, and pick the setting under test.
-        await gm.getByRole('button', { name: /Wolves/ }).click()
-        await gm.getByLabel('Decrease').click()
-        await gm.getByRole('button', { name: /Role rules/ }).click()
-        await gm.getByTestId('gargoyle-joins').selectOption(joins)
+        await gm.getByTestId('wolf-minus').click()
+        await gm.getByTestId('setup-next').click() // special roles
+        await gm.getByTestId('setup-next').click() // house rules
+        await chooseRule(
+          gm,
+          'gargoyle_joins_pack',
+          joins === 'no_active_wolves' ? 'Once no other wolf card is active' : 'Once every other wolf card is dead',
+        )
       },
     )
     await nightUntil(gm, 'Wolves')
@@ -182,16 +187,21 @@ test('the Gravekeeper: called on night 1, then learns night 2 that the voted-out
 
 test('role rules appear in setup only for roles in the deck', async ({ browser }) => {
   const gm = await openPhone(browser)
-  await createGame(gm, 8) // Standard: no Gargoyle, no Demon Hunter
-  const rules = gm.getByRole('button', { name: /Role rules/ })
-  await rules.click()
-  await expect(gm.getByText('Forbid Seer + Wolf on one player')).toBeVisible()
-  await expect(gm.getByTestId('gargoyle-joins')).toHaveCount(0)
-  await expect(gm.getByText('Forbid Demon Hunter + Wolf on one player')).toHaveCount(0)
+  // Standard: no Gargoyle, no Demon Hunter
+  await createGame(gm, 8, 'standard', async (gm) => {
+    await gm.getByTestId('setup-next').click() // special roles
+    await gm.getByTestId('setup-next').click() // house rules
+    await gm.getByTestId('rules-open').click()
+    await expect(gm.getByTestId('rule-forbid_seer_wolf')).toBeVisible()
+    await expect(gm.getByTestId('rule-gargoyle_joins_pack')).toHaveCount(0)
+    await expect(gm.getByTestId('rule-forbid_dh_wolf')).toHaveCount(0)
 
-  // Tick the Gargoyle in Wolves → its rule appears under Role rules.
-  await gm.getByRole('button', { name: /Wolves/ }).click()
-  await gm.getByRole('checkbox', { name: /Gargoyle/ }).check()
-  await rules.click()
-  await expect(gm.getByTestId('gargoyle-joins')).toBeVisible()
+    // Put the Gargoyle in the deck → its rule appears in the house rules.
+    await gm.getByRole('button', { name: 'Back to the special roles' }).click()
+    await gm.getByRole('button', { name: 'Back to the wolves' }).click()
+    await gm.getByTestId('card-gargoyle').click()
+    await gm.getByTestId('setup-next').click()
+    await gm.getByTestId('setup-next').click()
+    await expect(gm.getByTestId('rule-gargoyle_joins_pack')).toBeVisible()
+  })
 })

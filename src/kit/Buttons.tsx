@@ -8,17 +8,20 @@ export function MainButton({
   onClick,
   kill,
   disabled,
+  testid,
 }: {
   children: ReactNode
   onClick: () => void
   kill?: boolean
   disabled?: boolean
+  testid?: string // a handle for the automated tests
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
+      data-testid={testid}
       className={`h-[var(--kit-main-h)] rounded px-3 text-[19px] font-bold disabled:opacity-40 ${
         kill ? 'bg-kill text-on-kill' : 'bg-ink text-ground'
       }`}

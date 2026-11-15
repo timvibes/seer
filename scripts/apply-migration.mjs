@@ -7,7 +7,8 @@
 //   node scripts/apply-migration.mjs supabase/migrations/0002_cards.sql
 import { readFileSync } from 'node:fs'
 
-const PROJECT_REF = 'rpxivfwtrifzmmsratvs' // not secret — it's in the project URL
+// not secret — it's in the project URL. PROJECT_REF=<test ref> applies to the test project.
+const PROJECT_REF = process.env.PROJECT_REF ?? 'rpxivfwtrifzmmsratvs'
 
 const tokenPath = new URL('../supabase/.access_token', import.meta.url)
 const token = readFileSync(tokenPath, 'utf8').trim()
