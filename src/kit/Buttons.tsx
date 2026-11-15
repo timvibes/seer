@@ -19,7 +19,7 @@ export function MainButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`h-[58px] rounded px-3 text-[19px] font-bold disabled:opacity-40 ${
+      className={`h-[var(--kit-main-h)] rounded px-3 text-[19px] font-bold disabled:opacity-40 ${
         kill ? 'bg-kill text-on-kill' : 'bg-ink text-ground'
       }`}
     >
@@ -71,7 +71,7 @@ export function ArmButton({
     const t = setTimeout(() => setArmed(false), 4000)
     return () => clearTimeout(t)
   }, [armed])
-  const size = main ? 'h-[58px] text-[19px]' : 'min-h-[50px] text-[17px]'
+  const size = main ? 'h-[var(--kit-main-h)] text-[19px]' : 'min-h-[50px] text-[17px]'
   const look = `${kill ? 'bg-kill text-on-kill' : main ? 'bg-ink text-ground' : 'border border-soft text-ink'}${
     armed ? ' ring-2 ring-ink ring-offset-2 ring-offset-ground' : ''
   }`

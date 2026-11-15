@@ -41,7 +41,15 @@ The source is the private Claude Design canvas https://claude.ai/artifact/PDoCTK
    - The Mayor wears a crown. The role holder being called has a dashed seat. The tapped seat has a bright ring.
    - It shows how many cards are left, never which roles, and only on the GM's screen.
    - After seating, the GM **turns the table** so the person opposite them at the real table is opposite them on screen. Seat numbers stay with the players; turning changes only the view. This is drawn in round 4.
-   - At 12+ players the seats get smaller.
+   - **Small phones (Tim, 2026-11-15):** the circle protects its size and the rest gives way.
+     1. The circle shrinks to fit the screen, but never below a floor where every seat stays a **44 px** thumb target (220 px wide for 8 players, a little more for bigger tables). Under 290 px the centre goes compact: the small lines drop and the big word shrinks.
+     2. When the visible height is under **640 px** (an iPhone SE or mini in Safari), the rest tightens instead:
+        - the line to read goes from 23 to 20 px;
+        - the main button from 58 to 50 px tall;
+        - the moons, the chapter title and the gaps get smaller.
+
+        Medium phones (about 664 px visible) are unchanged.
+     3. Only past that does the middle scroll. On an iPhone SE with Safari's bars showing, that is about 30 px: the card marks under the bottom seat.
 4. **Say / Do / Why (style B).**
    - A **holder line** that **leads with whatever changes what you do** (Tim, round 2):
      - a live call leads with who to watch: "Seat 3 · Cleo holds the Seer";

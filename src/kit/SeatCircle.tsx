@@ -6,14 +6,19 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 // crown. It shows how many cards are left — never roles — and is GM-screen only.
 //
 // It sizes itself: as wide as the column allows (max 360 px), then shrinks until
-// the whole screen fits above the thumb zone, down to 220 px. Under 290 px it is
-// "compact" and the centre should drop its small lines.
+// the whole screen fits above the thumb zone — but never below a floor where every
+// seat stays a 44 px thumb target with room between seats (220 px for up to 8
+// players, a little more for bigger tables). Past the floor the middle scrolls instead; on
+// small phones the rest of the screen tightens first (index.css). Under 290 px it
+// is "compact" and the centre should drop its small lines.
 
 export type CircleSeat = { n: number; cards: 0 | 1 | 2; mayor?: boolean }
 export type SeatLook = 'chosen' | 'holder' | 'cand' | 'spoken' | 'hit'
 
 const MAX = 360
-const MIN = 220
+// The smallest circle where n seats of 44 px fit around the ring with 4 px between
+// them: ring circumference >= n × 48, plus the seat, card marks and margins outside it.
+const floorFor = (n: number) => Math.max(220, Math.ceil((n * 48) / Math.PI + 80))
 
 export function SeatCircle({
   seats,
@@ -58,6 +63,8 @@ export function SeatCircle({
     return () => ro.disconnect()
   }, [])
 
+  const N = seats.length
+  const MIN = Math.min(floorFor(N), MAX, width) // never wider than the column itself
   const D = Math.max(MIN, Math.min(width, MAX) - fit)
 
   // Shrink while the scrolling middle overflows (each pass removes the overflow).
@@ -68,8 +75,7 @@ export function SeatCircle({
     if (over > 0 && D > MIN) setFit((f) => f + over + 4)
   })
 
-  const N = seats.length
-  const t = Math.round((D >= 320 ? 50 : D >= 270 ? 44 : 40) * (N >= 12 ? 0.86 : 1))
+  const t = D >= 320 ? 50 : 44
   const c = D / 2
   const R = D / 2 - t / 2 - 18
   const inner = R - t / 2 - 10
@@ -115,9 +121,10 @@ export function SeatCircle({
   const ringLen = 2 * Math.PI * ringR
 
   return (
-    <div ref={wrap} className="flex w-full justify-center pt-6">
+    <div ref={wrap} className="flex w-full justify-center pt-[var(--kit-circle-pad)]">
       <div
-        className={`relative flex-none ${dimmed ? 'pointer-events-none opacity-45' : ''}`}
+        data-compact={compact}
+        className={`group relative flex-none ${dimmed ? 'pointer-events-none opacity-45' : ''}`}
         style={{ width: D, height: D }}
         role="group"
         aria-label={label}
@@ -241,11 +248,21 @@ function Crown({ x, y }: { x: number; y: number }) {
 }
 
 // Centre pieces: a small line, a hint, a big word or number, a role/name line.
-export const CentreSmall = ({ children }: { children: ReactNode }) => <span className="text-sm text-soft">{children}</span>
-export const CentreHint = ({ children }: { children: ReactNode }) => <span className="text-sm text-muted">{children}</span>
+// On a compact circle the small line and the hint drop out and the rest shrinks,
+// as in the prototypes, so nothing spills over the seats.
+export const CentreSmall = ({ children }: { children: ReactNode }) => (
+  <span className="text-sm text-soft group-data-[compact=true]:hidden">{children}</span>
+)
+export const CentreHint = ({ children }: { children: ReactNode }) => (
+  <span className="text-sm text-muted group-data-[compact=true]:hidden">{children}</span>
+)
 export const CentreBig = ({ children, kill }: { children: ReactNode; kill?: boolean }) => (
-  <span className={`font-title text-[44px] leading-none [font-weight:var(--sk-title-weight)] ${kill ? 'text-kill' : ''}`}>{children}</span>
+  <span
+    className={`font-title text-[44px] leading-none [font-weight:var(--sk-title-weight)] group-data-[compact=true]:text-[30px] ${kill ? 'text-kill' : ''}`}
+  >
+    {children}
+  </span>
 )
 export const CentreRole = ({ children }: { children: ReactNode }) => (
-  <span className="font-tale text-[26px] font-medium leading-tight">{children}</span>
+  <span className="font-tale text-[26px] font-medium leading-tight group-data-[compact=true]:text-[18px]">{children}</span>
 )

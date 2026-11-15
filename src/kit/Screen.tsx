@@ -16,7 +16,7 @@ export function Screen({
   return (
     <div className="mx-auto flex h-dvh w-full max-w-[440px] flex-col bg-[radial-gradient(120%_70%_at_50%_30%,var(--sk-glow)_0%,var(--sk-ground)_70%)] px-4 pb-3 pt-2.5 text-ink">
       {top && <header className="flex flex-none flex-col gap-1.5 pb-2.5">{top}</header>}
-      <main ref={midRef} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pb-2">
+      <main ref={midRef} className="flex min-h-0 flex-1 flex-col gap-[var(--kit-gap)] overflow-y-auto pb-2">
         {children}
       </main>
       {thumb && (
@@ -44,7 +44,7 @@ export function TopBar({
   return (
     <>
       <div className="flex items-center justify-between">
-        <span className="font-title text-[28px] leading-none [font-weight:var(--sk-title-weight)]">{chapter}</span>
+        <span className="font-title text-[length:var(--kit-chapter)] leading-none [font-weight:var(--sk-title-weight)]">{chapter}</span>
         {onMenu && (
           <button
             type="button"
@@ -81,7 +81,7 @@ export function Moons({ count, current }: { count: number; current: number }) {
   const r = 10.5
   const cy = 17
   return (
-    <svg className="block h-[34px] w-full" viewBox={`0 0 ${w} 34`} role="img" aria-label={`Step ${current + 1} of ${count}`}>
+    <svg className="block h-[var(--kit-moons-h)] w-full" viewBox={`0 0 ${w} 34`} role="img" aria-label={`Step ${current + 1} of ${count}`}>
       <defs>
         {Array.from({ length: count }, (_, i) => (
           <clipPath key={i} id={`${id}m${i}`}>
