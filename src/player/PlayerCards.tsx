@@ -6,7 +6,9 @@ import { SCENARIOS } from '../lib/presets'
 import type { RoleMap } from '../lib/roles'
 import type { Card, Game, Player } from '../types'
 import { Screen, PlayerBar } from '../kit/Screen'
-import { Sheet, SheetItem } from '../kit/Sheet'
+import { Sheet, SheetItem, SheetPanel } from '../kit/Sheet'
+import { HouseRules } from '../setup/HouseRules'
+import { gameSettings } from '../lib/settings'
 import { MainButton, AltButton } from '../kit/Buttons'
 import { useSkin, skinFor } from '../kit/skin'
 import { RoleArt } from '../kit/RoleArt'
@@ -33,7 +35,7 @@ export function PlayerCards({
   const [cards, setCards] = useState<Card[]>([])
   const [players, setPlayers] = useState<Player[]>([])
   const [cardFetch] = useState(makeLatest)
-  const [menu, setMenu] = useState<null | 'root' | 'roles'>(null)
+  const [menu, setMenu] = useState<null | 'root' | 'roles' | 'rules'>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -158,8 +160,14 @@ export function PlayerCards({
           {menu === 'root' && (
             <>
               {game.deck && <SheetItem title="Roles in this game" sub="Every card and what it does" onClick={() => setMenu('roles')} />}
+              <SheetItem title="House rules" sub="Timers and special rules" onClick={() => setMenu('rules')} />
               <SheetItem title="Leave for now" sub="Keep your seat: rejoin from the home screen" onClick={onLeave} />
             </>
+          )}
+          {menu === 'rules' && (
+            <SheetPanel title="House rules" onClose={() => setMenu(null)}>
+              <HouseRules deck={game.deck ?? {}} settings={gameSettings(game)} open={false} everything />
+            </SheetPanel>
           )}
           {menu === 'roles' && game.deck && <RolesInGame deck={game.deck} roles={roles} onClose={() => setMenu(null)} />}
         </Sheet>

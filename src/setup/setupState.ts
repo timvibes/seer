@@ -6,7 +6,7 @@ import type { GameSettings, Role } from '../types'
 // Everything chosen lives here, and is kept on this phone so a reload mid-setup
 // continues where the GM was (Tim, 2026-11-15).
 
-export const STEPS = ['count', 'tale', 'wolves', 'specials', 'rules', 'guide', 'gather', 'seats', 'turn', 'intro', 'deal', 'ready'] as const
+export const STEPS = ['count', 'tale', 'wolves', 'specials', 'rules', 'guide', 'gather', 'seats', 'turn', 'intro', 'deal'] as const
 export type Step = (typeof STEPS)[number]
 export const STEP_LABEL: Record<Step, string> = {
   count: 'Players',
@@ -20,7 +20,6 @@ export const STEP_LABEL: Record<Step, string> = {
   turn: 'Turn',
   intro: 'Intro',
   deal: 'Deal',
-  ready: 'Ready',
 }
 export const BACK_TO: Record<Step, string> = {
   count: 'the start',
@@ -34,7 +33,6 @@ export const BACK_TO: Record<Step, string> = {
   turn: 'the seats',
   intro: 'turning the table',
   deal: 'the introduction',
-  ready: 'the deal',
 }
 
 export type Deck = Record<string, number> // role key -> how many in the deck (villagers fill the rest)
@@ -47,7 +45,6 @@ export type SetupState = {
   settings: GameSettings
   rulesOpen: boolean
   firstTime: boolean | null
-  seats: Record<string, string> // seat number -> player id, while seating the table
   turn: number // degrees the GM turned the table (only the view; seats stay with players)
 }
 
@@ -77,7 +74,6 @@ export function freshSetup(n = 8, tale: ScenarioKey = 'standard'): SetupState {
     settings: presetSettings(presetFor(n, tale)),
     rulesOpen: false,
     firstTime: null,
-    seats: {},
     turn: 0,
   }
 }
@@ -174,6 +170,7 @@ export function loadSetup(gameId: string): SetupState | null {
     const raw = localStorage.getItem(key(gameId))
     if (!raw) return null
     const s = { ...freshSetup(), ...(JSON.parse(raw) as Partial<SetupState>) }
+    if ((s.step as string) === 'ready') s.step = 'deal' // merged into the deal screen (2026-11-15)
     return STEPS.includes(s.step) ? s : null
   } catch {
     return null

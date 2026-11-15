@@ -107,6 +107,7 @@ test("a player can't run any GM action", async () => {
     ['record_speaking_round', { p_game_id: gameId, p_data: {} }],
     ['set_game_scenario', { p_game_id: gameId, p_scenario: 'gravewatch' }],
     ['publish_deck', { p_game_id: gameId, p_deck: { werewolf: 2, villager: 6 } }],
+    ['publish_setup', { p_game_id: gameId, p_player_count: 4, p_settings: {} }],
   ]
   for (const [fn, args] of gmActions) {
     const e = await rpcError(anna, fn, args)
@@ -144,6 +145,8 @@ test("a caller with no login can't call anything", async () => {
     ['publish_deck', { p_game_id: gameId, p_deck: { villager: 8 } }],
     ['set_ready', { p_game_id: gameId, p_ready: true }],
     ['clear_ready_on_deal', {}],
+    ['publish_setup', { p_game_id: gameId, p_player_count: 4, p_settings: {} }],
+    ['claim_seat', { p_game_id: gameId, p_seat: 1 }],
   ]
   for (const [fn, args] of all) {
     expect(await rpcError(nobody, fn, args), `${fn} worked without a login`).not.toBeNull()
@@ -151,10 +154,10 @@ test("a caller with no login can't call anything", async () => {
   expect(await snapshot()).toBe(before)
 })
 
-// The setup's public state (migration 0038, DECISIONS D27): the tale reaches phones as
-// soon as the GM confirms it; the deck only when the GM introduces the tale, as counts
-// only, and only a deck that adds up to two cards a player.
-test('the deck reaches phones only when the GM introduces the tale, as counts only', async () => {
+// The setup's public state (migrations 0038/0040, DECISIONS D27): the tale reaches phones
+// as soon as the GM confirms it; the deck only when the GM publishes it (at Gather), as
+// counts only, and only a deck that adds up to two cards a player.
+test('the deck reaches phones only when the GM publishes it, as counts only', async () => {
   const gm = await phone()
   const p1 = await phone()
   const p2 = await phone()
@@ -182,7 +185,7 @@ test('the deck reaches phones only when the GM introduces the tale, as counts on
   // Two players → four cards. Every phone then sees the counts, and nothing else.
   const deck = { werewolf: 1, seer: 1, villager: 2 }
   expect(await rpcError(gm, 'publish_deck', { p_game_id: g.id, p_deck: deck })).toBeNull()
-  expect(await seen(p2)).toEqual({ scenario: 'gravewatch', deck, setup_stage: 'introduced' })
+  expect(await seen(p2)).toEqual({ scenario: 'gravewatch', deck, setup_stage: null })
   const { data: cards } = await p1.from('cards').select('*').eq('game_id', g.id)
   expect(cards ?? []).toHaveLength(0)
 })
@@ -193,6 +196,43 @@ test("a player can't mark themselves ready once the game has started, and outsid
   expect(await rpcError(outsider, 'set_ready', { p_game_id: gameId, p_ready: true })).not.toBeNull()
   expect(await rpcError(anna, 'clear_ready_on_deal', {}), 'the internal trigger was callable').not.toBeNull()
   expect(await snapshot()).toBe(before)
+})
+
+// Players pick their own seat (migration 0040): first come, first served, within the
+// planned seats; only the host may place someone else; nothing after the deal.
+test('seat claims: your own seat only, no doubles, within the plan; the host can fix any', async () => {
+  const gm = await phone()
+  const p1 = await phone()
+  const p2 = await phone()
+  const { data: g, error } = await gm.rpc('create_game')
+  if (error) throw error
+  for (const [i, c] of [p1, p2].entries()) {
+    const e = await rpcError(c, 'join_game', { p_code: g.code, p_display_name: `P${i + 1}` })
+    if (e) throw e
+  }
+  const { data: ps } = await gm.from('players').select('id, display_name').eq('game_id', g.id)
+  const id = Object.fromEntries(ps!.map((p) => [p.display_name, p.id]))
+  const seats = async () =>
+    Object.fromEntries(((await gm.from('players').select('display_name, claimed_seat').eq('game_id', g.id)).data ?? []).map((p) => [p.display_name, p.claimed_seat]))
+
+  expect(await rpcError(p1, 'publish_setup', { p_game_id: g.id, p_player_count: 4, p_settings: {} })).not.toBeNull()
+  expect(await rpcError(gm, 'publish_setup', { p_game_id: g.id, p_player_count: 4, p_settings: { discussion_mode: 'free' } })).toBeNull()
+  expect((await p2.from('games').select('player_count, settings').eq('id', g.id).single()).data).toEqual({
+    player_count: 4,
+    settings: { discussion_mode: 'free' },
+  })
+
+  expect(await rpcError(p1, 'claim_seat', { p_game_id: g.id, p_seat: 2 })).toBeNull()
+  expect((await rpcError(p2, 'claim_seat', { p_game_id: g.id, p_seat: 2 }))?.message).toMatch(/taken/i)
+  expect((await rpcError(p2, 'claim_seat', { p_game_id: g.id, p_seat: 5 }))?.message).toMatch(/no seat/i)
+  expect((await rpcError(p2, 'claim_seat', { p_game_id: g.id, p_seat: 3, p_player_id: id.P1 }))?.message).toMatch(/only the host/i)
+  expect(await seats()).toEqual({ P1: 2, P2: null })
+
+  // The host moves P1 to seat 3, and P2 can then take seat 2.
+  expect(await rpcError(gm, 'claim_seat', { p_game_id: g.id, p_seat: 3, p_player_id: id.P1 })).toBeNull()
+  expect(await rpcError(p2, 'claim_seat', { p_game_id: g.id, p_seat: 2 })).toBeNull()
+  expect(await seats()).toEqual({ P1: 3, P2: 2 })
+  expect(await rpcError(outsider, 'claim_seat', { p_game_id: g.id, p_seat: 1 })).not.toBeNull()
 })
 
 test("a player can't switch their active card once the game has started", async () => {

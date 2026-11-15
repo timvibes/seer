@@ -101,14 +101,16 @@ export function HouseRules({
   settings,
   open,
   onChange,
+  everything,
 }: {
   deck: Deck
   settings: GameSettings
   open: boolean
-  onChange: (s: GameSettings) => void
+  onChange?: (s: GameSettings) => void
+  everything?: boolean // read-only, every rule that applies, grouped (a player's view)
 }) {
   const visible = (r: Rule) => !r.show || r.show(deck, settings)
-  const set = <K extends keyof GameSettings>(k: K, v: GameSettings[K]) => onChange({ ...settings, [k]: v })
+  const set = <K extends keyof GameSettings>(k: K, v: GameSettings[K]) => onChange?.({ ...settings, [k]: v })
   const row = (r: Rule) => (
     <li key={r.key} className="flex min-h-[52px] items-center justify-between gap-3 border-b border-line py-2">
       <span className="text-base text-soft">{r.label}</span>
@@ -156,7 +158,7 @@ export function HouseRules({
     </li>
   )
 
-  if (!open) {
+  if (!open && !everything) {
     const usual = GROUPS.flatMap((g) => g.rules).filter((r) => r.usual && visible(r))
     return <ul className="m-0 flex list-none flex-col border-t border-line p-0">{usual.map(row)}</ul>
   }

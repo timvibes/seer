@@ -10,6 +10,7 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **Change the number of players from anywhere in the setup (Tim, 2026-11-15).** Today: Gather offers a one-tap "make it N players" when a different number turns up. A general +1 / −1 from any step (re-offering only the screens that change: the deck, the seats) would save walking back through the setup.
 - **Turn Vercel's preview protection back on before opening up to a wider crowd (Tim, 2026-11-15).** Vercel Authentication on preview links (Settings → Deployment Protection) was switched **off**, so friends can join redesign test games without a Vercel login.
   - Previews connect only to the **test** database, and their addresses are hard to guess, so the risk is small for now.
   - But anyone with a preview link can open it. Switch it back on, and hand testers Vercel **Share** links instead, once more features land or more people get involved.

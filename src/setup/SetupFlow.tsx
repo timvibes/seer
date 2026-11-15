@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import {
+  claimSeat,
   dealGame,
   fetchPlayers,
   fetchVisibleCards,
   publishDeck,
+  publishSetup,
   setGameScenario,
   setSeatOrder,
   startGame,
@@ -88,17 +90,22 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
     if (mid.current) mid.current.scrollTop = 0
   }, [s.step])
 
-  // Who has joined, live.
+  // Who has joined, and which seats they've tapped, live — with a backstop poll while
+  // gathering and seating, when players are tapping and the GM is watching.
+  const watching = s.step === 'gather' || s.step === 'seats'
   useEffect(() => {
     let on = true
     const load = () => fetchPlayers(game.id).then((p) => on && setPlayers(p))
     load()
     const unsub = subscribeToPlayers(game.id, load)
+    const poll = watching ? setInterval(load, 3000) : undefined
     return () => {
       on = false
       unsub()
+      clearInterval(poll)
     }
-  }, [game.id])
+  }, [game.id, watching])
+  const reloadPlayers = () => fetchPlayers(game.id).then(setPlayers).catch(() => {})
 
   // Once dealt, the deal screens (the GM sees every card; players see only theirs).
   useEffect(() => {
@@ -153,30 +160,35 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
     setS((x) => ({ ...x, deck: { ...x.deck, werewolf: Math.max(0, count(x.deck, 'werewolf') + d) } }))
   }
 
-  // Seating (DESIGN.md §0, the setup): only seats that exist and players still here count.
-  const here = new Set(players.map((p) => p.id))
+  // Seating (DESIGN.md §0, the setup): players tap the number in front of them on their
+  // phones; the GM sees the circle fill and can place or free anyone. The claims live on
+  // the server, so the GM's screen and every phone agree.
   const seatOf: Record<number, string> = {}
-  for (const [k, id] of Object.entries(s.seats)) if (+k <= s.n && here.has(id)) seatOf[+k] = id
+  for (const p of players) if (p.claimed_seat != null && p.claimed_seat <= s.n) seatOf[p.claimed_seat] = p.id
   const seated = new Set(Object.values(seatOf))
   const unseated = players.filter((p) => !seated.has(p.id))
   const nameOf = (id?: string) => players.find((p) => p.id === id)?.display_name ?? ''
-  const setSeats = (seats: Record<number, string>) => setS((x) => ({ ...x, seats: Object.fromEntries(Object.entries(seats)) }))
+  const place = (seat: number | null, playerId: string) => {
+    // Show it at once (quick taps must see the seat filled), then confirm with the server.
+    setPlayers((ps) => ps.map((p) => (p.id === playerId ? { ...p, claimed_seat: seat } : p)))
+    claimSeat(game.id, seat, playerId)
+      .catch((e) => setToast((e as Error).message))
+      .finally(reloadPlayers)
+  }
   // Seating works both ways round: a name then a seat, or a seat then a name.
   const tapName = (id: string) => {
     if (pickSeat) {
-      setSeats({ ...seatOf, [pickSeat]: id })
+      place(pickSeat, id)
       setPickSeat(null)
       setPick(null)
     } else setPick(pick === id ? null : id)
   }
   const tapSeat = (k: number) => {
     if (pick && !seatOf[k]) {
-      setSeats({ ...seatOf, [k]: pick })
+      place(k, pick)
       setPick(null)
     } else if (seatOf[k]) {
-      const next = { ...seatOf }
-      delete next[k]
-      setSeats(next)
+      place(null, seatOf[k])
       setPickSeat(null)
     } else setPickSeat(pickSeat === k ? null : k)
   }
@@ -354,7 +366,17 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
         </>
       )
       main = (
-        <MainButton testid="setup-next" disabled={s.firstTime === null} onClick={() => go('gather')}>
+        <MainButton
+          testid="setup-next"
+          disabled={s.firstTime === null || busy}
+          onClick={() =>
+            // Gathering shows phones the seats to pick from, the house rules and the tale's cards.
+            thenGo('gather', async () => {
+              await publishSetup(game.id, s.n, s.settings)
+              await publishDeck(game.id, fullDeck(s, roles))
+            })
+          }
+        >
           Next: gather the players
         </MainButton>
       )
@@ -363,38 +385,52 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
       const joined = players.length
       const joinUrl = `${window.location.origin}/?code=${game.code}`
       q = 'Gather the players'
-      lead =
-        joined > s.n
-          ? `${joined} players joined, but you set ${s.n}. Go back to the start and change the number of players.`
-          : 'Each player scans the code or opens the app and types it in.'
+      // A different number turned up: offer the matching table size in one tap (it reloads
+      // the recommended deck for that size, so the deck is checked again).
+      const resize = joined !== s.n && joined >= MIN_PLAYERS && joined <= MAX_PLAYERS ? joined : null
+      lead = 'Each player scans the code or opens the app and types it in, then taps the seat number in front of them.'
       body = (
         <>
           <div className="flex items-center gap-4">
             <div className="flex-none rounded-md bg-white p-1.5">
               <QRCodeSVG value={joinUrl} size={112} />
             </div>
-            <div className="flex flex-col gap-0.5">
+            <div className="flex flex-col gap-1">
               <span className="text-sm text-muted">Room code</span>
-              <b data-testid="room-code" className="text-[40px] leading-none tracking-[0.08em] tabular-nums">
+              <b data-testid="room-code" className="text-[36px] leading-none tracking-[0.08em] tabular-nums">
                 {game.code}
               </b>
-              <span data-testid="joined-count" className="text-sm text-muted">
-                {joined} of {s.n} joined
-              </span>
             </div>
           </div>
-          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+          <p data-testid="joined-count" className="m-0 text-[28px] font-bold leading-none tabular-nums">
+            {joined} of {s.n} joined
+          </p>
+          <ol className="m-0 grid list-none grid-cols-2 gap-2 p-0">
             {players.map((p) => (
-              <li key={p.id} className="flex min-h-10 items-center rounded-full border border-line bg-surface px-3.5 py-1.5">
-                {p.display_name}
+              <li key={p.id} className="flex min-h-11 items-center justify-between gap-2 truncate rounded-md border border-line bg-surface px-3 py-2">
+                <span className="truncate">{p.display_name}</span>
+                {p.claimed_seat != null && <span className="flex-none text-sm tabular-nums text-muted">seat {p.claimed_seat}</span>}
               </li>
             ))}
             {Array.from({ length: Math.max(0, s.n - joined) }, (_, k) => (
-              <li key={`w${k}`} className="flex min-h-10 items-center rounded-full border border-dashed border-line px-3.5 py-1.5 text-dim">
+              <li key={`w${k}`} className="flex min-h-11 items-center rounded-md border border-dashed border-line px-3 py-2 text-dim">
                 waiting…
               </li>
             ))}
-          </ul>
+          </ol>
+          {resize && (
+            <button
+              type="button"
+              data-testid="resize"
+              onClick={() => {
+                setS((x) => ({ ...withPreset(x, resize, x.tale), step: 'wolves' }))
+                setToast(`Set to ${resize} players, with the recommended deck: check it again.`)
+              }}
+              className="min-h-11 self-start text-base text-soft underline underline-offset-4"
+            >
+              {joined > s.n ? `${joined} joined: make it ${joined} players` : `Only ${joined}? Make it ${joined} players`}
+            </button>
+          )}
         </>
       )
       main =
@@ -414,7 +450,7 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
       q = 'Seat the table'
       lead = done
         ? 'Everyone has a seat. Tap a seat to free it again.'
-        : 'Tap a name and then their seat, or a seat and then the name. Seat 1 is anyone; go round from there.'
+        : 'Players tap their seat number on their phones. Or tap a name and then their seat, or a seat and then the name.'
       body = (
         <>
           {!done && (
@@ -535,22 +571,28 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
       )
       break
     case 'deal': {
-      // Every hand, for the GM's eyes only; the top card first, live as players choose.
+      // Every hand, for the GM's eyes only, top card first and live as players choose,
+      // with a tick for each player who is ready (one screen: Tim, 2026-11-15).
       const bySeat = [...players].sort((a, b) => (a.seat ?? 99) - (b.seat ?? 99))
+      const ready = players.filter((p) => p.ready)
+      const all = players.length > 0 && ready.length === players.length
       q = 'Deal and check'
       lead = (
         <>
-          <b className="text-ink">For your eyes only.</b> Every player’s two cards, top card first. They choose which one is on top.
+          <b className="text-ink">For your eyes only.</b> Every player’s two cards, top card first. Each player puts a card on top and taps “I’m ready”.
         </>
       )
       body = (
         <>
+          <p className="m-0 text-[28px] font-bold leading-none tabular-nums">
+            <span data-testid="ready-count">{ready.length}</span> of {players.length} ready
+          </p>
           <ul className="m-0 flex list-none flex-col border-t border-line p-0">
             {bySeat.map((p) => {
               const hand = cards.filter((c) => c.player_id === p.id).sort((a, b) => Number(b.is_active) - Number(a.is_active))
               return (
-                <li key={p.id} data-testid="deal-player" data-name={p.display_name} data-seat={p.seat} className="flex gap-3 border-b border-line py-2.5 text-base">
-                  <span className="w-[70px] flex-none tabular-nums text-muted">Seat {p.seat}</span>
+                <li key={p.id} data-testid="deal-player" data-name={p.display_name} data-seat={p.seat} data-ready={p.ready} className="flex items-center gap-3 border-b border-line py-2.5 text-base">
+                  <span className="w-[62px] flex-none tabular-nums text-muted">Seat {p.seat}</span>
                   <span className="min-w-0 flex-1">
                     {p.display_name} ·{' '}
                     {hand.map((c, k) => (
@@ -562,6 +604,9 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
                       </span>
                     ))}
                   </span>
+                  <span aria-label={p.ready ? 'ready' : 'choosing'} className={`flex size-7 flex-none items-center justify-center rounded-full text-sm font-bold ${p.ready ? 'bg-ink text-ground' : 'border border-dashed border-line'}`}>
+                    {p.ready ? '✓' : ''}
+                  </span>
                 </li>
               )
             })}
@@ -569,43 +614,8 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
           {dealError && <p className="m-0 text-soft">{dealError}</p>}
         </>
       )
-      main = (
-        <MainButton testid="setup-next" onClick={() => go('ready')}>
-          Begin: players choose their card
-        </MainButton>
-      )
-      alt = (
-        <AltButton onClick={deal} disabled={dealing}>
-          <span data-testid="redeal">{dealing ? 'Redealing…' : 'Redeal'}</span>
-        </AltButton>
-      )
-      break
-    }
-    case 'ready': {
-      const ready = players.filter((p) => p.ready)
-      const all = players.length > 0 && ready.length === players.length
-      const seatOfPlayer = (k: number) => players.find((p) => p.seat === k)
-      q = 'Players choose their card'
-      lead = 'Each player picks the card on top, then taps “I’m ready”. They can un-ready to change it until you start the night.'
-      body = (
-        <SeatCircle
-          seats={circleSeats}
-          noCards
-          turn={s.turn}
-          name={(k) => seatOfPlayer(k)?.display_name ?? ''}
-          look={(k) => (seatOfPlayer(k)?.ready ? 'chosen' : undefined)}
-          centre={
-            <>
-              <span data-testid="ready-count" className="text-[36px] font-bold leading-none tabular-nums">
-                {ready.length}
-              </span>
-              <Hint>of {players.length} ready</Hint>
-            </>
-          }
-        />
-      )
       main = all ? (
-        <MainButton testid="start-game" disabled={busy} onClick={() => thenGo('ready', () => startGame(game.id))}>
+        <MainButton testid="start-game" disabled={busy} onClick={() => thenGo('deal', () => startGame(game.id))}>
           Night falls
         </MainButton>
       ) : (
@@ -613,10 +623,17 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
           Waiting for {players.length - ready.length} more…
         </MainButton>
       )
-      alt = all ? null : (
-        <AltButton disabled={busy} onClick={() => thenGo('ready', () => startGame(game.id))}>
-          <span data-testid="start-game">Start anyway</span>
-        </AltButton>
+      alt = (
+        <>
+          {!all && (
+            <AltButton disabled={busy} onClick={() => thenGo('deal', () => startGame(game.id))}>
+              <span data-testid="start-game">Start anyway</span>
+            </AltButton>
+          )}
+          <button type="button" data-testid="redeal" onClick={deal} disabled={dealing} className="h-10 text-base text-muted disabled:opacity-40">
+            {dealing ? 'Redealing…' : 'Redeal'}
+          </button>
+        </>
       )
       break
     }

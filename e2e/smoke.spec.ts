@@ -69,14 +69,23 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
     await snap('Lobby', { GM: gm, [NAMES[0]]: phones[0] })
   })
 
-  await test.step('GM seats the table; every phone shows its own seat', async () => {
+  await test.step('half the players tap their own seat, the GM seats the rest; every phone shows its seat', async () => {
+    // Players 1, 3, 5, 7 tap the number in front of them on their phones…
+    for (let i = 0; i < SIZE; i += 2) {
+      await phones[i].getByTestId(`pick-seat-${i + 1}`).click()
+      await expect(phones[i].getByTestId('lobby-waiting')).toHaveText(`You picked seat ${i + 1}`)
+    }
+    // …a seat someone holds can't be taken (it's greyed out on the others' phones)…
+    await expect(phones[1].getByTestId('pick-seat-1')).toBeDisabled()
+    // …and the GM seats the others, in join order, into the gaps.
     await gm.getByTestId('setup-next').click()
     const chips = gm.getByTestId('seat-chip')
-    for (let seat = 1; seat <= SIZE; seat++) {
+    await expect(chips).toHaveCount(SIZE / 2)
+    for (let i = 1; i < SIZE; i += 2) {
       await chips.first().click()
-      await gm.locator(`[data-seat="${seat}"]`).click()
-      await expect(chips).toHaveCount(SIZE - seat)
+      await gm.locator(`[data-seat="${i + 1}"]`).click()
     }
+    await expect(chips).toHaveCount(0)
     await gm.getByTestId('setup-next').click() // confirms the seats → turn the table
     for (let i = 0; i < SIZE; i++) {
       await expect(phones[i].getByTestId('lobby-waiting')).toHaveText(`You sit in seat ${i + 1}`)
@@ -106,7 +115,7 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
       const roles = await hand.evaluateAll((els) => els.map((e) => e.getAttribute('data-role')).sort())
       expect(roles, `${p.name}'s phone shows the wrong cards`).toEqual(p.cards.map((c) => c.role).sort())
     }
-    await expectInThumbZone(gm, gm.getByTestId('setup-next'))
+    await expectInThumbZone(gm, gm.getByTestId('start-game'))
     return deal
   })
 
@@ -145,7 +154,6 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
   })
 
   await test.step(`everyone taps "I'm ready" (one changes their mind and back); the GM sees 8 of 8`, async () => {
-    await gm.getByTestId('setup-next').click() // Begin: players choose their card
     await expect(gm.getByTestId('ready-count')).toHaveText('0')
     for (const phone of phones) await phone.getByTestId('ready').click()
     await expect(gm.getByTestId('ready-count')).toHaveText(String(SIZE))

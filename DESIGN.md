@@ -145,7 +145,7 @@ Prototype: https://claude.ai/artifact/H3pRJ3UrLFLNpFesSKVXXd · source `design/p
 
 Prototype: https://claude.ai/artifact/YBfyz42MFfEKAqwH2hbGTe · source `design/prototypes/setup.html`. Deck comparison: https://claude.ai/artifact/8YkwcPs3DT4aCMvXUVxjVk.
 
-- **One question per screen:** Players → Tale → Wolves → Special roles → House rules → First time? → Gather → Seats → Turn → **Introduce the tale** → Deal → Ready.
+- **One question per screen:** Players → Tale → Wolves → Special roles → House rules → First time? → Gather → Seats → Turn → **Introduce the tale** → Deal (with ready). Eleven steps since 2026-11-15, when the ready screen merged into the deal.
 - **Introduce the tale (Tim, round 4):**
   - after everyone has joined and been seated, just before the deal, the GM reads a generated line: "In this village hide 3 wolves: 2 Werewolves and a Gargoyle. Watching over the village: the Seer, … Everyone else is a Villager.";
   - the deck is shown as read-only mini cards, with a tap showing what each one does;
@@ -176,7 +176,7 @@ Prototype: https://claude.ai/artifact/YBfyz42MFfEKAqwH2hbGTe · source `design/p
   - **"Deal and check"** lists every hand by seat, top card first in bold, updating live as players swap.
   - **After the deal there is no Back:** Redeal is the one way to change the deal.
   - **"I'm ready" is a mark on the player's own row.** Only their own phone can set it, and only while cards are being chosen. A redeal clears everyone's mark.
-  - **The ready screen:** "Night falls" once all are ready; otherwise "Waiting for N more…" plus **Start anyway**.
+  - ~~The ready screen~~ (merged into the deal, see 2d below).
   - **While players choose, the GM's phone re-checks every 3 seconds**, as well as listening for live updates, because live updates can arrive late when many phones are busy. A player's phone fetches its own fresh state after every tap.
 - **"First time running a game?"** — Yes switches on Guide me.
 - **Seats work both ways round** (Tim, round 4):
@@ -185,6 +185,21 @@ Prototype: https://claude.ai/artifact/YBfyz42MFfEKAqwH2hbGTe · source `design/p
   - tapping a filled seat frees it.
 - **Turning the table** is kept as its own step: drag the circle (it snaps to a seat) or use ↺ ↻ in the centre. Seat numbers stay with the players.
 - **I'm ready (new):** players tap "I'm ready" after choosing their top card and can un-ready until the night starts. The GM sees "5 of 8 ready" and can **Start anyway**.
+
+- **Changed after Tim's test (stage 2d, 2026-11-15)** (migration 0040):
+  - **Gather:**
+    - "6 of 8 joined" in large type under the room code;
+    - the players as a two-column list, with empty "waiting…" slots and each player's picked seat;
+    - when a different number turns up (6–10), a one-tap **"make it N players"**. It reloads that size's recommended deck and goes back to the wolves to check it.
+  - **Players pick their own seat** (at the table the numbers are laid out in front of everyone):
+    - from Gather on, each phone shows "Pick your seat": the numbers 1–N, with taken ones greyed out and the holder's name;
+    - first come, first served (the server refuses doubles), and a player can change or clear their pick;
+    - the GM's Seats screen fills live from the picks. The GM can still place anyone (name then seat, or seat then name) or free a seat, and confirms the seats as before.
+  - **While players wait:** from Gather on, phones show the tale's cards and the house rules (the menu gains **House rules**). "Introduce the tale" stays the GM's read-aloud moment. Public, as before: counts and settings only, never who holds what.
+  - **Deal and check + ready are one screen:**
+    - every hand by seat, with a ✓ for each player who is ready and "5 of 8 ready" on top;
+    - **Night falls** once all are ready, otherwise **Start anyway**;
+    - **Redeal** underneath.
 
 ### The player's phone and the end of the game (round 5, settled 2026-11-14)
 

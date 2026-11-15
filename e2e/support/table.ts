@@ -104,10 +104,9 @@ export async function seatAndDeal(gm: Page, size: number) {
   await gm.getByTestId('deal').click()
 }
 
-// From "Deal and check" to Night 1: begin the choosing, then start (with everyone
-// ready that's "Night falls", otherwise "Start anyway" — both carry start-game).
+// From "Deal and check" to Night 1 (with everyone ready that's "Night falls",
+// otherwise "Start anyway" — both carry start-game).
 export async function beginNight(gm: Page) {
-  await gm.getByTestId('setup-next').click() // → players choose their card
   await gm.getByTestId('start-game').click()
 }
 

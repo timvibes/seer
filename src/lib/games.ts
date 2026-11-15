@@ -88,6 +88,20 @@ export async function publishDeck(gameId: string, deck: Record<string, number>):
   if (error) throw error
 }
 
+// Host: the plan, published when the players gather — how many seats, and the house
+// rules — so phones can offer seat numbers and show the rules (migration 0040).
+export async function publishSetup(gameId: string, playerCount: number, settings: GameSettings): Promise<void> {
+  const { error } = await supabase.rpc('publish_setup', { p_game_id: gameId, p_player_count: playerCount, p_settings: settings })
+  if (error) throw error
+}
+
+// Claim a seat (null clears it). A player claims their own; the host may place any
+// player by passing their id (migration 0040). First come, first served.
+export async function claimSeat(gameId: string, seat: number | null, playerId?: string): Promise<void> {
+  const { error } = await supabase.rpc('claim_seat', { p_game_id: gameId, p_seat: seat, p_player_id: playerId ?? null })
+  if (error) throw error
+}
+
 // A player marks themselves ready (or not) after choosing their top card — only
 // while the cards are being chosen (migration 0039).
 export async function setReady(gameId: string, ready: boolean): Promise<void> {

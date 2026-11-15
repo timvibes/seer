@@ -36,6 +36,7 @@ export type Game = {
   scenario: 'standard' | 'blood_moon' | 'gravewatch' | null
   deck: Record<string, number> | null
   setup_stage: 'seated' | 'introduced' | null
+  player_count: number | null // the seats the GM planned, public from Gather on (migration 0040)
 }
 
 export type Role = {
@@ -60,6 +61,7 @@ export type Player = {
   display_name: string
   seat: number | null // the number they're known by at the table
   ready: boolean // "I'm ready" after choosing their top card (migration 0039); a redeal clears it
+  claimed_seat: number | null // the seat number they tapped, or the GM gave them, while gathering (0040)
   created_at: string
 }
 
