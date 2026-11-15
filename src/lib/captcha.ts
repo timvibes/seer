@@ -36,8 +36,13 @@ function loadTurnstile(): Promise<Turnstile> {
 
 // A one-time token proving a human is here, or undefined where no check is needed
 // (test mode). Renders into `el`, which shows a checkbox only if Cloudflare asks.
+//
+// Vercel preview builds (D27) set VITE_HUMAN_CHECK=off: the widget only accepts our
+// live domain, and previews use the test project, which doesn't require the check.
+// Turning it off can't weaken the live site — its Supabase rejects sign-ins without
+// a valid token whatever the app sends.
 export async function humanCheckToken(el: HTMLElement): Promise<string | undefined> {
-  if (import.meta.env.MODE === 'test') return undefined
+  if (import.meta.env.MODE === 'test' || import.meta.env.VITE_HUMAN_CHECK === 'off') return undefined
   const turnstile = await loadTurnstile()
   return new Promise((resolve, reject) => {
     turnstile.render(el, {
