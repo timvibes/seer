@@ -47,6 +47,8 @@ export type SetupState = {
   settings: GameSettings
   rulesOpen: boolean
   firstTime: boolean | null
+  seats: Record<string, string> // seat number -> player id, while seating the table
+  turn: number // degrees the GM turned the table (only the view; seats stay with players)
 }
 
 export const MIN_PLAYERS = 6
@@ -75,6 +77,8 @@ export function freshSetup(n = 8, tale: ScenarioKey = 'standard'): SetupState {
     settings: presetSettings(presetFor(n, tale)),
     rulesOpen: false,
     firstTime: null,
+    seats: {},
+    turn: 0,
   }
 }
 
@@ -107,6 +111,14 @@ export const wolfRoles = (roles: RoleMap) =>
 export const specialRoles = (roles: RoleMap) =>
   Object.values(roles).filter((r) => r.team === 'village' && r.is_special).sort(byOrder(SPECIAL_ORDER))
 
+// The roles in a deck, in the order every screen shows them: wolves, special roles,
+// then any other card (the Villager) last.
+export function deckOrder(roles: RoleMap, deck: Record<string, number>): Role[] {
+  const shown = [...wolfRoles(roles), ...specialRoles(roles)]
+  const rest = Object.values(roles).filter((r) => !shown.includes(r))
+  return [...shown, ...rest].filter((r) => (deck[r.key] ?? 0) > 0)
+}
+
 export const count = (d: Deck, k: string) => d[k] ?? 0
 export function tally(s: SetupState, roles: RoleMap) {
   const wolves = wolfRoles(roles).reduce((a, r) => a + count(s.deck, r.key), 0)
@@ -123,13 +135,45 @@ export function chosenCards(s: SetupState): string[] {
   return Object.entries(s.deck).flatMap(([k, n]) => Array<string>(Math.max(0, n)).fill(k))
 }
 
+// The whole deck as phones see it: role counts plus the Villagers (two cards a player).
+export function fullDeck(s: SetupState, roles: RoleMap): Record<string, number> {
+  const d: Record<string, number> = {}
+  for (const [k, n] of Object.entries(s.deck)) if (n > 0) d[k] = n
+  d.villager = tally(s, roles).villagers
+  return d
+}
+
+// The line the GM reads to introduce the tale (DESIGN.md §0, the setup), e.g.
+// "In this village hide 3 wolves: 2 Werewolves and a Gargoyle. Watching over the
+// village: the Seer, the Witch and the Hunter. Everyone else is a Villager."
+export function introLine(s: SetupState, roles: RoleMap): string {
+  const join = (a: string[]) => (a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}` : (a[0] ?? ''))
+  const wolves = wolfRoles(roles).filter((r) => count(s.deck, r.key) > 0)
+  const specials = specialRoles(roles).filter((r) => count(s.deck, r.key) > 0)
+  const nWolves = wolves.reduce((a, r) => a + count(s.deck, r.key), 0)
+  const wolfWords = wolves.map((r) => {
+    const k = count(s.deck, r.key)
+    return k > 1 ? `${k} ${r.name === 'Werewolf' ? 'Werewolves' : `${r.name}s`}` : `a ${r.name}`
+  })
+  const parts = [
+    nWolves === 0
+      ? 'In this village hide no wolves.'
+      : nWolves === 1
+        ? `In this village hides one wolf: ${wolfWords[0]}.`
+        : `In this village hide ${nWolves} wolves: ${join(wolfWords)}.`,
+    specials.length ? `Watching over the village: ${join(specials.map((r) => `the ${r.name}`))}.` : '',
+    'Everyone else is a Villager.',
+  ]
+  return `“${parts.filter(Boolean).join(' ')}”`
+}
+
 // ── kept on this phone, per game ──
 const key = (gameId: string) => `seer.setup.${gameId}`
 export function loadSetup(gameId: string): SetupState | null {
   try {
     const raw = localStorage.getItem(key(gameId))
     if (!raw) return null
-    const s = JSON.parse(raw) as SetupState
+    const s = { ...freshSetup(), ...(JSON.parse(raw) as Partial<SetupState>) }
     return STEPS.includes(s.step) ? s : null
   } catch {
     return null

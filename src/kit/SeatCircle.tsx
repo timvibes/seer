@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode, type PointerEvent } from 'react'
 
 // The seat circle (DESIGN.md §0, the kit): the table as it really sits, numbers
 // only. Two card marks outside each seat (a lost card is an outline with a red
@@ -13,7 +13,7 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 // is "compact" and the centre should drop its small lines.
 
 export type CircleSeat = { n: number; cards: 0 | 1 | 2; mayor?: boolean }
-export type SeatLook = 'chosen' | 'holder' | 'cand' | 'spoken' | 'hit'
+export type SeatLook = 'chosen' | 'holder' | 'cand' | 'spoken' | 'hit' | 'empty'
 
 const MAX = 360
 // The smallest circle where n seats of 44 px fit around the ring with 4 px between
@@ -30,7 +30,10 @@ export function SeatCircle({
   arrow,
   ring,
   turn = 0,
+  onTurnEnd,
   dimmed,
+  name,
+  noCards,
   label = 'The table',
 }: {
   seats: CircleSeat[]
@@ -42,13 +45,19 @@ export function SeatCircle({
   arrow?: { dir: 1 | -1; from?: number } // speaking order; `from` = the first speaker's seat
   ring?: number | null // 0..1 left on the speaker's countdown (a draining ring), null = none
   turn?: number // degrees the GM has turned the table (seat numbers stay with players)
+  onTurnEnd?: (turn: number) => void // makes the table draggable; called with the new turn, snapped to a seat
   dimmed?: boolean // an act-it-out call: nothing to tap
+  name?: (n: number) => string // a player's name outside their seat (the setup only)
+  noCards?: boolean // before the deal: no card marks
   label?: string
 }) {
   const id = useId().replace(/:/g, '')
   const wrap = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(MAX)
   const [fit, setFit] = useState(0)
+  // Turning the table by dragging: the angle moved so far, while a finger is down.
+  const [drag, setDrag] = useState(0)
+  const dragFrom = useRef<number | null>(null)
 
   // Follow the column's width, and start fitting afresh when the screen resizes.
   useLayoutEffect(() => {
@@ -77,10 +86,11 @@ export function SeatCircle({
 
   const t = D >= 320 ? 50 : 44
   const c = D / 2
-  const R = D / 2 - t / 2 - 18
+  const R = D / 2 - t / 2 - (name ? 26 : 18)
   const inner = R - t / 2 - 10
   const compact = D < 290
-  const angle = (n: number) => ((-90 + (360 * (n - 1)) / N + turn) * Math.PI) / 180
+  const spin = turn + drag
+  const angle = (n: number) => ((-90 + (360 * (n - 1)) / N + spin) * Math.PI) / 180
   const at = (n: number, r: number): [number, number] => [c + r * Math.cos(angle(n)), c + r * Math.sin(angle(n))]
 
   // The speaking-order arrow: leaves the first speaker's seat and curves the way the
@@ -90,7 +100,7 @@ export function SeatCircle({
     const r = inner - 9
     const pt = (deg: number) => [c + r * Math.cos((deg * Math.PI) / 180), c + r * Math.sin((deg * Math.PI) / 180)]
     const a0 = arrow.from
-      ? -90 + (360 * (arrow.from - 1)) / N + turn + arrow.dir * 6
+      ? -90 + (360 * (arrow.from - 1)) / N + spin + arrow.dir * 6
       : arrow.dir === 1
         ? -150
         : -30
@@ -120,14 +130,48 @@ export function SeatCircle({
   const ringR = inner - 4
   const ringLen = 2 * Math.PI * ringR
 
+  // Drag anywhere on the table (not on a tappable seat) to turn it; it snaps to a seat.
+  const pointerAngle = (e: PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    return (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI
+  }
+  const turning = onTurnEnd
+    ? {
+        onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
+          if ((e.target as HTMLElement).closest('button:not([disabled])')) return
+          dragFrom.current = pointerAngle(e)
+          e.currentTarget.setPointerCapture(e.pointerId)
+        },
+        onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
+          if (dragFrom.current === null) return
+          let d = pointerAngle(e) - dragFrom.current
+          if (d > 180) d -= 360
+          if (d < -180) d += 360
+          setDrag(d)
+        },
+        onPointerUp: () => {
+          if (dragFrom.current === null) return
+          dragFrom.current = null
+          const step = 360 / N
+          setDrag(0)
+          onTurnEnd(Math.round((turn + drag) / step) * step)
+        },
+        onPointerCancel: () => {
+          dragFrom.current = null
+          setDrag(0)
+        },
+      }
+    : {}
+
   return (
     <div ref={wrap} className="flex w-full justify-center pt-[var(--kit-circle-pad)]">
       <div
         data-compact={compact}
-        className={`group relative flex-none ${dimmed ? 'pointer-events-none opacity-45' : ''}`}
+        className={`group relative flex-none ${dimmed ? 'pointer-events-none opacity-45' : ''} ${onTurnEnd ? 'cursor-grab touch-none' : ''}`}
         style={{ width: D, height: D }}
         role="group"
         aria-label={label}
+        {...turning}
       >
         <svg width={D} height={D} aria-hidden="true" className="absolute left-0 top-0">
           <defs>
@@ -173,6 +217,8 @@ export function SeatCircle({
           const [x, y] = at(s.n, R)
           const seatCls = out
             ? 'border border-surface bg-transparent text-dim'
+            : looks.includes('empty') && !looks.includes('chosen')
+              ? 'border-[1.5px] border-dashed border-line bg-transparent text-dim'
             : looks.includes('chosen')
               ? 'border-[3px] border-ink bg-raised'
               : looks.includes('holder')
@@ -188,6 +234,7 @@ export function SeatCircle({
             <span key={s.n}>
               <button
                 type="button"
+                data-seat={s.n}
                 disabled={!can}
                 onClick={() => onTap?.(s.n)}
                 aria-pressed={looks.includes('chosen')}
@@ -206,7 +253,15 @@ export function SeatCircle({
                   </svg>
                 )}
               </button>
-              {!out && (
+              {name?.(s.n) && (
+                <span
+                  className="pointer-events-none absolute w-16 truncate text-center text-[13px] text-muted"
+                  style={{ left: at(s.n, R + t / 2 + 13)[0] - 32, top: at(s.n, R + t / 2 + 13)[1] - 9 }}
+                >
+                  {name(s.n)}
+                </span>
+              )}
+              {!out && !noCards && (
                 <>
                   <span className="absolute h-[13px] w-[9px] rounded-[1.5px] bg-soft" style={{ left: ox - 10.5, top: oy - 6.5 }} />
                   <span

@@ -165,6 +165,12 @@ Prototype: https://claude.ai/artifact/YBfyz42MFfEKAqwH2hbGTe · source `design/p
     - **"Change the rules":** opens **every** setting the old lobby had, grouped The day / The night / The deal / Winning. A card's own rules show only while that card is in the deck.
     - **Day discussion:** shown as two numbers, time per speaker and time for the whole round. That is how the app has always worked; the prototype's "then 2:00 free" was never a real setting.
   - **What each card does** (the press-and-hold sheet) comes from a `description` column on the roles table (migration 0037), since roles are data (D6).
+- **As built (stage 2b, 2026-11-15): what phones learn, and when** (migration 0038, all public):
+  - **The tale:** when the GM confirms it. Phones wear its look from then on.
+  - **Their seat and neighbours:** when the GM confirms the seats.
+  - **The deck's counts:** when the GM moves on to "Introduce the tale". The server only accepts a deck that adds up to two cards a player.
+  - Players' join screens stay in the house look, because a phone doesn't know the tale until it has joined.
+  - Seating instructions in the circle ("Tap a name or a seat") stay visible on a compact circle, unlike the night's small lines.
 - **"First time running a game?"** — Yes switches on Guide me.
 - **Seats work both ways round** (Tim, round 4):
   - tap a name and then the seat; or

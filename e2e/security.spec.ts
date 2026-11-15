@@ -21,7 +21,7 @@ let ids: Record<string, string> // display name -> player id
 async function snapshot() {
   const { data: g } = await host
     .from('games')
-    .select('status, phase_kind, phase_number, committed_seq, mayor_player_id, host_user_id, result')
+    .select('status, phase_kind, phase_number, committed_seq, mayor_player_id, host_user_id, result, scenario, deck, setup_stage')
     .eq('id', gameId)
     .single()
   const { data: cards } = await host
@@ -105,6 +105,8 @@ test("a player can't run any GM action", async () => {
     ['close_game', { p_game_id: gameId }],
     ['set_seat_order', { p_game_id: gameId, p_player_ids: Object.values(ids).reverse() }],
     ['record_speaking_round', { p_game_id: gameId, p_data: {} }],
+    ['set_game_scenario', { p_game_id: gameId, p_scenario: 'gravewatch' }],
+    ['publish_deck', { p_game_id: gameId, p_deck: { werewolf: 2, villager: 6 } }],
   ]
   for (const [fn, args] of gmActions) {
     const e = await rpcError(anna, fn, args)
@@ -138,11 +140,49 @@ test("a caller with no login can't call anything", async () => {
     ['record_death', { p_game: gameId, p_player: ids.Ben, p_cause: 'day_vote' }],
     ['materialize_game', { p_game_id: gameId, p_seq: 1 }],
     ['is_game_member', { g: gameId }],
+    ['set_game_scenario', { p_game_id: gameId, p_scenario: 'gravewatch' }],
+    ['publish_deck', { p_game_id: gameId, p_deck: { villager: 8 } }],
   ]
   for (const [fn, args] of all) {
     expect(await rpcError(nobody, fn, args), `${fn} worked without a login`).not.toBeNull()
   }
   expect(await snapshot()).toBe(before)
+})
+
+// The setup's public state (migration 0038, DECISIONS D27): the tale reaches phones as
+// soon as the GM confirms it; the deck only when the GM introduces the tale, as counts
+// only, and only a deck that adds up to two cards a player.
+test('the deck reaches phones only when the GM introduces the tale, as counts only', async () => {
+  const gm = await phone()
+  const p1 = await phone()
+  const p2 = await phone()
+  const { data: g, error } = await gm.rpc('create_game')
+  if (error) throw error
+  for (const [i, c] of [p1, p2].entries()) {
+    const e = await rpcError(c, 'join_game', { p_code: g.code, p_display_name: `P${i + 1}` })
+    if (e) throw e
+  }
+  const seen = async (c: SupabaseClient) =>
+    (await c.from('games').select('scenario, deck, setup_stage').eq('id', g.id).single()).data!
+
+  expect(await seen(p1)).toEqual({ scenario: null, deck: null, setup_stage: null })
+  expect(await rpcError(gm, 'set_game_scenario', { p_game_id: g.id, p_scenario: 'gravewatch' })).toBeNull()
+  expect((await seen(p1)).scenario).toBe('gravewatch')
+  expect((await seen(p1)).deck).toBeNull()
+
+  // Refused: an unknown tale, the wrong number of cards, a made-up role, half a card.
+  expect((await rpcError(gm, 'set_game_scenario', { p_game_id: g.id, p_scenario: 'pirates' }))?.message).toMatch(/unknown tale/i)
+  for (const bad of [{ werewolf: 1, villager: 1 }, { werewolf: 1, wizard: 1, villager: 2 }, { werewolf: 1.5, villager: 2.5 }]) {
+    expect(await rpcError(gm, 'publish_deck', { p_game_id: g.id, p_deck: bad }), JSON.stringify(bad)).not.toBeNull()
+  }
+  expect((await seen(p2)).deck).toBeNull()
+
+  // Two players → four cards. Every phone then sees the counts, and nothing else.
+  const deck = { werewolf: 1, seer: 1, villager: 2 }
+  expect(await rpcError(gm, 'publish_deck', { p_game_id: g.id, p_deck: deck })).toBeNull()
+  expect(await seen(p2)).toEqual({ scenario: 'gravewatch', deck, setup_stage: 'introduced' })
+  const { data: cards } = await p1.from('cards').select('*').eq('game_id', g.id)
+  expect(cards ?? []).toHaveLength(0)
 })
 
 test("a player can't switch their active card once the game has started", async () => {

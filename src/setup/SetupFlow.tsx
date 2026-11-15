@@ -1,15 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { dealGame, fetchPlayers, subscribeToPlayers } from '../lib/games'
+import { dealGame, fetchPlayers, publishDeck, setGameScenario, setSeatOrder, subscribeToPlayers } from '../lib/games'
 import { SCENARIOS, scenariosFor, type ScenarioKey } from '../lib/presets'
 import type { RoleMap } from '../lib/roles'
 import type { Game, Player } from '../types'
 import { Screen, TopBar } from '../kit/Screen'
 import { MainButton, BackButton } from '../kit/Buttons'
 import { Sheet, SheetItem } from '../kit/Sheet'
-import { setGuide } from '../kit/Say'
+import { setGuide, Say } from '../kit/Say'
+import { SeatCircle } from '../kit/SeatCircle'
 import { useSkin, skinFor } from '../kit/skin'
-import { DeckGrid } from './DeckGrid'
+import { DeckGrid, IntroGrid } from './DeckGrid'
 import { HouseRules } from './HouseRules'
 import {
   STEPS,
@@ -28,14 +29,16 @@ import {
   tally,
   canAddCard,
   chosenCards,
+  fullDeck,
+  introLine,
   loadSetup,
   saveSetup,
 } from './setupState'
 
 // The GM's setup walk-through (DESIGN.md §0, the setup; DECISIONS D27 stage 2a):
 // one question per screen, in the house look until the tale is confirmed.
-// Stage 2a ends at Gather; seats, turning, the introduction and the new deal/ready
-// screens follow in 2b/2c — until then Gather deals straight into today's card screen.
+// Stage 2b ends at "Introduce the tale"; the new deal/ready screens follow in 2c —
+// until then the introduction deals straight into today's card screen.
 
 // What the tale screen says about each tale (the blurbs come from presets.ts).
 const TALE_META: Record<ScenarioKey, { meta: string; tag?: string }> = {
@@ -50,14 +53,17 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
   const [s, setS] = useState<SetupState>(() => {
     const saved = loadSetup(game.id)
     if (!saved) return freshSetup()
-    // 2b/2c screens aren't built yet: a saved step past Gather resumes at Gather.
-    return STEPS.indexOf(saved.step) > STEPS.indexOf('gather') ? { ...saved, step: 'gather' } : saved
+    // The 2c screens aren't built yet: a saved step past the introduction resumes there.
+    return STEPS.indexOf(saved.step) > STEPS.indexOf('intro') ? { ...saved, step: 'intro' } : saved
   })
   const [menu, setMenu] = useState(false)
   const [toast, setToast] = useState('')
   const [players, setPlayers] = useState<Player[]>([])
   const [dealing, setDealing] = useState(false)
   const [dealError, setDealError] = useState<string | null>(null)
+  const [pick, setPick] = useState<string | null>(null) // seating: a name tapped first
+  const [pickSeat, setPickSeat] = useState<number | null>(null) // seating: a seat tapped first
+  const [busy, setBusy] = useState(false)
   const mid = useRef<HTMLDivElement>(null)
 
   useEffect(() => saveSetup(game.id, s), [game.id, s])
@@ -106,6 +112,49 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
   const wolves = (d: number) => {
     if (d > 0 && !canAdd) return setToast(keepTwo)
     setS((x) => ({ ...x, deck: { ...x.deck, werewolf: Math.max(0, count(x.deck, 'werewolf') + d) } }))
+  }
+
+  // Seating (DESIGN.md §0, the setup): only seats that exist and players still here count.
+  const here = new Set(players.map((p) => p.id))
+  const seatOf: Record<number, string> = {}
+  for (const [k, id] of Object.entries(s.seats)) if (+k <= s.n && here.has(id)) seatOf[+k] = id
+  const seated = new Set(Object.values(seatOf))
+  const unseated = players.filter((p) => !seated.has(p.id))
+  const nameOf = (id?: string) => players.find((p) => p.id === id)?.display_name ?? ''
+  const setSeats = (seats: Record<number, string>) => setS((x) => ({ ...x, seats: Object.fromEntries(Object.entries(seats)) }))
+  // Seating works both ways round: a name then a seat, or a seat then a name.
+  const tapName = (id: string) => {
+    if (pickSeat) {
+      setSeats({ ...seatOf, [pickSeat]: id })
+      setPickSeat(null)
+      setPick(null)
+    } else setPick(pick === id ? null : id)
+  }
+  const tapSeat = (k: number) => {
+    if (pick && !seatOf[k]) {
+      setSeats({ ...seatOf, [k]: pick })
+      setPick(null)
+    } else if (seatOf[k]) {
+      const next = { ...seatOf }
+      delete next[k]
+      setSeats(next)
+      setPickSeat(null)
+    } else setPickSeat(pickSeat === k ? null : k)
+  }
+  const circleSeats = Array.from({ length: s.n }, (_, k) => ({ n: k + 1, cards: 2 as const }))
+  const turnStep = 360 / s.n
+
+  // Run a server step, then move on; a failure shows as a toast and stays put.
+  async function thenGo(step: Step, work: () => Promise<void>) {
+    setBusy(true)
+    try {
+      await work()
+      go(step)
+    } catch (e) {
+      setToast((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function deal() {
@@ -170,7 +219,12 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
           meta={TALE_META[sc.key].meta}
         />
       ))
-      main = <MainButton testid="setup-next" onClick={() => go('wolves')}>Next: your wolves</MainButton>
+      // Confirming the tale tells every phone which look to wear.
+      main = (
+        <MainButton testid="setup-next" disabled={busy} onClick={() => thenGo('wolves', () => setGameScenario(game.id, s.tale))}>
+          Next: your wolves
+        </MainButton>
+      )
       break
     case 'wolves':
       q = 'Your wolves'
@@ -302,15 +356,12 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
               </li>
             ))}
           </ul>
-          {dealError && <p className="m-0 text-soft">{dealError}</p>}
         </>
       )
-      // Stage 2a: deal straight from here into today's card screen; seats, turning
-      // and the introduction come in between in 2b.
       main =
         joined === s.n ? (
-          <MainButton testid="deal" disabled={dealing} onClick={deal}>
-            {dealing ? 'Dealing…' : 'Deal the cards'}
+          <MainButton testid="setup-next" onClick={() => go('seats')}>
+            Next: seat the table
           </MainButton>
         ) : (
           <MainButton disabled onClick={() => {}}>
@@ -319,6 +370,133 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
         )
       break
     }
+    case 'seats': {
+      const done = unseated.length === 0 && Object.keys(seatOf).length === s.n
+      q = 'Seat the table'
+      lead = done
+        ? 'Everyone has a seat. Tap a seat to free it again.'
+        : 'Tap a name and then their seat, or a seat and then the name. Seat 1 is anyone; go round from there.'
+      body = (
+        <>
+          {!done && (
+            <div className="flex flex-wrap gap-2">
+              {unseated.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  data-testid="seat-chip"
+                  aria-pressed={pick === p.id}
+                  onClick={() => tapName(p.id)}
+                  className={`min-h-11 rounded-full px-3.5 py-1.5 text-base ${pick === p.id ? 'border-2 border-ink bg-raised font-bold text-ink' : 'border border-line bg-surface text-soft'}`}
+                >
+                  {p.display_name}
+                </button>
+              ))}
+            </div>
+          )}
+          <SeatCircle
+            seats={circleSeats}
+            noCards
+            turn={s.turn}
+            name={(k) => nameOf(seatOf[k])}
+            look={(k) => (k === pickSeat ? 'chosen' : seatOf[k] ? undefined : 'empty')}
+            canTap={() => true}
+            onTap={tapSeat}
+            centre={
+              pick ? (
+                <>
+                  <span className="text-[19px] font-bold">{nameOf(pick)}</span>
+                  <Hint>tap a seat</Hint>
+                </>
+              ) : pickSeat ? (
+                <>
+                  <span className="text-[19px] font-bold">Seat {pickSeat}</span>
+                  <Hint>tap a name</Hint>
+                </>
+              ) : done ? (
+                <>
+                  <span className="text-[36px] font-bold leading-none tabular-nums">{s.n}</span>
+                  <Hint>seated</Hint>
+                </>
+              ) : (
+                <Hint>Tap a name or a seat</Hint>
+              )
+            }
+          />
+        </>
+      )
+      // Confirming saves the seat numbers, and players' phones show their seat.
+      main = (
+        <MainButton
+          testid="setup-next"
+          disabled={!done || busy}
+          onClick={() =>
+            thenGo('turn', () =>
+              setSeatOrder(
+                game.id,
+                Array.from({ length: s.n }, (_, k) => seatOf[k + 1]),
+              ),
+            )
+          }
+        >
+          Next: turn the table
+        </MainButton>
+      )
+      break
+    }
+    case 'turn': {
+      const arrow = 'h-11 w-12 rounded-full border border-soft bg-raised text-[22px] font-bold leading-none'
+      q = 'Turn the table'
+      lead = 'Turn it until it matches where you sit: the player opposite you at the top. Drag the table, or use the arrows.'
+      body = (
+        <SeatCircle
+          seats={circleSeats}
+          noCards
+          turn={s.turn}
+          onTurnEnd={(turn) => setS((x) => ({ ...x, turn }))}
+          name={(k) => nameOf(seatOf[k])}
+          centre={
+            <>
+              <span className="flex gap-2.5">
+                <button type="button" aria-label="Turn left" className={arrow} onClick={() => setS((x) => ({ ...x, turn: x.turn - turnStep }))}>
+                  ↺
+                </button>
+                <button type="button" aria-label="Turn right" className={arrow} onClick={() => setS((x) => ({ ...x, turn: x.turn + turnStep }))}>
+                  ↻
+                </button>
+              </span>
+              <Hint>seat numbers stay</Hint>
+            </>
+          }
+        />
+      )
+      // Moving on publishes the deck, so every phone can show the tale's cards.
+      main = (
+        <MainButton testid="setup-next" disabled={busy} onClick={() => thenGo('intro', () => publishDeck(game.id, fullDeck(s, roles)))}>
+          Next: introduce the tale
+        </MainButton>
+      )
+      break
+    }
+    case 'intro':
+      q = 'Introduce the tale'
+      lead = 'Read it out before the deal. Every player sees these cards on their phone too, and can look them up all game.'
+      body = (
+        <>
+          <Say>{introLine(s, roles)}</Say>
+          <IntroGrid deck={fullDeck(s, roles)} roles={roles} />
+          <p className="m-0 text-[15px] text-muted">Tap a card to see what it does.</p>
+          {dealError && <p className="m-0 text-soft">{dealError}</p>}
+        </>
+      )
+      // Stage 2b: deal straight into today's card screen; the new deal and ready
+      // screens come in 2c.
+      main = (
+        <MainButton testid="deal" disabled={dealing} onClick={deal}>
+          {dealing ? 'Dealing…' : 'Next: deal the cards'}
+        </MainButton>
+      )
+      break
   }
 
   return (
@@ -367,6 +545,10 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
     </>
   )
 }
+
+// An instruction in the middle of the table. Unlike the night's small lines, it stays
+// on a compact circle: during the setup it is the only instruction there.
+const Hint = ({ children }: { children: ReactNode }) => <span className="text-sm leading-tight text-muted">{children}</span>
 
 // A big choice card (the tales, the guide question).
 function Option({

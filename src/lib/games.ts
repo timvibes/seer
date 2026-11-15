@@ -75,6 +75,19 @@ export async function setSeatOrder(gameId: string, playerIds: string[]): Promise
 }
 
 // Host: record a finished speaking round (per-player used seconds).
+// Host: the tale for this game, so every phone wears its look (migration 0038).
+export async function setGameScenario(gameId: string, scenario: string): Promise<void> {
+  const { error } = await supabase.rpc('set_game_scenario', { p_game_id: gameId, p_scenario: scenario })
+  if (error) throw error
+}
+
+// Host: show the deck to every phone for "Introduce the tale" — role counts including
+// the villagers, adding up to two cards per player (migration 0038). Never who holds what.
+export async function publishDeck(gameId: string, deck: Record<string, number>): Promise<void> {
+  const { error } = await supabase.rpc('publish_deck', { p_game_id: gameId, p_deck: deck })
+  if (error) throw error
+}
+
 export async function recordSpeakingRound(
   gameId: string,
   data: SpeakingRound,

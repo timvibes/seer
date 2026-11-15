@@ -13,6 +13,7 @@ import {
   recordVotes,
   snap,
   type DealtPlayer,
+  seatAndDeal,
 } from './support/table.ts'
 
 test.afterEach(closePhones)
@@ -51,7 +52,7 @@ test('a GM sets up a Blood Moon game for 8 and the right cards are dealt', async
   const code = await createGame(gm, 8, 'blood_moon')
   for (let i = 0; i < 8; i++) await join(phones[i], code, NAMES[i], 'qr')
   await expect(gm.getByTestId('joined-count')).toHaveText('8 of 8 joined')
-  await gm.getByTestId('deal').click()
+  await seatAndDeal(gm, 8)
   await expect(gm.getByTestId('deal-card')).toHaveCount(16)
 
   const roles = (await readDeal(gm)).flatMap((p) => p.cards.map((c) => c.role)).sort()

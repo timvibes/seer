@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
-import { NAMES, closePhones, createGame, join, openPhone, readDeal } from './support/table.ts'
+import { NAMES, closePhones, createGame, join, openPhone, readDeal,
+  seatAndDeal,
+} from './support/table.ts'
 
 // Bugs found while playtesting, each pinned by a test that reproduced it before the
 // fix (BACKLOG "Playtest findings, 2026-10-25"). The Blood Moon dawn-win ordering
@@ -16,12 +18,13 @@ test("a player screen on the GM's own login shows only that seat's two cards", a
   const code = await createGame(gm, 6)
   await gmTab.getByTestId('home-join').click()
   await gmTab.getByTestId('join-code').fill(code)
+  await gmTab.getByTestId('join-next').click()
   await gmTab.getByTestId('join-name').fill(NAMES[0])
   await gmTab.getByTestId('join-submit').click()
   for (let i = 1; i < 6; i++) await join(await openPhone(browser), code, NAMES[i], 'qr')
   await expect(gm.getByTestId('joined-count')).toHaveText('6 of 6 joined')
 
-  await gm.getByTestId('deal').click()
+  await seatAndDeal(gm, 6)
   await expect(gm.getByTestId('deal-card')).toHaveCount(12)
   const mine = (await readDeal(gm)).find((p) => p.name === NAMES[0])!
   const hand = gmTab.getByTestId('hand-card')
@@ -39,7 +42,8 @@ test('rejoining a running game under another name says who you already are', asy
     await join(p, code, NAMES[i], 'code')
     phones.push(p)
   }
-  await gm.getByTestId('deal').click()
+  await expect(gm.getByTestId('joined-count')).toHaveText('6 of 6 joined')
+  await seatAndDeal(gm, 6)
   await gm.getByTestId('start-game').click()
   const anna = phones[0]
   await expect(anna.getByText('Night 1', { exact: true })).toBeVisible()
@@ -47,6 +51,7 @@ test('rejoining a running game under another name says who you already are', asy
   await anna.getByRole('button', { name: 'Leave' }).click()
   await anna.getByTestId('home-join').click()
   await anna.getByTestId('join-code').fill(code)
+  await anna.getByTestId('join-next').click()
   await anna.getByTestId('join-name').fill('Zed')
   await anna.getByTestId('join-submit').click()
   await expect(anna.getByTestId('rejoin-notice')).toContainText(`already in this game as ${NAMES[0]}`)

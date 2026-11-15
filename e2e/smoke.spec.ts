@@ -65,8 +65,35 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
   await test.step('8 players join — half type the code, half use the QR link', async () => {
     for (let i = 0; i < SIZE; i++) await join(phones[i], code, NAMES[i], i % 2 ? 'qr' : 'code')
     await expect(gm.getByTestId('joined-count')).toHaveText(`${SIZE} of ${SIZE} joined`)
-    await expectInThumbZone(gm, gm.getByTestId('deal'))
+    await expectInThumbZone(gm, gm.getByTestId('setup-next'))
     await snap('Lobby', { GM: gm, [NAMES[0]]: phones[0] })
+  })
+
+  await test.step('GM seats the table; every phone shows its own seat', async () => {
+    await gm.getByTestId('setup-next').click()
+    const chips = gm.getByTestId('seat-chip')
+    for (let seat = 1; seat <= SIZE; seat++) {
+      await chips.first().click()
+      await gm.locator(`[data-seat="${seat}"]`).click()
+      await expect(chips).toHaveCount(SIZE - seat)
+    }
+    await gm.getByTestId('setup-next').click() // confirms the seats → turn the table
+    for (let i = 0; i < SIZE; i++) {
+      await expect(phones[i].getByTestId('lobby-waiting')).toHaveText(`You sit in seat ${i + 1}`)
+    }
+    await snap('Seated', { GM: gm, [NAMES[2]]: phones[2] })
+  })
+
+  await test.step('GM introduces the tale; every phone shows the same cards', async () => {
+    await gm.getByTestId('setup-next').click() // → introduce the tale (publishes the deck)
+    const cardsOn = (p: typeof gm) =>
+      p.locator('[data-testid^="intro-"]').evaluateAll((els) => els.map((e) => `${e.getAttribute('data-testid')} ${e.getAttribute('aria-label')}`))
+    await expect(gm.getByTestId('deal')).toBeVisible()
+    const gmCards = await cardsOn(gm)
+    expect(gmCards.length).toBeGreaterThan(2)
+    for (const p of phones) await expect.poll(() => cardsOn(p)).toEqual(gmCards)
+    await expectInThumbZone(gm, gm.getByTestId('deal'))
+    await snap('Introduced', { GM: gm, [NAMES[0]]: phones[0] })
   })
 
   let deal = await test.step('GM deals; every phone gets exactly its own two cards', async () => {

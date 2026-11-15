@@ -72,6 +72,24 @@ export function TopBar({
   )
 }
 
+// A player's top bar (DESIGN.md §0, the player's phone): their name, where they
+// are ("Seat 3 · Gravewatch"), and the ⋯ menu. No moons: the steps are the GM's.
+export function PlayerBar({ name, sub, onMenu }: { name: string; sub: string; onMenu?: () => void }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="flex flex-col leading-tight">
+        <b className="font-title text-[24px] [font-weight:var(--sk-title-weight)]">{name}</b>
+        <span className="text-sm text-muted">{sub}</span>
+      </span>
+      {onMenu && (
+        <button type="button" onClick={onMenu} aria-label="Menu" className="size-11 rounded border border-line text-[22px] leading-none text-soft">
+          ⋯
+        </button>
+      )}
+    </div>
+  )
+}
+
 // One moon per step, waxing from a sliver to full across the phase; past steps
 // are pale, the current one bright and ringed, the rest dim.
 export function Moons({ count, current }: { count: number; current: number }) {

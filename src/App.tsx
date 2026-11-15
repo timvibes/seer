@@ -14,11 +14,11 @@ import { humanCheckToken } from './lib/captcha'
 import type { RoleMap } from './lib/roles'
 import type { ActiveGame } from './types'
 import { Home } from './components/Home'
-import { Lobby } from './components/Lobby'
 import { CardScreen } from './components/CardScreen'
 import { PlayView } from './components/PlayView'
 import { GameOver } from './components/GameOver'
 import { SetupFlow } from './setup/SetupFlow'
+import { PlayerLobby } from './player/PlayerLobby'
 import type { Game } from './types'
 
 function App() {
@@ -154,10 +154,27 @@ function App() {
   // pinned to the bottom, so it can't sit in a centred stack under a title (D14).
   // Both the setup (host lobby) and the in-play console use it; every other screen
   // — players, dealing, ended — keeps the centred shell.
-  // The GM's setup is the redesign's walk-through (DECISIONS D27, stage 2): it owns
-  // the whole screen, in its own skin.
-  if (ready && game && isHost && game.status === 'lobby') {
-    return <SetupFlow game={game} roles={roles} onLeave={leave} />
+  // The redesign's screens (DECISIONS D27, stage 2) own the whole screen, in their
+  // own skin: the start, the GM's setup walk-through, and a player's phone during it.
+  if (ready && !game) {
+    return (
+      <Home
+        activeGames={activeGames}
+        roles={roles}
+        onClose={closeActiveGame}
+        onEnter={(g, host) => {
+          setGame(g)
+          setIsHost(host)
+        }}
+      />
+    )
+  }
+  if (ready && game && game.status === 'lobby') {
+    return isHost ? (
+      <SetupFlow game={game} roles={roles} onLeave={leave} />
+    ) : (
+      <PlayerLobby game={game} roles={roles} userId={userId} onLeave={leave} onQuit={quitCurrentGame} />
+    )
   }
 
   const fullHeight =
@@ -177,28 +194,6 @@ function App() {
       {!ready && !authError && <p className="text-muted">Connecting…</p>}
       {/* The first-visit human check renders here, and only if Cloudflare needs a click. */}
       {!ready && <div ref={captchaRef} />}
-
-      {ready && !game && (
-        <Home
-          activeGames={activeGames}
-          roles={roles}
-          onClose={closeActiveGame}
-          onEnter={(g, host) => {
-            setGame(g)
-            setIsHost(host)
-          }}
-        />
-      )}
-
-      {ready && game && game.status === 'lobby' && (
-        <Lobby
-          game={game}
-          isHost={isHost}
-          roles={roles}
-          onLeave={leave}
-          onQuit={quitCurrentGame}
-        />
-      )}
 
       {ready && game && game.status === 'dealing' && (
         <CardScreen

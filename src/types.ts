@@ -30,6 +30,12 @@ export type Game = {
   mayor_player_id: string | null // elected Mayor (derived from the log)
   night_shown: boolean // false only during Day-1's pre-Mayor window (player dawn gate)
   created_at: string
+  // Public setup state (migration 0038, DECISIONS D27): the tale (its look on every
+  // phone), the deck's role counts once the GM introduces the tale (never who holds
+  // what), and where the setup is, so players' phones move on with the GM.
+  scenario: 'standard' | 'blood_moon' | 'gravewatch' | null
+  deck: Record<string, number> | null
+  setup_stage: 'seated' | 'introduced' | null
 }
 
 export type Role = {

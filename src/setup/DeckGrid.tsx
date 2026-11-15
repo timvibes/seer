@@ -2,6 +2,8 @@ import { useRef, useState, type MouseEvent } from 'react'
 import { RoleArt } from '../kit/RoleArt'
 import { Sheet } from '../kit/Sheet'
 import type { Role } from '../types'
+import type { RoleMap } from '../lib/roles'
+import { deckOrder } from './setupState'
 
 // The deck as a grid of mini cards (DESIGN.md §0, the setup, option A): name and
 // emblem only; tap to put a card in or out; the plain Werewolf has a − n + counter;
@@ -116,6 +118,45 @@ export function DeckGrid({
                 <RoleArt role={r.key} emoji={r.emoji} />
               </span>
               <span className={`text-sm font-bold leading-tight ${n > 0 ? '' : 'opacity-45'}`}>{r.name}</span>
+            </button>
+          )
+        })}
+      </div>
+      {info && <RoleInfo role={info} onClose={() => setInfo(null)} />}
+    </>
+  )
+}
+
+// The deck as introduced (DESIGN.md §0, "Introduce the tale"): read-only mini cards,
+// wolves first, then the special roles, then the Villagers, with "×n" where a card is
+// in the deck more than once. Tap a card to see what it does. The GM's screen and
+// every player's phone show the same thing — the counts, never who holds what.
+export function IntroGrid({ deck, roles }: { deck: Record<string, number>; roles: RoleMap }) {
+  const [info, setInfo] = useState<Role | null>(null)
+  const inDeck = deckOrder(roles, deck)
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-2.5">
+        {inDeck.map((r) => {
+          const k = deck[r.key]
+          return (
+            <button
+              key={r.key}
+              type="button"
+              data-testid={`intro-${r.key}`}
+              aria-label={`${r.name}${k > 1 ? `, ${k} in the deck` : ''}. What it does`}
+              onClick={() => setInfo(r)}
+              className="relative flex min-h-[132px] flex-col items-center gap-1.5 rounded-lg border-2 border-ink bg-raised px-1.5 pb-2 pt-2.5 text-center text-ink"
+            >
+              {k > 1 && (
+                <span className="absolute right-1.5 top-1.5 flex h-5 items-center rounded-full bg-ink px-1.5 text-xs font-bold text-ground">
+                  ×{k}
+                </span>
+              )}
+              <span className="flex h-16 w-full items-center justify-center rounded border border-line bg-ground">
+                <RoleArt role={r.key} emoji={r.emoji} />
+              </span>
+              <span className="text-sm font-bold leading-tight">{r.name}</span>
             </button>
           )
         })}
