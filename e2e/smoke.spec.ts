@@ -7,6 +7,7 @@ import {
   isWolf,
   join,
   openPhone,
+  peekHand,
   pickActive,
   readDeal,
   recordVotes,
@@ -184,7 +185,7 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
     await expect(gm.getByTestId('night-falls')).toContainText('Night I')
     await gm.getByTestId('night-falls').click()
     await expect(gm.getByTestId('night-role')).toHaveText('Guardian Angel')
-    for (const phone of phones) await expect(phone.getByText('Night 1', { exact: true })).toBeVisible()
+    for (const phone of phones) await expect(phone.getByTestId('player-night')).toContainText('Night I')
   })
 
   await test.step('Night 1: Guardian Angel protects', async () => {
@@ -264,8 +265,11 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
 
   await test.step('After the election: dawn lifts, the victim sees their lost card, the Mayor is marked', async () => {
     for (const phone of phones) await expect(phone.getByTestId('dawn-gate')).toBeHidden()
-    const victimHand = phoneOf(c.victim.name).getByTestId('hand-card')
-    await expect(victimHand.and(phoneOf(c.victim.name).locator('[data-state="killed"]'))).toHaveCount(1)
+    // The cards are locked: the screen says a card died without naming it; holding shows which.
+    await expect(phoneOf(c.victim.name).getByTestId('my-status')).toHaveAttribute('data-state', 'lost')
+    await expect(phoneOf(c.victim.name).getByTestId('hand-card')).toHaveCount(0)
+    const held = await peekHand(phoneOf(c.victim.name))
+    expect(held.filter((x) => x.state === 'killed')).toHaveLength(1)
     await expect(phoneOf(c.mayor.name).getByTestId('mayor-badge')).toBeVisible()
     await snap('Day 1', { [c.victim.name]: phoneOf(c.victim.name), [c.mayor.name]: phoneOf(c.mayor.name) })
   })
@@ -280,7 +284,7 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
     await snap('Day vote', { GM: gm })
     await gm.getByTestId('vote-apply').click()
     const wolfPhone = phoneOf(c.wolf.name)
-    await expect(wolfPhone.getByTestId('hand-card').and(wolfPhone.locator('[data-state="killed"]'))).toHaveCount(1)
+    await expect(wolfPhone.getByTestId('my-status')).toHaveAttribute('data-state', 'lost')
   })
 
   await test.step('GM advances to Night 2', async () => {
@@ -291,7 +295,7 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
     await expect(gm.getByTestId('night-falls')).toContainText('Night II')
     await gm.getByTestId('night-falls').click()
     await expect(gm.getByTestId('night-role')).toHaveText('Guardian Angel')
-    for (const phone of phones) await expect(phone.getByText('Night 2', { exact: true })).toBeVisible()
+    for (const phone of phones) await expect(phone.getByTestId('player-night')).toContainText('Night II')
     await snap('Night 2', { GM: gm, [c.wolf.name]: phoneOf(c.wolf.name) })
   })
 })

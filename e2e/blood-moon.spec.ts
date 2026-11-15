@@ -204,8 +204,7 @@ test('the last-wolf curse: voted out, nothing happens, one last kill, dies at da
     await gm.getByTestId('vote-apply').click()
     await expect(gm.getByTestId('curse-banner')).toContainText(`Player ${c.apostle.seat} survives until dawn`)
     // The cursed player's card is still alive on their phone.
-    const hand = phoneOf(c.apostle.name).getByTestId('hand-card')
-    await expect(hand.and(phoneOf(c.apostle.name).locator('[data-state="killed"]'))).toHaveCount(0)
+    await expect(phoneOf(c.apostle.name).getByTestId('my-status')).toHaveAttribute('data-state', 'in')
     await snap('Curse', { GM: gm })
   })
 

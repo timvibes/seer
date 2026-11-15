@@ -78,7 +78,7 @@ export function TopBar({
 
 // A player's top bar (DESIGN.md §0, the player's phone): their name, where they
 // are ("Seat 3 · Gravewatch"), and the ⋯ menu. No moons: the steps are the GM's.
-export function PlayerBar({ name, sub, onMenu }: { name: string; sub: string; onMenu?: () => void }) {
+export function PlayerBar({ name, sub, onMenu }: { name: string; sub: ReactNode; onMenu?: () => void }) {
   return (
     <div className="flex items-center justify-between">
       <span className="flex flex-col leading-tight">

@@ -46,10 +46,17 @@ export function PlayerCards({
     loadPlayers()
     const a = subscribeToCards(game.id, loadCards)
     const b = subscribeToPlayers(game.id, loadPlayers)
+    // A backstop: a live update can go missing when many phones are busy, and a
+    // redeal must still reach this phone (the GM's deal screen does the same).
+    const poll = setInterval(() => {
+      loadCards()
+      loadPlayers()
+    }, 3000)
     return () => {
       on = false
       a()
       b()
+      clearInterval(poll)
     }
   }, [game.id, cardFetch])
   useVisibilityRefetch(() => {

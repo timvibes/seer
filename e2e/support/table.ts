@@ -110,6 +110,22 @@ export async function beginNight(gm: Page) {
   await gm.getByTestId('night-falls').click()
 }
 
+// A player looks at their locked cards in the game: "My cards", then press and hold.
+// Returns each card's role and state as shown while held; letting go hides them again.
+export async function peekHand(page: Page) {
+  await page.getByTestId('my-cards').click()
+  await page.getByTestId('hold-to-show').hover()
+  await page.mouse.down()
+  const hand = page.getByTestId('hand-card')
+  await expect(hand.first()).toBeVisible()
+  const cards = await hand.evaluateAll((els) =>
+    els.map((e) => ({ role: e.getAttribute('data-role')!, state: e.getAttribute('data-state')! })),
+  )
+  await page.mouse.up()
+  await expect(hand).toHaveCount(0)
+  return cards
+}
+
 // On the house rules screen: open the rules and tap a choice until it reads `text`.
 export async function chooseRule(gm: Page, key: string, text: string) {
   if (await gm.getByTestId('rules-open').isVisible()) await gm.getByTestId('rules-open').click()

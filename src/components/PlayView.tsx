@@ -26,10 +26,9 @@ import { DayActions } from './DayActions'
 import { MayorPanel } from './MayorPanel'
 import { SpeakingTimer } from './SpeakingTimer'
 import { Roster } from './Roster'
-import { PlayerHand } from './PlayerHand'
+import { PlayerGame } from '../player/PlayerGame'
 import { NightFalls } from '../night/NightFalls'
 import { NightConsole } from '../night/NightConsole'
-import { RevealScreen } from './RevealScreen'
 import { usePhoneReveal } from '../lib/usePhoneReveal'
 import { PhaseTransition } from './PhaseTransition'
 import { Overflow, type OverflowItem } from './Overflow'
@@ -251,70 +250,19 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   const myPlayerId = isHost ? null : (players.find((p) => p.user_id === userId)?.id ?? null)
   const phoneReveal = usePhoneReveal(myPlayerId)
 
-  // --- Player view: their own two cards as a fanned hand, read-only in play ---
+  // --- Player view (D27 stage 3b): night, day and the locked cards ---
   if (!isHost) {
-    const me = players.find((p) => p.user_id === userId)
-    // Only this seat's cards. RLS already sends a player nothing else, but a GM's
-    // own login can read every card — so if the GM is also seated (testing in
-    // tabs), the hand must still show just their two (playtest, 2026-10-25).
-    const mine = me ? cards.filter((c) => c.player_id === me.id) : []
-    const { out } = statusOf(mine)
-    const iAmMayor = !!me && me.id === game.mayor_player_id
-    // Day-1 dawn gate (D18): the night's outcome — and a killed player's struck
-    // card — stays hidden until the GM finishes the Mayor election, matching the
-    // GM's "elect first, announce after" order. `night_shown` is false only in that
-    // window; `=== false` so a pre-migration undefined never gates.
-    const dawnGate = game.phase_kind === 'day' && game.night_shown === false
     return (
-      <div className="w-full max-w-sm space-y-5">
-        {phoneReveal.text && (
-          <RevealScreen
-            text={phoneReveal.text}
-            caption="Only you can see this — it hides in a few seconds."
-            testId="phone-reveal"
-            onHide={phoneReveal.hide}
-          />
-        )}
-        {me && (
-          <p className="flex items-baseline gap-2 text-title">
-            <span
-              data-testid="seat-badge"
-              className="rounded-md bg-ember px-2 text-numeric tabular-nums text-ground"
-            >
-              {me.seat}
-            </span>
-            <span className="font-semibold text-ink">{me.display_name}</span>
-            {iAmMayor && (
-              <span data-testid="mayor-badge" className="text-label text-muted">
-                · Mayor
-              </span>
-            )}
-          </p>
-        )}
-        {dawnGate ? (
-          <div data-testid="dawn-gate" className="space-y-2 py-12 text-center">
-            <p className="text-headline text-ink">Dawn is breaking…</p>
-            <p className="text-body text-muted">
-              The GM is opening the day. Wait to see what the night brought.
-            </p>
-          </div>
-        ) : (
-          <>
-            <PhaseBanner label={phaseLabel(game)} />
-            {mine.length === 0 ? (
-              <p className="text-muted">Waiting…</p>
-            ) : (
-              <PlayerHand cards={mine} roles={roles} mode="play" />
-            )}
-            {out && <p className="text-center text-body text-muted">You're out of the game.</p>}
-          </>
-        )}
-        {/* No Quit in play (D22): quitting deletes the seat and its cards, so it's
-            pre-game only. Leave keeps the seat; the player can come back. */}
-        <button type="button" onClick={onLeave} className="w-full text-label text-muted hover:text-ink">
-          Leave
-        </button>
-      </div>
+      <PlayerGame
+        game={game}
+        players={players}
+        cards={cards}
+        roles={roles}
+        userId={userId}
+        reveal={phoneReveal.text}
+        onHideReveal={phoneReveal.hide}
+        onLeave={onLeave}
+      />
     )
   }
 

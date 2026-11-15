@@ -47,9 +47,10 @@ test('rejoining a running game under another name says who you already are', asy
   await seatAndDeal(gm, 6)
   await beginNight(gm)
   const anna = phones[0]
-  await expect(anna.getByText('Night 1', { exact: true })).toBeVisible()
+  await expect(anna.getByTestId('player-night')).toBeVisible()
 
-  await anna.getByRole('button', { name: 'Leave' }).click()
+  await anna.getByRole('button', { name: 'Menu' }).click()
+  await anna.getByText('Leave for now').click()
   await anna.getByTestId('home-join').click()
   await anna.getByTestId('join-code').fill(code)
   await anna.getByTestId('join-next').click()
@@ -57,7 +58,7 @@ test('rejoining a running game under another name says who you already are', asy
   await anna.getByTestId('join-submit').click()
   await expect(anna.getByTestId('rejoin-notice')).toContainText(`already in this game as ${NAMES[0]}`)
   await anna.getByTestId('rejoin-continue').click()
-  await expect(anna.getByText('Night 1', { exact: true })).toBeVisible()
+  await expect(anna.getByTestId('player-night')).toBeVisible()
 })
 
 test("the browser's back button doesn't drop the GM out of the game", async ({ browser }) => {

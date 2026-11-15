@@ -12,6 +12,12 @@ export function usePhoneReveal(playerId: string | null) {
     let timer: ReturnType<typeof setTimeout> | undefined
     const unsub = subscribeToReveals(playerId, (t) => {
       setText(t)
+      // One short buzz on arrival (DESIGN.md §0, the player's phone).
+      try {
+        navigator.vibrate?.(60)
+      } catch {
+        // no vibration on this device
+      }
       clearTimeout(timer)
       timer = setTimeout(() => setText(null), 5000)
     })

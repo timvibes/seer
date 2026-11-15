@@ -237,6 +237,13 @@ Prototype: https://claude.ai/artifact/1Kk8m86UmhHDwHwsybyKUL · source `design/p
 - **Day:** the GM's news in the same wording, plus your locked cards. **No public seat circle on players' phones** (Tim, round 5: "no need to look at the phones").
 - **The end:** the winner banner ("The village wins · Every wolf card is dead"), then every card by seat, with cards that died struck through. The GM's phone adds **Play again with the same table** and **New game**.
 - **The ⋯ menu:** Roles in this game (the fixed deck list, with no holders and no dead cards), House rules, Leave the game.
+- **As built (stage 3b, 2026-11-15):**
+  - **Night:** black, with a dim moon, "Night I" and the line to lay the phone down. A faint "My cards" circle takes the same two steps; while held it shows only the names, dimly ("Villager", "Priest underneath"). A player who is out reads "You are out. Keep your eyes closed and give nothing away."
+  - **Day:** "Day I" and "Listen to the Game Master", or "Your first card was killed · Your second card is now on top", or "You are out". Then the locked cards: two card backs and **My cards**, then a **Press and hold to show** circle with Cancel, closing by itself after 5 s. A struck card shows behind the top card with a red slash. Day 1's "Dawn is breaking…" wait is kept until the Mayor is elected.
+  - The hold button stays the same element while armed and while held, so a phone doesn't cancel the touch when the cards appear.
+  - **The reveal:** black, "From the Game Master, for your eyes only", the answer large, "Hides in 5 s · tap to hide now", and one short buzz. Its wording still comes from the server ("Player 1 — Priest", "Yesterday's vote: a Werewolf card"), not the prototype's "Seat 2 · Ben is …".
+  - The day's news line ("In the night, the first card of player 1 was killed…") comes with stage 4. **Mayor** shows in the top line ("Seat 3 · Day I · Mayor").
+  - The menu: Roles in this game, House rules, **Leave for now** (leaving the game for good stays pre-game only, D22).
 
 ### The Grimm skin: the first skin, for Gravewatch
 
