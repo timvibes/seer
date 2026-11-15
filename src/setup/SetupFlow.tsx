@@ -92,7 +92,7 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
 
   // Who has joined, and which seats they've tapped, live — with a backstop poll while
   // gathering and seating, when players are tapping and the GM is watching.
-  const watching = s.step === 'gather' || s.step === 'seats'
+  const watching = s.step === 'gather'
   useEffect(() => {
     let on = true
     const load = () => fetchPlayers(game.id).then((p) => on && setPlayers(p))
@@ -161,36 +161,44 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
   }
 
   // Seating (DESIGN.md §0, the setup): players tap the number in front of them on their
-  // phones; the GM sees the circle fill and can place or free anyone. The claims live on
-  // the server, so the GM's screen and every phone agree.
+  // phones; on Gather the GM checks the seats and fixes any by swapping two. The claims
+  // live on the server, so the GM's screen and every phone agree.
   const seatOf: Record<number, string> = {}
   for (const p of players) if (p.claimed_seat != null && p.claimed_seat <= s.n) seatOf[p.claimed_seat] = p.id
   const seated = new Set(Object.values(seatOf))
   const unseated = players.filter((p) => !seated.has(p.id))
   const nameOf = (id?: string) => players.find((p) => p.id === id)?.display_name ?? ''
-  const place = (seat: number | null, playerId: string) => {
-    // Show it at once (quick taps must see the seat filled), then confirm with the server.
-    setPlayers((ps) => ps.map((p) => (p.id === playerId ? { ...p, claimed_seat: seat } : p)))
-    claimSeat(game.id, seat, playerId)
-      .catch((e) => setToast((e as Error).message))
-      .finally(reloadPlayers)
+  // Move a player into seat k; whoever sat there takes the mover's old seat (or none).
+  const move = async (id: string, k: number) => {
+    const from = players.find((p) => p.id === id)?.claimed_seat ?? null
+    const other = seatOf[k]
+    const back = from != null && from <= s.n ? from : null
+    // Show it at once (quick taps must see the seats change), then confirm with the server.
+    setPlayers((ps) => ps.map((p) => (p.id === id ? { ...p, claimed_seat: k } : p.id === other ? { ...p, claimed_seat: back } : p)))
+    try {
+      if (other) await claimSeat(game.id, null, other)
+      await claimSeat(game.id, k, id)
+      if (other && back) await claimSeat(game.id, back, other)
+    } catch (e) {
+      setToast((e as Error).message)
+    }
+    reloadPlayers()
   }
-  // Seating works both ways round: a name then a seat, or a seat then a name.
+  // Fixing works both ways round: a name (or a seated player) then a seat, or an open seat
+  // then a name. Tapping two filled seats swaps them.
   const tapName = (id: string) => {
     if (pickSeat) {
-      place(pickSeat, id)
+      move(id, pickSeat)
       setPickSeat(null)
       setPick(null)
     } else setPick(pick === id ? null : id)
   }
   const tapSeat = (k: number) => {
-    if (pick && !seatOf[k]) {
-      place(k, pick)
+    if (pick) {
+      if (seatOf[k] !== pick) move(pick, k)
       setPick(null)
-    } else if (seatOf[k]) {
-      place(null, seatOf[k])
-      setPickSeat(null)
-    } else setPickSeat(pickSeat === k ? null : k)
+    } else if (seatOf[k]) setPick(seatOf[k])
+    else setPickSeat(pickSeat === k ? null : k)
   }
   const circleSeats = Array.from({ length: s.n }, (_, k) => ({ n: k + 1, cards: 2 as const }))
   const turnStep = 360 / s.n
@@ -382,41 +390,90 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
       )
       break
     case 'gather': {
+      // Gathering and seating on one screen (Tim, 2026-11-15): players join and tap the
+      // number in front of them; the GM checks the seats, swaps any that are wrong, confirms.
       const joined = players.length
+      const allIn = joined === s.n
+      const done = allIn && unseated.length === 0
       const joinUrl = `${window.location.origin}/?code=${game.code}`
       q = 'Gather the players'
       // A different number turned up: offer the matching table size in one tap (it reloads
       // the recommended deck for that size, so the deck is checked again).
       const resize = joined !== s.n && joined >= MIN_PLAYERS && joined <= MAX_PLAYERS ? joined : null
-      lead = 'Each player scans the code or opens the app and types it in, then taps the seat number in front of them.'
+      lead = pick
+        ? seated.has(pick)
+          ? `Now tap the seat to swap ${nameOf(pick)} with.`
+          : `Now tap ${nameOf(pick)}’s seat.`
+        : pickSeat
+          ? `Now tap the name for seat ${pickSeat}.`
+          : !allIn
+            ? 'Each player scans the code or opens the app and types it in, then taps the seat number in front of them.'
+            : unseated.length
+              ? 'Everyone is in. Tap a name, then their seat, or wait for them to pick it.'
+              : 'Check everyone sits at the number they picked. Wrong? Tap two seats to swap them.'
       body = (
         <>
-          <div className="flex items-center gap-4">
-            <div className="flex-none rounded-md bg-white p-1.5">
-              <QRCodeSVG value={joinUrl} size={112} />
+          {allIn ? (
+            // Everyone is in: the code shrinks to make room for the seats.
+            <p className="m-0 text-sm text-muted">
+              Room code <b data-testid="room-code" className="tracking-[0.08em] text-soft tabular-nums">{game.code}</b>
+            </p>
+          ) : (
+            <div className="flex items-center gap-4">
+              <div className="flex-none rounded-md bg-white p-1.5">
+                <QRCodeSVG value={joinUrl} size={112} />
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-sm text-muted">Room code</span>
+                <b data-testid="room-code" className="text-[36px] leading-none tracking-[0.08em] tabular-nums">
+                  {game.code}
+                </b>
+              </div>
             </div>
-            <div className="flex flex-col gap-1">
-              <span className="text-sm text-muted">Room code</span>
-              <b data-testid="room-code" className="text-[36px] leading-none tracking-[0.08em] tabular-nums">
-                {game.code}
-              </b>
-            </div>
-          </div>
+          )}
           <p data-testid="joined-count" className="m-0 text-[28px] font-bold leading-none tabular-nums">
             {joined} of {s.n} joined
           </p>
+          {unseated.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm text-muted">No seat yet:</span>
+              {unseated.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  data-testid="seat-chip"
+                  aria-pressed={pick === p.id}
+                  onClick={() => tapName(p.id)}
+                  className={`min-h-11 rounded-full px-3.5 py-1.5 text-base ${pick === p.id ? 'border-2 border-ink bg-raised font-bold text-ink' : 'border border-line bg-surface text-soft'}`}
+                >
+                  {p.display_name}
+                </button>
+              ))}
+            </div>
+          )}
           <ol className="m-0 grid list-none grid-cols-2 gap-2 p-0">
-            {players.map((p) => (
-              <li key={p.id} className="flex min-h-11 items-center justify-between gap-2 truncate rounded-md border border-line bg-surface px-3 py-2">
-                <span className="truncate">{p.display_name}</span>
-                {p.claimed_seat != null && <span className="flex-none text-sm tabular-nums text-muted">seat {p.claimed_seat}</span>}
-              </li>
-            ))}
-            {Array.from({ length: Math.max(0, s.n - joined) }, (_, k) => (
-              <li key={`w${k}`} className="flex min-h-11 items-center rounded-md border border-dashed border-line px-3 py-2 text-dim">
-                waiting…
-              </li>
-            ))}
+            {Array.from({ length: s.n }, (_, k) => {
+              const n = k + 1
+              const who = seatOf[n]
+              const chosen = (who && pick === who) || pickSeat === n
+              return (
+                <li key={n}>
+                  <button
+                    type="button"
+                    data-testid="gather-seat"
+                    data-seat={n}
+                    aria-pressed={chosen}
+                    onClick={() => tapSeat(n)}
+                    className={`flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 py-2 text-left ${
+                      chosen ? 'border-2 border-ink bg-raised' : who ? 'border border-line bg-surface' : 'border border-dashed border-line'
+                    }`}
+                  >
+                    <span className="w-5 flex-none text-right font-bold tabular-nums text-muted">{n}</span>
+                    <span className={`truncate ${who ? 'text-ink' : 'text-dim'}`}>{who ? nameOf(who) : 'open'}</span>
+                  </button>
+                </li>
+              )
+            })}
           </ol>
           {resize && (
             <button
@@ -433,78 +490,11 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
           )}
         </>
       )
-      main =
-        joined === s.n ? (
-          <MainButton testid="setup-next" onClick={() => go('seats')}>
-            Next: seat the table
-          </MainButton>
-        ) : (
-          <MainButton disabled onClick={() => {}}>
-            {joined < s.n ? `Waiting for ${s.n - joined} more…` : `${joined - s.n} too many`}
-          </MainButton>
-        )
-      break
-    }
-    case 'seats': {
-      const done = unseated.length === 0 && Object.keys(seatOf).length === s.n
-      q = 'Seat the table'
-      lead = done
-        ? 'Everyone has a seat. Tap a seat to free it again.'
-        : 'Players tap their seat number on their phones. Or tap a name and then their seat, or a seat and then the name.'
-      body = (
-        <>
-          {!done && (
-            <div className="flex flex-wrap gap-2">
-              {unseated.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  data-testid="seat-chip"
-                  aria-pressed={pick === p.id}
-                  onClick={() => tapName(p.id)}
-                  className={`min-h-11 rounded-full px-3.5 py-1.5 text-base ${pick === p.id ? 'border-2 border-ink bg-raised font-bold text-ink' : 'border border-line bg-surface text-soft'}`}
-                >
-                  {p.display_name}
-                </button>
-              ))}
-            </div>
-          )}
-          <SeatCircle
-            seats={circleSeats}
-            noCards
-            turn={s.turn}
-            name={(k) => nameOf(seatOf[k])}
-            look={(k) => (k === pickSeat ? 'chosen' : seatOf[k] ? undefined : 'empty')}
-            canTap={() => true}
-            onTap={tapSeat}
-            centre={
-              pick ? (
-                <>
-                  <span className="text-[19px] font-bold">{nameOf(pick)}</span>
-                  <Hint>tap a seat</Hint>
-                </>
-              ) : pickSeat ? (
-                <>
-                  <span className="text-[19px] font-bold">Seat {pickSeat}</span>
-                  <Hint>tap a name</Hint>
-                </>
-              ) : done ? (
-                <>
-                  <span className="text-[36px] font-bold leading-none tabular-nums">{s.n}</span>
-                  <Hint>seated</Hint>
-                </>
-              ) : (
-                <Hint>Tap a name or a seat</Hint>
-              )
-            }
-          />
-        </>
-      )
       // Confirming saves the seat numbers, and players' phones show their seat.
-      main = (
+      main = done ? (
         <MainButton
           testid="setup-next"
-          disabled={!done || busy}
+          disabled={busy}
           onClick={() =>
             thenGo('turn', () =>
               setSeatOrder(
@@ -514,7 +504,15 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
             )
           }
         >
-          Next: turn the table
+          Seats are right: turn the table
+        </MainButton>
+      ) : (
+        <MainButton disabled onClick={() => {}}>
+          {joined < s.n
+            ? `Waiting for ${s.n - joined} more…`
+            : joined > s.n
+              ? `${joined - s.n} too many`
+              : `Waiting for ${unseated.length} to pick a seat…`}
         </MainButton>
       )
       break
@@ -522,7 +520,7 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
     case 'turn': {
       const arrow = 'h-11 w-12 rounded-full border border-soft bg-raised text-[22px] font-bold leading-none'
       q = 'Turn the table'
-      lead = 'Turn it until it matches where you sit: the player opposite you at the top. Drag the table, or use the arrows.'
+      lead = 'Turn it to match the real table: you sit in the gap at the bottom. Drag it, or use the arrows.'
       body = (
         <SeatCircle
           seats={circleSeats}

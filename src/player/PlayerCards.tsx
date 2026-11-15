@@ -16,7 +16,7 @@ import { RolesInGame } from './RolesInGame'
 
 // A player's two cards after the deal (DESIGN.md §0, the player's phone; DECISIONS
 // D27 stage 2c): fanned, the front card on top. Tap the back card to put it on top,
-// then "I'm ready"; "Change my card" un-readies until the GM starts the night.
+// then "I'm ready"; "Change my top card" un-readies until the GM starts the night.
 // The phone only ever receives its own two cards (row-level security); the filter by
 // player also covers a GM who sits in as a player on the same login.
 
@@ -98,7 +98,7 @@ export function PlayerCards({
         thumb={
           !top ? undefined : ready ? (
             <AltButton onClick={() => act(() => setReady(game.id, false))}>
-              <span data-testid="unready">Change my card</span>
+              <span data-testid="unready">Change my top card</span>
             </AltButton>
           ) : (
             <MainButton testid="ready" onClick={() => act(() => setReady(game.id, true))}>

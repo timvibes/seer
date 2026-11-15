@@ -107,11 +107,12 @@ export function PlayerLobby({
               aria-label={`Seat ${n}${taken ? `, taken by ${who!.display_name}` : mine ? ', your seat' : ''}`}
               onClick={() => pick(mine ? null : n)}
               className={`flex h-16 flex-col items-center justify-center rounded-lg tabular-nums ${
-                mine ? 'border-[3px] border-ink bg-raised text-ink' : taken ? 'border border-line text-dim' : 'border-[1.5px] border-soft bg-surface text-ink'
+                mine ? 'border-[3px] border-ember bg-ember text-ground' : taken ? 'border border-line text-dim' : 'border-[1.5px] border-soft bg-surface text-ink'
               }`}
             >
               <span className="text-2xl font-bold leading-none">{n}</span>
               {taken && <span className="mt-0.5 max-w-full truncate px-1 text-[11px] leading-none">{who!.display_name}</span>}
+              {mine && <span className="mt-0.5 text-[11px] font-bold leading-none">you</span>}
             </button>
           )
         })}

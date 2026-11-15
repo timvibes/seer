@@ -201,13 +201,21 @@ Prototype: https://claude.ai/artifact/YBfyz42MFfEKAqwH2hbGTe · source `design/p
     - **Night falls** once all are ready, otherwise **Start anyway**;
     - **Redeal** underneath.
 
+- **Changed after Tim's second test (stage 2e, 2026-11-15)** (no server change):
+  - **No Seats step: seating is checked on Gather** (10 steps now). Once everyone is in, the QR shrinks to a "Room code" line and the list becomes the seats 1–N, each with who picked it or "open". Players with no seat yet show as chips above.
+    - **To fix a seat:** tap two seats and they swap (or the player moves into an open seat). Tap a chip, then a seat; or an open seat, then a chip. The instruction line says what to tap next.
+    - **"Seats are right: turn the table"** confirms the seats once all of them are filled.
+  - **The player's own seat** on "Pick your seat" is filled in ember with "you", so it can't be mistaken for an open one. Open seats stay outlined, taken ones greyed out.
+  - **The gap is at the bottom:** the GM sits between two players, so every seat circle puts a gap at the bottom, never a seat. With an even count, everything shifts by half a seat.
+  - **"Change my top card"** replaces "Change my card": the cards stay, only their order changes.
+
 ### The player's phone and the end of the game (round 5, settled 2026-11-14)
 
 Prototype: https://claude.ai/artifact/1Kk8m86UmhHDwHwsybyKUL · source `design/prototypes/player.html`.
 
 - **Joining:** room code (or QR) → name → "You're in" → "You sit in seat 3, between Ben in seat 2 and Dan in seat 4. If that's wrong, tell the Game Master."
 - **The tale:** the same read-only deck grid the GM introduces; tap a card to see what it does.
-- **Your two cards:** fanned, the front card on top, with a line on what it does. Tap the back card to swap. "I'm ready · Seer on top" can be undone with "Change my card" until the night starts.
+- **Your two cards:** fanned, the front card on top, with a line on what it does. Tap the back card to swap. "I'm ready · Seer on top" can be undone with "Change my top card" until the night starts.
 - **Once the game has started, your cards are locked** (Tim, round 5), so nobody reveals theirs by accident:
   1. the screen shows two card backs and a **"My cards"** button;
   2. tapping it doesn't show anything. It becomes **"Press and hold to show"**, with Cancel, and closes again after 5 s;

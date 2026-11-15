@@ -87,11 +87,10 @@ export async function createGame(
   return code
 }
 
-// From "Gather the players" (everyone joined) to the deal: seat everyone in the order
-// they joined, keep the table as it is, introduce the tale (which publishes the deck to
+// From "Gather the players" (everyone joined) to the deal: on Gather, seat everyone in
+// the order they joined, keep the table as it is, introduce the tale (which publishes the deck to
 // every phone), and deal.
 export async function seatAndDeal(gm: Page, size: number) {
-  await gm.getByTestId('setup-next').click() // → seat the table
   const chips = gm.getByTestId('seat-chip')
   await expect(chips).toHaveCount(size)
   for (let seat = 1; seat <= size; seat++) {
@@ -99,7 +98,7 @@ export async function seatAndDeal(gm: Page, size: number) {
     await gm.locator(`[data-seat="${seat}"]`).click()
     await expect(chips).toHaveCount(size - seat)
   }
-  await gm.getByTestId('setup-next').click() // → turn the table
+  await gm.getByTestId('setup-next').click() // seats are right → turn the table
   await gm.getByTestId('setup-next').click() // → introduce the tale
   await gm.getByTestId('deal').click()
 }

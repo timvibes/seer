@@ -6,7 +6,7 @@ import type { GameSettings, Role } from '../types'
 // Everything chosen lives here, and is kept on this phone so a reload mid-setup
 // continues where the GM was (Tim, 2026-11-15).
 
-export const STEPS = ['count', 'tale', 'wolves', 'specials', 'rules', 'guide', 'gather', 'seats', 'turn', 'intro', 'deal'] as const
+export const STEPS = ['count', 'tale', 'wolves', 'specials', 'rules', 'guide', 'gather', 'turn', 'intro', 'deal'] as const
 export type Step = (typeof STEPS)[number]
 export const STEP_LABEL: Record<Step, string> = {
   count: 'Players',
@@ -16,7 +16,6 @@ export const STEP_LABEL: Record<Step, string> = {
   rules: 'Rules',
   guide: 'Guide',
   gather: 'Gather',
-  seats: 'Seats',
   turn: 'Turn',
   intro: 'Intro',
   deal: 'Deal',
@@ -29,8 +28,7 @@ export const BACK_TO: Record<Step, string> = {
   rules: 'the special roles',
   guide: 'the rules',
   gather: 'the guide question',
-  seats: 'gathering',
-  turn: 'the seats',
+  turn: 'gathering',
   intro: 'turning the table',
   deal: 'the introduction',
 }
@@ -171,6 +169,7 @@ export function loadSetup(gameId: string): SetupState | null {
     if (!raw) return null
     const s = { ...freshSetup(), ...(JSON.parse(raw) as Partial<SetupState>) }
     if ((s.step as string) === 'ready') s.step = 'deal' // merged into the deal screen (2026-11-15)
+    if ((s.step as string) === 'seats') s.step = 'gather' // seats are checked on Gather (2026-11-15)
     return STEPS.includes(s.step) ? s : null
   } catch {
     return null

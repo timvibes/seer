@@ -65,7 +65,6 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
   await test.step('8 players join — half type the code, half use the QR link', async () => {
     for (let i = 0; i < SIZE; i++) await join(phones[i], code, NAMES[i], i % 2 ? 'qr' : 'code')
     await expect(gm.getByTestId('joined-count')).toHaveText(`${SIZE} of ${SIZE} joined`)
-    await expectInThumbZone(gm, gm.getByTestId('setup-next'))
     await snap('Lobby', { GM: gm, [NAMES[0]]: phones[0] })
   })
 
@@ -77,8 +76,7 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
     }
     // …a seat someone holds can't be taken (it's greyed out on the others' phones)…
     await expect(phones[1].getByTestId('pick-seat-1')).toBeDisabled()
-    // …and the GM seats the others, in join order, into the gaps.
-    await gm.getByTestId('setup-next').click()
+    // …and the GM seats the others on Gather, in join order, into the gaps.
     const chips = gm.getByTestId('seat-chip')
     await expect(chips).toHaveCount(SIZE / 2)
     for (let i = 1; i < SIZE; i += 2) {
@@ -86,6 +84,19 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
       await gm.locator(`[data-seat="${i + 1}"]`).click()
     }
     await expect(chips).toHaveCount(0)
+    // Two players sat in each other's seats: the GM taps both seats and they swap (and
+    // their phones follow), then swaps them back.
+    const seatRow = (n: number) => gm.locator(`[data-testid="gather-seat"][data-seat="${n}"]`)
+    await seatRow(1).click()
+    await seatRow(3).click()
+    await expect(seatRow(1)).toContainText(NAMES[2])
+    await expect(seatRow(3)).toContainText(NAMES[0])
+    await expect(phones[0].getByTestId('lobby-waiting')).toHaveText('You picked seat 3')
+    await seatRow(3).click()
+    await seatRow(1).click()
+    await expect(seatRow(1)).toContainText(NAMES[0])
+    await expect(seatRow(3)).toContainText(NAMES[2])
+    await expectInThumbZone(gm, gm.getByTestId('setup-next'))
     await gm.getByTestId('setup-next').click() // confirms the seats → turn the table
     for (let i = 0; i < SIZE; i++) {
       await expect(phones[i].getByTestId('lobby-waiting')).toHaveText(`You sit in seat ${i + 1}`)
@@ -157,7 +168,7 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
     await expect(gm.getByTestId('ready-count')).toHaveText('0')
     for (const phone of phones) await phone.getByTestId('ready').click()
     await expect(gm.getByTestId('ready-count')).toHaveText(String(SIZE))
-    // "Change my card" un-readies until the night starts
+    // "Change my top card" un-readies until the night starts
     await phones[0].getByTestId('unready').click()
     await expect(gm.getByTestId('ready-count')).toHaveText(String(SIZE - 1))
     await expect(gm.getByTestId('start-game')).toHaveText('Start anyway')

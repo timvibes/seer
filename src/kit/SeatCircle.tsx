@@ -89,7 +89,9 @@ export function SeatCircle({
   const R = D / 2 - t / 2 - (name ? 26 : 18)
   const inner = R - t / 2 - 10
   const compact = D < 290
-  const spin = turn + drag
+  // The GM sits between two players, so the bottom of the circle is always a gap, never a
+  // seat (Tim, 2026-11-15): with an even count, everything shifts by half a seat.
+  const spin = turn + drag + (N % 2 === 0 ? 180 / N : 0)
   const angle = (n: number) => ((-90 + (360 * (n - 1)) / N + spin) * Math.PI) / 180
   const at = (n: number, r: number): [number, number] => [c + r * Math.cos(angle(n)), c + r * Math.sin(angle(n))]
 
