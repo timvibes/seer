@@ -1,11 +1,23 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
-import { dealGame, fetchPlayers, publishDeck, setGameScenario, setSeatOrder, subscribeToPlayers } from '../lib/games'
+import {
+  dealGame,
+  fetchPlayers,
+  fetchVisibleCards,
+  publishDeck,
+  setGameScenario,
+  setSeatOrder,
+  startGame,
+  subscribeToCards,
+  subscribeToPlayers,
+} from '../lib/games'
+import { makeLatest } from '../lib/latest'
+import { useVisibilityRefetch } from '../lib/useVisibilityRefetch'
 import { SCENARIOS, scenariosFor, type ScenarioKey } from '../lib/presets'
 import type { RoleMap } from '../lib/roles'
-import type { Game, Player } from '../types'
+import type { Card, Game, Player } from '../types'
 import { Screen, TopBar } from '../kit/Screen'
-import { MainButton, BackButton } from '../kit/Buttons'
+import { MainButton, AltButton, BackButton } from '../kit/Buttons'
 import { Sheet, SheetItem } from '../kit/Sheet'
 import { setGuide, Say } from '../kit/Say'
 import { SeatCircle } from '../kit/SeatCircle'
@@ -37,8 +49,8 @@ import {
 
 // The GM's setup walk-through (DESIGN.md §0, the setup; DECISIONS D27 stage 2a):
 // one question per screen, in the house look until the tale is confirmed.
-// Stage 2b ends at "Introduce the tale"; the new deal/ready screens follow in 2c —
-// until then the introduction deals straight into today's card screen.
+// It runs from "How many players?" to "Players choose their card"; the deal screens
+// stay here while the game is 'dealing', and the night begins when the GM starts it.
 
 // What the tale screen says about each tale (the blurbs come from presets.ts).
 const TALE_META: Record<ScenarioKey, { meta: string; tag?: string }> = {
@@ -53,8 +65,7 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
   const [s, setS] = useState<SetupState>(() => {
     const saved = loadSetup(game.id)
     if (!saved) return freshSetup()
-    // The 2c screens aren't built yet: a saved step past the introduction resumes there.
-    return STEPS.indexOf(saved.step) > STEPS.indexOf('intro') ? { ...saved, step: 'intro' } : saved
+    return saved
   })
   const [menu, setMenu] = useState(false)
   const [toast, setToast] = useState('')
@@ -64,6 +75,9 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
   const [pick, setPick] = useState<string | null>(null) // seating: a name tapped first
   const [pickSeat, setPickSeat] = useState<number | null>(null) // seating: a seat tapped first
   const [busy, setBusy] = useState(false)
+  const [cards, setCards] = useState<Card[]>([])
+  const [cardFetch] = useState(makeLatest)
+  const dealt = game.status === 'dealing'
   const mid = useRef<HTMLDivElement>(null)
 
   useEffect(() => saveSetup(game.id, s), [game.id, s])
@@ -85,6 +99,31 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
       unsub()
     }
   }, [game.id])
+
+  // Once dealt, the deal screens (the GM sees every card; players see only theirs).
+  useEffect(() => {
+    if (dealt && STEPS.indexOf(s.step) < STEPS.indexOf('deal')) setS((x) => ({ ...x, step: 'deal' }))
+  }, [dealt, s.step])
+  useEffect(() => {
+    if (!dealt) return
+    const load = () => cardFetch.run(fetchVisibleCards(game.id), setCards)
+    load()
+    const unsub = subscribeToCards(game.id, load)
+    // A backstop while players choose: live updates can arrive late (or not at all)
+    // when many phones are busy, and here the GM is watching for exactly those changes.
+    const poll = setInterval(() => {
+      load()
+      fetchPlayers(game.id).then(setPlayers).catch(() => {})
+    }, 3000)
+    return () => {
+      unsub()
+      clearInterval(poll)
+    }
+  }, [dealt, game.id, cardFetch])
+  useVisibilityRefetch(() => {
+    if (dealt) cardFetch.run(fetchVisibleCards(game.id), setCards)
+    fetchPlayers(game.id).then(setPlayers).catch(() => {})
+  })
 
   useEffect(() => {
     if (!toast) return
@@ -162,11 +201,11 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
     setDealError(null)
     try {
       await dealGame(game.id, chosenCards(s), s.settings)
-      // On success the game moves to 'dealing' and App swaps the screen.
+      // On success the game moves to 'dealing' and the deal screen follows.
     } catch (e) {
       setDealError((e as Error).message)
-      setDealing(false)
     }
+    setDealing(false)
   }
 
   // ── each screen: its question, a lead line, the body, and the main button ──
@@ -489,14 +528,98 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
           {dealError && <p className="m-0 text-soft">{dealError}</p>}
         </>
       )
-      // Stage 2b: deal straight into today's card screen; the new deal and ready
-      // screens come in 2c.
       main = (
         <MainButton testid="deal" disabled={dealing} onClick={deal}>
           {dealing ? 'Dealing…' : 'Next: deal the cards'}
         </MainButton>
       )
       break
+    case 'deal': {
+      // Every hand, for the GM's eyes only; the top card first, live as players choose.
+      const bySeat = [...players].sort((a, b) => (a.seat ?? 99) - (b.seat ?? 99))
+      q = 'Deal and check'
+      lead = (
+        <>
+          <b className="text-ink">For your eyes only.</b> Every player’s two cards, top card first. They choose which one is on top.
+        </>
+      )
+      body = (
+        <>
+          <ul className="m-0 flex list-none flex-col border-t border-line p-0">
+            {bySeat.map((p) => {
+              const hand = cards.filter((c) => c.player_id === p.id).sort((a, b) => Number(b.is_active) - Number(a.is_active))
+              return (
+                <li key={p.id} data-testid="deal-player" data-name={p.display_name} data-seat={p.seat} className="flex gap-3 border-b border-line py-2.5 text-base">
+                  <span className="w-[70px] flex-none tabular-nums text-muted">Seat {p.seat}</span>
+                  <span className="min-w-0 flex-1">
+                    {p.display_name} ·{' '}
+                    {hand.map((c, k) => (
+                      <span key={c.id}>
+                        {k > 0 && ' + '}
+                        <span data-testid="deal-card" data-role={c.role} data-active={c.is_active} className={c.is_active ? 'font-bold text-ink' : 'text-soft'}>
+                          {roles[c.role]?.name ?? c.role}
+                        </span>
+                      </span>
+                    ))}
+                  </span>
+                </li>
+              )
+            })}
+          </ul>
+          {dealError && <p className="m-0 text-soft">{dealError}</p>}
+        </>
+      )
+      main = (
+        <MainButton testid="setup-next" onClick={() => go('ready')}>
+          Begin: players choose their card
+        </MainButton>
+      )
+      alt = (
+        <AltButton onClick={deal} disabled={dealing}>
+          <span data-testid="redeal">{dealing ? 'Redealing…' : 'Redeal'}</span>
+        </AltButton>
+      )
+      break
+    }
+    case 'ready': {
+      const ready = players.filter((p) => p.ready)
+      const all = players.length > 0 && ready.length === players.length
+      const seatOfPlayer = (k: number) => players.find((p) => p.seat === k)
+      q = 'Players choose their card'
+      lead = 'Each player picks the card on top, then taps “I’m ready”. They can un-ready to change it until you start the night.'
+      body = (
+        <SeatCircle
+          seats={circleSeats}
+          noCards
+          turn={s.turn}
+          name={(k) => seatOfPlayer(k)?.display_name ?? ''}
+          look={(k) => (seatOfPlayer(k)?.ready ? 'chosen' : undefined)}
+          centre={
+            <>
+              <span data-testid="ready-count" className="text-[36px] font-bold leading-none tabular-nums">
+                {ready.length}
+              </span>
+              <Hint>of {players.length} ready</Hint>
+            </>
+          }
+        />
+      )
+      main = all ? (
+        <MainButton testid="start-game" disabled={busy} onClick={() => thenGo('ready', () => startGame(game.id))}>
+          Night falls
+        </MainButton>
+      ) : (
+        <MainButton disabled onClick={() => {}}>
+          Waiting for {players.length - ready.length} more…
+        </MainButton>
+      )
+      alt = all ? null : (
+        <AltButton disabled={busy} onClick={() => thenGo('ready', () => startGame(game.id))}>
+          <span data-testid="start-game">Start anyway</span>
+        </AltButton>
+      )
+      break
+    }
   }
 
   return (
@@ -516,7 +639,7 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
           <>
             {main}
             {alt}
-            <BackButton to={BACK_TO[s.step]} onClick={back} />
+            {!(dealt && s.step === 'deal') && <BackButton to={BACK_TO[s.step]} onClick={back} />}
           </>
         }
       >

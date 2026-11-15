@@ -14,11 +14,11 @@ import { humanCheckToken } from './lib/captcha'
 import type { RoleMap } from './lib/roles'
 import type { ActiveGame } from './types'
 import { Home } from './components/Home'
-import { CardScreen } from './components/CardScreen'
 import { PlayView } from './components/PlayView'
 import { GameOver } from './components/GameOver'
 import { SetupFlow } from './setup/SetupFlow'
 import { PlayerLobby } from './player/PlayerLobby'
+import { PlayerCards } from './player/PlayerCards'
 import type { Game } from './types'
 
 function App() {
@@ -176,6 +176,15 @@ function App() {
       <PlayerLobby game={game} roles={roles} userId={userId} onLeave={leave} onQuit={quitCurrentGame} />
     )
   }
+  // After the deal: the GM checks the hands and waits for "I'm ready"; each player
+  // chooses their top card.
+  if (ready && game && game.status === 'dealing') {
+    return isHost ? (
+      <SetupFlow game={game} roles={roles} onLeave={leave} />
+    ) : (
+      <PlayerCards game={game} roles={roles} userId={userId} onLeave={leave} />
+    )
+  }
 
   const fullHeight =
     ready && !!game && isHost && ['lobby', 'dealing', 'in_play'].includes(game.status)
@@ -194,17 +203,6 @@ function App() {
       {!ready && !authError && <p className="text-muted">Connecting…</p>}
       {/* The first-visit human check renders here, and only if Cloudflare needs a click. */}
       {!ready && <div ref={captchaRef} />}
-
-      {ready && game && game.status === 'dealing' && (
-        <CardScreen
-          game={game}
-          isHost={isHost}
-          roles={roles}
-          userId={userId}
-          onLeave={leave}
-          onQuit={quitCurrentGame}
-        />
-      )}
 
       {ready && game && game.status === 'in_play' && (
         <PlayView

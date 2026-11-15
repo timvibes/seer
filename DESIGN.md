@@ -171,6 +171,13 @@ Prototype: https://claude.ai/artifact/YBfyz42MFfEKAqwH2hbGTe · source `design/p
   - **The deck's counts:** when the GM moves on to "Introduce the tale". The server only accepts a deck that adds up to two cards a player.
   - Players' join screens stay in the house look, because a phone doesn't know the tale until it has joined.
   - Seating instructions in the circle ("Tap a name or a seat") stay visible on a compact circle, unlike the night's small lines.
+- **As built (stage 2c, 2026-11-15): the deal and "I'm ready"** (migration 0039):
+  - Players see their cards **as soon as the GM deals** (Tim chose this over a "Begin" gate). **Redeal** replaces them.
+  - **"Deal and check"** lists every hand by seat, top card first in bold, updating live as players swap.
+  - **After the deal there is no Back:** Redeal is the one way to change the deal.
+  - **"I'm ready" is a mark on the player's own row.** Only their own phone can set it, and only while cards are being chosen. A redeal clears everyone's mark.
+  - **The ready screen:** "Night falls" once all are ready; otherwise "Waiting for N more…" plus **Start anyway**.
+  - **While players choose, the GM's phone re-checks every 3 seconds**, as well as listening for live updates, because live updates can arrive late when many phones are busy. A player's phone fetches its own fresh state after every tap.
 - **"First time running a game?"** — Yes switches on Guide me.
 - **Seats work both ways round** (Tim, round 4):
   - tap a name and then the seat; or

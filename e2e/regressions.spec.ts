@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { NAMES, closePhones, createGame, join, openPhone, readDeal,
   seatAndDeal,
+  beginNight,
 } from './support/table.ts'
 
 // Bugs found while playtesting, each pinned by a test that reproduced it before the
@@ -44,7 +45,7 @@ test('rejoining a running game under another name says who you already are', asy
   }
   await expect(gm.getByTestId('joined-count')).toHaveText('6 of 6 joined')
   await seatAndDeal(gm, 6)
-  await gm.getByTestId('start-game').click()
+  await beginNight(gm)
   const anna = phones[0]
   await expect(anna.getByText('Night 1', { exact: true })).toBeVisible()
 

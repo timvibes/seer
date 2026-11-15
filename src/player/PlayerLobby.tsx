@@ -7,9 +7,8 @@ import { Screen, PlayerBar } from '../kit/Screen'
 import { Sheet, SheetItem, SheetPanel } from '../kit/Sheet'
 import { ArmButton } from '../kit/Buttons'
 import { useSkin, skinFor } from '../kit/skin'
-import { RoleArt } from '../kit/RoleArt'
 import { IntroGrid } from '../setup/DeckGrid'
-import { deckOrder } from '../setup/setupState'
+import { RolesInGame } from './RolesInGame'
 
 // A player's phone while the GM sets up (DESIGN.md §0, the player's phone; DECISIONS
 // D27 stage 2b). It follows the setup's public stage: "You're in" → "You sit in seat
@@ -95,26 +94,7 @@ export function PlayerLobby({
               <SheetItem title="Leave the game" sub="Give up your seat (only before the cards are dealt)" onClick={() => setMenu('leave')} />
             </>
           )}
-          {menu === 'roles' && game.deck && (
-            <SheetPanel title="Roles in this game" onClose={() => setMenu(null)}>
-              <p className="m-0">All {Object.values(game.deck).reduce((a, b) => a + b, 0)} cards, exactly as dealt. This never shows who holds what, or which cards have died.</p>
-              <ul className="m-0 flex list-none flex-col p-0">
-                {deckOrder(roles, game.deck)
-                  .map((r) => (
-                    <li key={r.key} className="flex items-start gap-3 border-t border-line py-2.5">
-                      <RoleArt role={r.key} emoji={r.emoji} size={36} />
-                      <span>
-                        <b className="block text-base text-ink">
-                          {r.name}
-                          {game.deck![r.key] > 1 ? ` ×${game.deck![r.key]}` : ''}
-                        </b>
-                        <span className="text-sm text-soft">{r.description}</span>
-                      </span>
-                    </li>
-                  ))}
-              </ul>
-            </SheetPanel>
-          )}
+          {menu === 'roles' && game.deck && <RolesInGame deck={game.deck} roles={roles} onClose={() => setMenu(null)} />}
           {menu === 'leave' && (
             <SheetPanel title="Leave the game?" onClose={() => setMenu(null)}>
               <p className="m-0">You give up your seat. To play, you’d have to join again before the cards are dealt.</p>

@@ -88,6 +88,13 @@ export async function publishDeck(gameId: string, deck: Record<string, number>):
   if (error) throw error
 }
 
+// A player marks themselves ready (or not) after choosing their top card — only
+// while the cards are being chosen (migration 0039).
+export async function setReady(gameId: string, ready: boolean): Promise<void> {
+  const { error } = await supabase.rpc('set_ready', { p_game_id: gameId, p_ready: ready })
+  if (error) throw error
+}
+
 export async function recordSpeakingRound(
   gameId: string,
   data: SpeakingRound,

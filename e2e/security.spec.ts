@@ -31,7 +31,7 @@ async function snapshot() {
     .order('id')
   const { data: players } = await host
     .from('players')
-    .select('id, display_name, seat')
+    .select('id, display_name, seat, ready')
     .eq('game_id', gameId)
     .order('seat')
   return JSON.stringify({ g, cards, players })
@@ -142,6 +142,8 @@ test("a caller with no login can't call anything", async () => {
     ['is_game_member', { g: gameId }],
     ['set_game_scenario', { p_game_id: gameId, p_scenario: 'gravewatch' }],
     ['publish_deck', { p_game_id: gameId, p_deck: { villager: 8 } }],
+    ['set_ready', { p_game_id: gameId, p_ready: true }],
+    ['clear_ready_on_deal', {}],
   ]
   for (const [fn, args] of all) {
     expect(await rpcError(nobody, fn, args), `${fn} worked without a login`).not.toBeNull()
@@ -183,6 +185,14 @@ test('the deck reaches phones only when the GM introduces the tale, as counts on
   expect(await seen(p2)).toEqual({ scenario: 'gravewatch', deck, setup_stage: 'introduced' })
   const { data: cards } = await p1.from('cards').select('*').eq('game_id', g.id)
   expect(cards ?? []).toHaveLength(0)
+})
+
+test("a player can't mark themselves ready once the game has started, and outsiders can't at all", async () => {
+  const before = await snapshot()
+  expect((await rpcError(anna, 'set_ready', { p_game_id: gameId, p_ready: true }))?.message).toMatch(/while the cards are being chosen/i)
+  expect(await rpcError(outsider, 'set_ready', { p_game_id: gameId, p_ready: true })).not.toBeNull()
+  expect(await rpcError(anna, 'clear_ready_on_deal', {}), 'the internal trigger was callable').not.toBeNull()
+  expect(await snapshot()).toBe(before)
 })
 
 test("a player can't switch their active card once the game has started", async () => {

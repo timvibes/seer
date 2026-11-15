@@ -106,7 +106,7 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
       const roles = await hand.evaluateAll((els) => els.map((e) => e.getAttribute('data-role')).sort())
       expect(roles, `${p.name}'s phone shows the wrong cards`).toEqual(p.cards.map((c) => c.role).sort())
     }
-    await expectInThumbZone(gm, gm.getByTestId('start-game'))
+    await expectInThumbZone(gm, gm.getByTestId('setup-next'))
     return deal
   })
 
@@ -142,6 +142,21 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
       })
       .toBe(true)
     await snap('Pick screen', { GM: gm, [c.seer.name]: phoneOf(c.seer.name) })
+  })
+
+  await test.step(`everyone taps "I'm ready" (one changes their mind and back); the GM sees 8 of 8`, async () => {
+    await gm.getByTestId('setup-next').click() // Begin: players choose their card
+    await expect(gm.getByTestId('ready-count')).toHaveText('0')
+    for (const phone of phones) await phone.getByTestId('ready').click()
+    await expect(gm.getByTestId('ready-count')).toHaveText(String(SIZE))
+    // "Change my card" un-readies until the night starts
+    await phones[0].getByTestId('unready').click()
+    await expect(gm.getByTestId('ready-count')).toHaveText(String(SIZE - 1))
+    await expect(gm.getByTestId('start-game')).toHaveText('Start anyway')
+    await phones[0].getByTestId('ready').click()
+    await expect(gm.getByTestId('start-game')).toHaveText('Night falls')
+    await expectInThumbZone(gm, gm.getByTestId('start-game'))
+    await snap('Ready', { GM: gm, [NAMES[0]]: phones[0] })
   })
 
   await test.step('GM starts the game — Night 1', async () => {

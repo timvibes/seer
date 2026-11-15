@@ -59,6 +59,7 @@ export type Player = {
   user_id: string
   display_name: string
   seat: number | null // the number they're known by at the table
+  ready: boolean // "I'm ready" after choosing their top card (migration 0039); a redeal clears it
   created_at: string
 }
 
