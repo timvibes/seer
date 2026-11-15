@@ -152,6 +152,25 @@ Prototype: https://claude.ai/artifact/H3pRJ3UrLFLNpFesSKVXXd · source `design/p
 - **Cast out:** uses the same wording as the news ("The first card of player 5 was killed"), then the win check, then Night falls.
 - **The night's dawn summary** (round 2) is superseded by the news screen. The night ends at Day breaks, and the news is read from the day's first screen.
 
+- **As built (stage 4a, 2026-11-15):**
+  - **The night ends on its last call:** "Done · day breaks", "Poison no one · day breaks". Then **Day breaks** (the forest by daylight, "the first day · Day I", "The village wakes. Open your eyes."), remembered on the GM's phone like Night falls.
+  - **The Mayor election** follows the prototype:
+    - candidates;
+    - the 30 s speeches, with Pause;
+    - the vote, counted with + / − in the centre and a badge per seat;
+    - "Tie: 30 s again for seats 2 and 5", then "Still tied: no Mayor this game";
+    - the result, with the crown.
+
+    One candidate gets "Make seat N Mayor" straight away; nobody running gets "No one runs · no Mayor". Where you are in the election is kept on the GM's phone, so a reload doesn't lose the count.
+  - **On a small phone** (under 640 px tall) the Mayor vote's result line ("Seat 2 has the most votes") gives way, so the bottom seats stay clear of the buttons. The main button already says the same thing.
+  - **The news** uses Tim's wording, with the hit seats ringed red. The main button names what comes next: the dying shot when one is owed, otherwise the speaking round or the discussion.
+  - **The day's powers** (D28): a quiet rounded button beside Back on every day screen, e.g. "Priest · Wolf sacrifice". It opens a list of only the players who could act.
+  - **Players' phones:**
+    - a quiet day shows the news as a spoken line under "Day I";
+    - a player who lost a card gets one paragraph: the news, then "Your second card is now on top…";
+    - Day I's "Dawn is breaking…" wait still lasts until the Mayor is elected.
+  - **Still to come in 4b:** who starts and the speaking round, the accusation, the counted day vote and cast out. After the news, the old day screens carry on until then.
+
 ### The setup (round 4, settled 2026-11-14)
 
 Prototype: https://claude.ai/artifact/YBfyz42MFfEKAqwH2hbGTe · source `design/prototypes/setup.html`. Deck comparison: https://claude.ai/artifact/8YkwcPs3DT4aCMvXUVxjVk.

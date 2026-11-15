@@ -125,6 +125,11 @@ export function NightConsole({
   const quiet = step === 'wolves' && night.firstNightQuiet
   const next = night.steps[night.index + 1]
   const nextThe = next ? CALL[next].the : ''
+  // The last call ends the night: its button says so ("Done · day breaks").
+  const last = next === 'resolve'
+  const then = last ? 'day breaks' : `next: ${nextThe}`
+  // The moons count the calls only; day breaks isn't a call.
+  const calls = night.steps.filter((x) => x !== 'resolve').length
   const reveal = night.reveal
   const revealHolder = ids[0] ?? null
 
@@ -273,19 +278,19 @@ export function NightConsole({
     )
   } else {
     const label = !real
-      ? `Continue · next: ${nextThe}`
+      ? `Continue · ${then}`
       : night.stripActive && call.verb
         ? sel
-          ? `${call.verb} seat ${selSeat}`
-          : `${call.verb} no one`
+          ? `${call.verb} seat ${selSeat}${last ? ' · day breaks' : ''}`
+          : `${call.verb} no one${last ? ' · day breaks' : ''}`
         : night.stripActive
           ? sel
-            ? `Done · next: ${nextThe}`
-            : `${step === 'seer' ? 'No inspection' : 'No look'} · next: ${nextThe}`
-          : `Done · next: ${nextThe}`
+            ? `Done · ${then}`
+            : `${step === 'seer' ? 'No inspection' : 'No look'} · ${then}`
+          : `Done · ${then}`
     main = (
-      <MainButton testid="night-action" kill={real && !!call.kills && !!sel} onClick={night.act}>
-        {label}
+      <MainButton testid="night-action" kill={real && !!call.kills && !!sel} disabled={night.busy} onClick={night.act}>
+        {night.busy ? 'Day breaks…' : label}
       </MainButton>
     )
   }
@@ -346,8 +351,8 @@ export function NightConsole({
         top={
           <TopBar
             chapter={`Night ${roman(n)}`}
-            step={night.index}
-            steps={night.steps.length}
+            step={Math.min(night.index, calls - 1)}
+            steps={Math.max(calls, 1)}
             label={call.label}
             labelTestid="night-role"
             onMenu={() => setMenu('root')}
@@ -408,6 +413,7 @@ export function NightConsole({
           <>
             {night.action && <Say testid="night-script">“{night.action}”</Say>}
             {!real ? <ActItOut>{THEATRE_DO}</ActItOut> : <Do>{g.do}</Do>}
+            {night.error && <p className="m-0 text-ink">{night.error}</p>}
             {night.relay && (
               <p data-testid="night-relay" className="m-0 text-ink">
                 {night.relay}

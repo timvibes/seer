@@ -134,37 +134,3 @@
   0%, 100% { box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--sk-ink) 35%, transparent), 0 0 6px 1px color-mix(in oklab, var(--sk-ink) 15%, transparent); }
   50% { box-shadow: 0 0 0 2.5px color-mix(in oklab, var(--sk-ink) 75%, transparent), 0 0 22px 8px color-mix(in oklab, var(--sk-ink) 45%, transparent); }
 }
-
-/* The phase transition — "The Fall" (DECISIONS D16b). The one console screen
-   licensed to be atmospheric: it has nothing to signal, so ember costs nothing.
-   Atmosphere is scale, light and timing only — never imagery. */
-@keyframes fall-rise {
-  from { opacity: 0; transform: translateY(0.5rem); }
-  to   { opacity: 1; transform: none; }
-}
-@keyframes fall-glow {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-/* A low ember light source rising from below the frame — a lamp, not a wash
-   (The Light Source Rule, made literal). Ember hue matches --color-ember. */
-.fall-lamp {
-  background: radial-gradient(
-    120% 55% at 50% 108%,
-    oklch(0.74 0.165 62 / 0.30) 0%,
-    oklch(0.74 0.165 62 / 0.10) 38%,
-    oklch(0.74 0.165 62 / 0) 72%
-  );
-  animation: fall-glow 600ms ease-out both;
-}
-/* Staged reveal: word → rule → line. `both` holds each element invisible until
-   its delay, so nothing flashes before its turn. */
-.fall-rise { animation: fall-rise 220ms ease-out both; }
-.fall-d1 { animation-delay: 60ms; }
-.fall-d2 { animation-delay: 200ms; }
-.fall-d3 { animation-delay: 340ms; }
-
-@media (prefers-reduced-motion: reduce) {
-  .fall-lamp,
-  .fall-rise { animation: fall-glow 120ms linear both; animation-delay: 0ms; }
-}

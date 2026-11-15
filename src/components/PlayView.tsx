@@ -23,14 +23,15 @@ import { RewindMode } from './RewindMode'
 import { SettingsView } from './SettingsView'
 import { VotePanel } from './VotePanel'
 import { DayActions } from './DayActions'
-import { MayorPanel } from './MayorPanel'
 import { SpeakingTimer } from './SpeakingTimer'
 import { Roster } from './Roster'
 import { PlayerGame } from '../player/PlayerGame'
 import { NightFalls } from '../night/NightFalls'
 import { NightConsole } from '../night/NightConsole'
 import { usePhoneReveal } from '../lib/usePhoneReveal'
-import { PhaseTransition } from './PhaseTransition'
+import { DayBreaks } from '../day/DayBreaks'
+import { DayConsole } from '../day/DayConsole'
+import { useDayState } from '../day/dayState'
 import { Overflow, type OverflowItem } from './Overflow'
 import { gameSettings } from '../lib/settings'
 import type { Game, Player, Card, PreviewCard, PreviewState, GameEvent } from '../types'
@@ -84,7 +85,7 @@ function PhaseBanner({ label }: { label: string | null }) {
 
 // The day's stepped spine (D16a): a guided opening (Mayor on Day 1, then the
 // speaking round) that lands in the free `hub`, from which the GM runs the vote.
-type DayStage = 'mayor' | 'speaking' | 'vote' | 'hub'
+type DayStage = 'speaking' | 'vote' | 'hub'
 
 export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   const [cards, setCards] = useState<Card[]>([])
@@ -104,9 +105,6 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   const [showSettings, setShowSettings] = useState(false)
   // The players overview (who's who, roles, state) opened from the menu (host).
   const [showRoster, setShowRoster] = useState(false)
-  // Day 1's night-results screen, shown once after the Mayor election (the game
-  // whose results the GM has tapped through).
-  const [resultsSeen, setResultsSeen] = useState<string | null>(null)
   // The day spine (D16a). Its stage is DERIVED from the committed event log
   // (Mayor election / speaking round / vote events) so history and reversal show
   // the true step at any point — see the derivation below. Only the transient UI
@@ -123,13 +121,8 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   const [events, setEvents] = useState<GameEvent[]>([])
   // Players whose Village Recluse protection has been spent (host indicator).
   const [revealedRecluses, setRevealedRecluses] = useState<string[]>([])
-  // "The Fall" (D16b): the phase the GM has already entered. Initialised to the
-  // current phase, so a reload lands straight in the phase — the transition
-  // fires only for a phase change observed live (advance / resolve).
-  const [ackedPhase, setAckedPhase] = useState<string | null>(phaseKeyOf(game))
-  // Night falls (D27 stage 3): the night whose moment the GM has tapped through, kept
-  // on this phone so a reload mid-night doesn't show it again — but night 1 does
-  // show it, unlike the old transition, because its line opens the night.
+  // Night falls and Day breaks (D27 stages 3–4): the phase whose moment the GM has
+  // tapped through, kept on this phone so a reload doesn't show it again.
   const fallKey = `seer.fall.${game.id}`
   const [fallSeen, setFallSeen] = useState<string | null>(() => {
     try {
@@ -246,6 +239,16 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
     (dayBefore.find((e) => e.type === 'death' && (e.payload as { cause?: string }).cause === 'day_vote')
       ?.payload as { role?: string } | undefined)?.role ?? null
   const night = useNight(game, players, cards, roles, isHost, sealed, cursedId, votedCard)
+  // The day's opening (D27 stage 4a): the Mayor election and the news, on this phone.
+  // The log is "fresh" once it has caught up with the committed tip.
+  const eventsFresh = events.some((e) => e.seq >= game.committed_seq)
+  const mayorHeld = events.some((e) => e.type === 'mayor' && e.seq <= game.committed_seq)
+  const [day, setDay] = useDayState(
+    game.id,
+    game.phase_kind === 'day' ? (phaseKeyOf(game) ?? 'none') : 'none',
+    game.phase_number === 1,
+    eventsFresh ? mayorHeld : null,
+  )
   // A private reveal (D24): a player's phone showing one the GM sent it.
   const myPlayerId = isHost ? null : (players.find((p) => p.user_id === userId)?.id ?? null)
   const phoneReveal = usePhoneReveal(myPlayerId)
@@ -269,20 +272,15 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   // --- Host view: live play, or a private preview while reversing ---
   const previewing = draftSeq !== null
 
-  // "The Fall": when the committed phase changes under us, take over the whole
-  // viewport with the transition until the GM taps in. Suppressed during a
-  // reversal preview — that's a different context, not a forward beat.
   const phaseKey = phaseKeyOf(game)
-  if (!previewing && phaseKey && ackedPhase !== phaseKey && game.phase_kind !== 'night') {
-    return (
-      <PhaseTransition
-        game={game}
-        players={players}
-        cards={cards}
-        sealed={sealed}
-        onBegin={() => setAckedPhase(phaseKey)}
-      />
-    )
+  // Tapping through Night falls or Day breaks, remembered on this phone.
+  const seeFall = (key: string | null) => {
+    setFallSeen(key)
+    try {
+      if (key) localStorage.setItem(fallKey, key)
+    } catch {
+      // storage blocked: the moment may show again after a reload
+    }
   }
 
   const isNight = game.phase_kind === 'night'
@@ -332,19 +330,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   if (game.phase_kind === 'night' && phaseKey) {
     if (fallSeen !== phaseKey) {
       return (
-        <NightFalls
-          game={game}
-          sealed={sealed}
-          onBegin={() => {
-            setFallSeen(phaseKey)
-            setAckedPhase(phaseKey)
-            try {
-              localStorage.setItem(fallKey, phaseKey)
-            } catch {
-              // storage blocked: the moment may show again after a reload
-            }
-          }}
-        />
+        <NightFalls game={game} sealed={sealed} onBegin={() => seeFall(phaseKey)} />
       )
     }
     // The calls come from the cards dealt, so wait for them: before they load, the
@@ -362,6 +348,32 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
         onLeave={onLeave}
       />
     )
+  }
+
+  const roundRobin = gameSettings(game).discussion_mode === 'round_robin'
+
+  // The day (D27 stage 4a): Day breaks, then the Mayor election (Day I) and the news,
+  // in the redesign; after the news, the rest of the day on the old screens (until 4b).
+  if (game.phase_kind === 'day' && phaseKey) {
+    if (fallSeen !== phaseKey) return <DayBreaks game={game} onBegin={() => seeFall(phaseKey)} />
+    if (day.step !== 'done') {
+      if (!eventsFresh || cards.length === 0 || players.length === 0) return <div className="fixed inset-0 z-10 bg-ground" />
+      return (
+        <DayConsole
+          game={game}
+          players={players}
+          cards={cards}
+          roles={roles}
+          day={day}
+          setDay={setDay}
+          priestUsed={events.some((e) => e.type === 'priest' && e.seq <= game.committed_seq)}
+          after={owedShots(events, players, cards, roles).length ? 'the dying shot' : roundRobin ? 'the speaking round' : 'the discussion'}
+          onBreaks={() => setFallSeen(null)}
+          onRewind={game.committed_seq > 1 ? () => setRewinding(true) : undefined}
+          onLeave={onLeave}
+        />
+      )
+    }
   }
 
   // The day's stage, DERIVED from the committed log so history/reversal always
@@ -383,33 +395,10 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
       e.type === 'vote' ||
       (e.type === 'death' && (e.payload as { cause?: string }).cause === 'day_sacrifice'),
   )
-  // Day 1: once the Mayor is elected, the night's results take the screen for the
-  // GM to announce — before the speaking round or any owed shots (Tim, 2026-11-01).
-  if (
-    !isNight &&
-    game.phase_number === 1 &&
-    mayorDone &&
-    !speakingDone &&
-    !voteDone &&
-    resultsSeen !== game.id
-  ) {
-    return (
-      <PhaseTransition
-        game={game}
-        players={players}
-        cards={cards}
-        variant="night_results"
-        onBegin={() => setResultsSeen(game.id)}
-      />
-    )
-  }
-
-  const roundRobin = gameSettings(game).discussion_mode === 'round_robin'
+  // (Day 1's night results and the Mayor election moved into the redesigned day.)
   const dayStage: DayStage = voting
     ? 'vote'
-    : game.phase_number === 1 && !mayorDone
-      ? 'mayor'
-      : roundRobin && !speakingDone && !speakingSkipped
+    : roundRobin && !speakingDone && !speakingSkipped
         ? 'speaking'
         : 'hub'
 
@@ -488,10 +477,6 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
           selectedTarget={shotTarget}
           onSelectTarget={(id) => setShotTarget((cur) => (cur === id ? '' : id))}
         />
-      ) : dayStage === 'mayor' ? (
-        // Completion is an event (Elect / No Mayor), so the stage advances via the
-        // derivation once it lands — onDone need not push the stage forward.
-        <MayorPanel game={game} players={players} cards={cards} onDone={() => {}} />
       ) : dayStage === 'speaking' ? (
         <>
           <SpeakingTimer game={game} players={players} cards={cards} onDone={() => {}} />

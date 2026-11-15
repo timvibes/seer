@@ -200,11 +200,32 @@ export async function nightToDawn(gm: Page) {
       await gm.getByTestId('witch-no-save').click()
       continue
     }
-    const resolving = (await action.textContent()) === 'Day breaks'
+    // The last call's button ends the night: "Done · day breaks" (D27 stage 4a).
+    const resolving = /day breaks$/i.test((await action.textContent()) ?? '')
     await action.click()
     if (resolving) return
   }
   throw new Error('The night never reached its resolve step')
+}
+
+// Day I with nothing happening, up to the old day screens: Day breaks → no one runs
+// for Mayor → the result → the night's news → on.
+export async function quietDayOne(gm: Page) {
+  await gm.getByTestId('day-breaks').click()
+  const act = gm.getByTestId('day-action')
+  await expect(act).toHaveText('No one runs · no Mayor')
+  await act.click()
+  await expect(act).toHaveText('Done · next: the night’s news')
+  await act.click()
+  await expect(gm.getByTestId('day-step')).toHaveText('News')
+  await act.click()
+}
+
+// Any later day: Day breaks → the night's news → on.
+export async function newsDay(gm: Page) {
+  await gm.getByTestId('day-breaks').click()
+  await expect(gm.getByTestId('day-step')).toHaveText('News')
+  await gm.getByTestId('day-action').click()
 }
 
 // Set up a dealt table and start it: create (size, scenario, setup changes) → everyone joins →

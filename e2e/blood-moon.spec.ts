@@ -11,6 +11,7 @@ import {
   playTable,
   readDeal,
   recordVotes,
+  quietDayOne,
   snap,
   type DealtPlayer,
   seatAndDeal,
@@ -85,16 +86,12 @@ test('Demon Hunter: a theatre call on night 1, then hunts a wolf on night 2', as
     await expect(gm.getByTestId('night-script')).toContainText('hunt')
     await expect(gm.getByTestId('night-holders')).toContainText('hunts from night 2')
     await expect(gm.locator('button[data-seat]:enabled')).toHaveCount(0)
-    await expect(action).toContainText('Continue')
-    await action.click()
-    await expect(action).toHaveText('Day breaks')
+    await expect(action).toHaveText('Continue · day breaks')
     await action.click()
   })
 
   await test.step('day 1 passes: no Mayor, no vote', async () => {
-    await gm.getByTestId('phase-transition').click()
-    await gm.getByTestId('mayor-none').click()
-    await gm.getByTestId('night-results').click()
+    await quietDayOne(gm)
     await gm.getByTestId('skip-speaking').click()
     await gm.getByTestId('end-day').click()
     await gm.getByTestId('night-falls').click()
@@ -102,23 +99,19 @@ test('Demon Hunter: a theatre call on night 1, then hunts a wolf on night 2', as
 
   await test.step('night 2: the Demon Hunter hunts the wolf, and the wolf loses a card at dawn', async () => {
     await nightUntil(gm, 'Demon Hunter')
-    await expect(action).toHaveText('Hunt no one')
+    await expect(action).toHaveText('Hunt no one · day breaks')
     await gm.locator(`button[data-seat="${c.wolf.seat}"]`).click()
-    await expect(action).toHaveText(`Hunt seat ${c.wolf.seat}`)
+    await expect(action).toHaveText(`Hunt seat ${c.wolf.seat} · day breaks`)
     await snap('Night 2 — Demon Hunter', { GM: gm })
     await action.click()
-    await expect(gm.getByTestId('dawn-list').locator('li')).toHaveCount(1)
-    await expect(gm.getByTestId('dawn-list')).toContainText(c.wolf.name)
-    await action.click()
-    await expect(gm.getByTestId('phase-transition')).toContainText(`${c.wolf.name} lost a card.`)
+    await gm.getByTestId('day-breaks').click()
+    await expect(gm.getByTestId('day-say')).toHaveText(`“In the night, the first card of player ${c.wolf.seat} was killed.”`)
   })
 })
 
 // Day 1 with nothing happening: no Mayor, no speaking round.
 async function quietDayStart(gm: Page) {
-  await gm.getByTestId('phase-transition').click()
-  await gm.getByTestId('mayor-none').click()
-  await gm.getByTestId('night-results').click()
+  await quietDayOne(gm)
   await gm.getByTestId('skip-speaking').click()
 }
 
@@ -143,15 +136,20 @@ test('the seal: the Apostle sacrifices, the blood moon rises, and Village powers
   const action = gm.getByTestId('night-action')
 
   await nightUntil(gm, 'Demon Hunter')
-  await action.click() // the Demon Hunter's night-1 theatre call
-  await action.click() // resolve → Day 1
-  await quietDayStart(gm)
+  await action.click() // the Demon Hunter's night-1 theatre call ends the night → Day 1
 
-  await test.step('the GM records the Apostle sacrifice; the day ends', async () => {
-    await gm.getByTestId('day-actions').click()
-    await gm.getByTestId('sacrifice-select').selectOption({ label: c.apostle.name })
-    gm.once('dialog', (d) => d.accept())
-    await gm.getByTestId('sacrifice-confirm').click()
+  await test.step('the GM records the Apostle sacrifice from the day powers button; the day ends', async () => {
+    await gm.getByTestId('day-breaks').click()
+    // Mid-election: a power can be used on any day screen (Tim, 2026-11-15).
+    await expect(gm.getByTestId('day-powers')).toHaveText('Wolf sacrifice')
+    await gm.getByTestId('day-powers').click()
+    await gm.getByRole('button', { name: new RegExp(`^Seat ${c.apostle.seat} · ${c.apostle.name}`) }).click()
+    const confirm = gm.getByTestId('sacrifice-confirm')
+    await expect(confirm).toHaveText(`Sacrifice seat ${c.apostle.seat}`)
+    await confirm.click() // the first tap arms it
+    await expect(confirm).toHaveText(`Tap again: seat ${c.apostle.seat} loses a card`)
+    await snap('Day powers — sacrifice', { GM: gm })
+    await confirm.click()
   })
 
   await test.step('night falls: the GM is told to announce the blood moon', async () => {
@@ -194,8 +192,7 @@ test('the last-wolf curse: voted out, nothing happens, one last kill, dies at da
   const action = gm.getByTestId('night-action')
 
   await nightUntil(gm, 'Demon Hunter')
-  await action.click()
-  await action.click() // resolve → Day 1
+  await action.click() // ends the night → Day 1
   await quietDayStart(gm)
 
   await test.step('the village votes out the last wolf — and nothing happens', async () => {
@@ -216,17 +213,15 @@ test('the last-wolf curse: voted out, nothing happens, one last kill, dies at da
     await gm.locator(`button[data-seat="${c.victim.seat}"]`).click()
     await action.click()
     await nightUntil(gm, 'Demon Hunter')
-    await action.click()
-    await expect(gm.getByTestId('dawn-list').locator('li')).toHaveCount(2)
-    await expect(gm.getByTestId('dawn-list')).toContainText(c.victim.name)
-    await expect(gm.getByTestId('dawn-list')).toContainText(c.apostle.name)
-    await action.click()
-    await expect(gm.getByTestId('phase-transition')).toContainText(`${c.victim.name} lost a card.`)
-    await expect(gm.getByTestId('phase-transition')).toContainText(c.apostle.name)
+    await action.click() // ends the night
+    await gm.getByTestId('day-breaks').click()
+    await expect(gm.getByTestId('day-say')).toContainText(`card of player ${c.victim.seat} was killed`)
+    await expect(gm.getByTestId('day-say')).toContainText(`card of player ${c.apostle.seat} was killed`)
+    await expect(gm.getByTestId('day-say')).not.toContainText(c.victim.name)
   })
 
-  await test.step('dawn: every wolf card is gone — the Village wins, shown before anything else', async () => {
-    await gm.getByTestId('phase-transition').click()
+  await test.step('dawn: every wolf card is gone — the Village wins, right after the news', async () => {
+    await gm.getByTestId('day-action').click()
     // The win comes first — not after clicking through the speaking round
     // (playtest finding, 2026-10-25).
     await expect(gm.getByText(/Village wins/)).toBeVisible()

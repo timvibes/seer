@@ -10,6 +10,7 @@ import {
   openPhone,
   playTable,
   recordVotes,
+  quietDayOne,
   snap,
   type DealtPlayer,
 } from './support/table.ts'
@@ -162,9 +163,7 @@ test('the Gravekeeper: called on night 1, then learns night 2 that the voted-out
   })
 
   await test.step('day 1: the wolf is voted out', async () => {
-    await gm.getByTestId('phase-transition').click()
-    await gm.getByTestId('mayor-none').click()
-    await gm.getByTestId('night-results').click()
+    await quietDayOne(gm)
     await gm.getByTestId('skip-speaking').click()
     await gm.getByTestId('run-vote').click()
     await recordVotes(gm, c.wolf.seat, [c.v1, c.v2, c.v3].map((p) => p.seat))

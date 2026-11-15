@@ -224,43 +224,66 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
     await expect(gm.getByText(`Seat ${c.victim.seat} · ${c.victim.name}`, { exact: true })).toBeVisible()
     await expect(gm.getByTestId('witch-save')).toHaveText(`Save seat ${c.victim.seat}`)
     await gm.getByTestId('witch-no-save').click()
-    await expect(gmAction).toHaveText('Poison no one')
+    // The last call ends the night: no Dawn screen any more (D27 stage 4a).
+    await expect(gmAction).toHaveText('Poison no one · day breaks')
     await gmAction.click()
   })
 
-  await test.step('Night 1 resolves: the victim is the one death', async () => {
-    await expect(gm.getByTestId('dawn-list').locator('li')).toHaveCount(1)
-    await expect(gm.getByTestId('dawn-list')).toContainText(c.victim.name)
-    await expect(gmAction).toHaveText('Day breaks')
-    await gmAction.click()
-    await expect(gm.getByTestId('phase-transition')).toContainText('Day 1')
-    // Day 1 elects the Mayor first; the night's results come after (2026-11-01).
-    await expect(gm.getByTestId('phase-transition')).toContainText('First, elect the Mayor')
-    await expect(gm.getByTestId('phase-transition')).not.toContainText(c.victim.name)
+  const dayAction = gm.getByTestId('day-action')
+
+  await test.step('Day breaks: Day I opens with the Mayor election', async () => {
+    await expect(gm.getByTestId('day-breaks')).toContainText('Day I')
+    await gm.getByTestId('day-breaks').click()
+    await expect(gm.getByTestId('day-step')).toHaveText('Mayor')
+    // Day 1 elects the Mayor first; the night's news comes after (2026-11-01).
+    await expect(gm.getByTestId('day-holder')).toContainText('The Mayor election')
+    await expect(gm.getByTestId('day-say')).not.toContainText('killed')
   })
 
   await test.step('Dawn holds every phone until the Mayor is elected', async () => {
     for (const phone of phones) await expect(phone.getByTestId('dawn-gate')).toBeVisible()
     // The victim's phone must not reveal the loss before the GM announces it.
     await expect(phoneOf(c.victim.name).getByTestId('hand-card')).toHaveCount(0)
+    await expect(phoneOf(c.victim.name).getByTestId('phone-news')).toHaveCount(0)
     await snap('Dawn', { GM: gm, [c.victim.name]: phoneOf(c.victim.name) })
-    await gm.getByTestId('phase-transition').click()
   })
 
-  await test.step('Day 1: the Mayor election', async () => {
-    const voters = [c.rest[1] ?? c.guardian, c.guardian, c.witch].map((p) => p.seat)
-    await recordVotes(gm, c.mayor.seat, voters)
-    await expect(gm.getByTestId('vote-outcome')).toContainText('has the most votes')
-    await expect(gm.getByTestId('mayor-elect')).toHaveText(`Elect ${c.mayor.name}`)
+  await test.step('Day 1: the Mayor election, counted with − and +', async () => {
+    const second = c.rest[1] ?? c.guardian
+    for (const p of [c.mayor, second]) await gm.locator(`button[data-seat="${p.seat}"]`).click()
+    await expect(dayAction).toHaveText('Start the speeches · 30 s each')
+    await dayAction.click()
+    await expect(gm.getByTestId('day-say')).toContainText('you have 30 seconds')
+    await expect(dayAction).toContainText('Next candidate: seat')
+    await dayAction.click()
+    await expect(dayAction).toHaveText('Start the vote')
+    await dayAction.click()
+    // Only the 6 who don't run may vote: 2 hands for the Mayor, 1 for the other.
+    await expect(gm.getByTestId('hands-left')).toHaveText('6 of 6')
+    await gm.locator(`button[data-seat="${c.mayor.seat}"]`).click()
+    await gm.getByTestId('hand-plus').click()
+    await gm.getByTestId('hand-plus').click()
+    await expect(gm.getByTestId('hand-count')).toHaveText('2')
+    await gm.locator(`button[data-seat="${second.seat}"]`).click()
+    await gm.getByTestId('hand-plus').click()
+    await expect(gm.getByTestId('hands-left')).toHaveText('3 of 6')
+    await expect(gm.getByTestId('day-note')).toContainText(`Seat ${c.mayor.seat} has the most votes`)
+    await expect(dayAction).toHaveText(`Make seat ${c.mayor.seat} Mayor`)
+    await expectInThumbZone(gm, dayAction)
     await snap('Mayor election', { GM: gm })
-    await gm.getByTestId('mayor-elect').click()
+    await dayAction.click()
+    await expect(gm.getByTestId('day-holder')).toContainText(`Seat ${c.mayor.seat} is Mayor`)
+    await dayAction.click()
   })
 
-  await test.step("After the election: the GM announces night 1's results", async () => {
-    await expect(gm.getByTestId('night-results')).toContainText('Night 1')
-    await expect(gm.getByTestId('night-results')).toContainText(`${c.victim.name} lost a card.`)
-    await snap('Night 1 results', { GM: gm })
-    await gm.getByTestId('night-results').click()
+  await test.step("The night's news, in the table's wording, on the GM's screen and every phone", async () => {
+    const line = `In the night, the first card of player ${c.victim.seat} was killed.`
+    await expect(gm.getByTestId('day-step')).toHaveText('News')
+    await expect(gm.getByTestId('day-say')).toHaveText(`“${line}”`)
+    for (const phone of phones) await expect(phone.getByTestId('phone-news')).toHaveText(line)
+    await snap('Night 1 news', { GM: gm, [c.victim.name]: phoneOf(c.victim.name) })
+    await expect(dayAction).toHaveText('Done · next: the speaking round')
+    await dayAction.click()
   })
 
   await test.step('After the election: dawn lifts, the victim sees their lost card, the Mayor is marked', async () => {

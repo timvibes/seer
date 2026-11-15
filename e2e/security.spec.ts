@@ -108,6 +108,8 @@ test("a player can't run any GM action", async () => {
     ['set_game_scenario', { p_game_id: gameId, p_scenario: 'gravewatch' }],
     ['publish_deck', { p_game_id: gameId, p_deck: { werewolf: 2, villager: 6 } }],
     ['publish_setup', { p_game_id: gameId, p_player_count: 4, p_settings: {} }],
+    ['publish_news', { p_game_id: gameId }],
+    ['elect_mayor_counts', { p_game_id: gameId, p_candidates: [ids.Anna], p_counts: {}, p_mayor: ids.Anna }],
   ]
   for (const [fn, args] of gmActions) {
     const e = await rpcError(anna, fn, args)
@@ -121,6 +123,7 @@ test("a player can't call the server's internal helpers", async () => {
   const internal: [string, Record<string, unknown>][] = [
     ['record_death', { p_game: gameId, p_player: ids.Ben, p_cause: 'day_vote' }],
     ['materialize_game', { p_game_id: gameId, p_seq: 1 }],
+    ['current_night_event', { p_game_id: gameId }],
   ]
   for (const [fn, args] of internal) {
     expect(await rpcError(anna, fn, args), `${fn} was callable`).not.toBeNull()
@@ -147,6 +150,9 @@ test("a caller with no login can't call anything", async () => {
     ['clear_ready_on_deal', {}],
     ['publish_setup', { p_game_id: gameId, p_player_count: 4, p_settings: {} }],
     ['claim_seat', { p_game_id: gameId, p_seat: 1 }],
+    ['day_news', { p_game_id: gameId }],
+    ['publish_news', { p_game_id: gameId }],
+    ['elect_mayor_counts', { p_game_id: gameId, p_candidates: [], p_counts: {}, p_mayor: null }],
   ]
   for (const [fn, args] of all) {
     expect(await rpcError(nobody, fn, args), `${fn} worked without a login`).not.toBeNull()
@@ -364,6 +370,75 @@ test.describe('private reveals', () => {
     ).not.toBeNull()
     const { data } = await nobody.from('reveals').select('*')
     expect(data ?? []).toHaveLength(0)
+  })
+})
+
+// The night's news (migration 0041, D27 stage 4a): seat + first/second card only, the
+// same for the GM and every phone; a phone gets it only once the GM opens the news, so
+// on Day I it stays hidden through the Mayor election.
+test.describe("the night's news and the counted Mayor vote", () => {
+  test('phones get the news only once the GM opens it, and it never names anyone', async () => {
+    const t = await table(5)
+    await call(t.host, 'set_seat_order', { p_game_id: t.gameId, p_player_ids: t.seats.map((x) => x.id) })
+    const picks = await arrange(t, ['werewolf', 'seer'], ['werewolf', 'seer'])
+    await start(t)
+    const victim = t.seats.find((x) => x.id !== picks.werewolf && x.id !== picks.seer)!
+    const seatOf = (id: string) => t.seats.findIndex((x) => x.id === id) + 1
+    const other = t.seats.find((x) => x.id !== victim.id)!
+    const news = async (c: SupabaseClient) => (await c.rpc('day_news', { p_game_id: t.gameId })).data
+
+    expect(await news(t.host), 'there is news during the night').toBeNull()
+    await call(t.host, 'resolve_night', { p_game_id: t.gameId, p_inputs: { wolf_victim: victim.id } })
+
+    // Day I: the GM sees it, the phones don't (the Mayor election comes first).
+    expect(await news(t.host)).toEqual([{ seat: seatOf(victim.id), card: 1, out: false }])
+    expect(await news(other.client), 'a phone saw the news before the GM opened it').toBeNull()
+    expect(await news(victim.client)).toBeNull()
+    const outsider = await phone()
+    expect(await rpcError(outsider, 'day_news', { p_game_id: t.gameId })).not.toBeNull()
+    expect((await rpcError(other.client, 'publish_news', { p_game_id: t.gameId }))?.message).toMatch(/only the host/i)
+    expect(await news(other.client)).toBeNull()
+
+    await call(t.host, 'publish_news', { p_game_id: t.gameId })
+    for (const x of t.seats) expect(await news(x.client)).toEqual([{ seat: seatOf(victim.id), card: 1, out: false }])
+
+    // Day II: the second card, "therefore out" — hidden again until the GM opens it.
+    await call(t.host, 'advance_phase', { p_game_id: t.gameId })
+    expect(await news(other.client)).toBeNull()
+    await call(t.host, 'resolve_night', { p_game_id: t.gameId, p_inputs: { wolf_victim: victim.id } })
+    expect(await news(t.host)).toEqual([{ seat: seatOf(victim.id), card: 2, out: true }])
+    expect(await news(other.client), "a phone saw Day II's news early").toBeNull()
+    await call(t.host, 'publish_news', { p_game_id: t.gameId })
+    expect(await news(other.client)).toEqual([{ seat: seatOf(victim.id), card: 2, out: true }])
+  })
+
+  test('the Mayor count: hands capped at the voters, only candidates, the winner must lead', async () => {
+    const t = await table(6)
+    const picks = await arrange(t, ['werewolf', 'seer'], ['werewolf', 'seer'])
+    await start(t)
+    await call(t.host, 'resolve_night', { p_game_id: t.gameId, p_inputs: {} })
+    const [a, b, c] = t.seats.map((x) => x.id)
+    const before = async () =>
+      JSON.stringify((await t.host.from('games').select('mayor_player_id, committed_seq, night_shown').eq('id', t.gameId).single()).data)
+    const was = await before()
+    const elect = (cands: string[], counts: Record<string, number>, mayor: string | null) =>
+      rpcError(t.host, 'elect_mayor_counts', { p_game_id: t.gameId, p_candidates: cands, p_counts: counts, p_mayor: mayor })
+
+    // 3 candidates → 3 people may vote.
+    expect((await elect([a, b, c], { [a]: 3, [b]: 1 }, a))?.message).toMatch(/more hands/i)
+    expect((await elect([a, b], { [a]: 1, [c]: 1 }, a))?.message).toMatch(/only candidates/i)
+    expect((await elect([a, b], { [a]: 1, [b]: 1 }, a))?.message).toMatch(/most votes/i)
+    expect((await elect([a, b], { [a]: 0 }, a))?.message).toMatch(/most votes/i)
+    expect((await elect([a, b], { [a]: 1.5 }, a))?.message).toMatch(/whole number/i)
+    expect((await elect([a, b], {}, c))?.message).toMatch(/must be a candidate/i)
+    expect((await elect([a, a], {}, null))?.message).toMatch(/twice/i)
+    expect(await before(), 'a refused election changed the game').toBe(was)
+    void picks
+
+    expect(await elect([a, b, c], { [a]: 2, [b]: 1 }, a)).toBeNull()
+    const { data: g } = await t.host.from('games').select('mayor_player_id, night_shown').eq('id', t.gameId).single()
+    expect(g).toEqual({ mayor_player_id: a, night_shown: true })
+    expect((await elect([b], {}, b))?.message).toMatch(/already been held/i)
   })
 })
 

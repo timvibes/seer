@@ -7,6 +7,39 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D28 — The day's powers live on one button beside Back; the news is published by the server ✅
+*2026-11-15 (stage 4a)*
+
+**The Priest and the wolf sacrifice: a button that names the powers.** Both can happen at any moment of the day, and a sacrifice ends it at once. The old "Day actions" button sat on the old day screen, which goes away.
+- **Not in the ⋯ menu.** D16 already said these "can't be buried in an overflow menu", and Tim agreed: they're part of the game's flow.
+- **Not on a seat tap.** That was Tim's own idea (tap the person who speaks up), but on several day screens a seat tap already means something else: choosing candidates, picking the accused, counting votes.
+- **What was chosen:** one quiet, rounded button beside Back, on every day screen, always in the same spot.
+  - Its label names what's possible right now, e.g. **"Priest · Wolf sacrifice"**. Once the Priest has used his power or is out it reads "Wolf sacrifice". With no power left it disappears.
+  - It stays during the vote too. Tim: "the GM will decide how to play that".
+  - Tapping it lists **only the players who could act**, by seat and role ("Seat 4 · Dan · Werewolf · Sacrifices: the day ends at once"). The GM taps the one who spoke up. The Priest then picks a target; the outcome is previewed; anything that kills a card takes two taps.
+  - The label hints that a Priest is still alive with his power. Tim accepted that and will rename it ("Day powers") if it bothers him.
+  - Adding a role with a day power later means adding one entry to the button's list.
+- **Sizing:** it measures 172 × 44 px and fits beside Back on an iPhone SE.
+
+**The night's news comes from the server** (migration 0041).
+- `day_news` works the news out from the night's deaths: seat, first or second card, and whether the player is out. It never includes names, roles or causes. The GM's screen and every phone use the same lines.
+- A phone gets the news **only once the GM opens the news screen** (`publish_news`). On Day I that is after the Mayor election, as the rules say. On later days it is a few seconds after Day breaks, not at the very moment the night ends.
+
+**The Mayor election is counted** (`elect_mayor_counts`, as planned in D27).
+- The GM sends the candidates and a number of hands per candidate.
+- The server refuses:
+  - more hands than living non-candidates;
+  - votes for someone not running;
+  - a "winner" who doesn't strictly lead;
+  - fractions;
+  - doubled candidates.
+- A lone candidate becomes Mayor without a vote.
+- The old `elect_mayor` stays until the switch.
+
+**The night ends on its last call.** The Dawn summary screen is gone. The last call's button says "Done · day breaks" (or "Poison no one · day breaks") and ends the night, and the Day breaks moment follows.
+
+---
+
 ## D27 — Building the redesign: five stages on a branch, one switch at the end ✅
 *2026-11-14*
 

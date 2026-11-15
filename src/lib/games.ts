@@ -12,6 +12,7 @@ import type {
   GameEvent,
   GameSettings,
   SpeakingRound,
+  NewsItem,
 } from '../types'
 
 // The full role roster (global reference data — DECISIONS D6).
@@ -304,19 +305,35 @@ export async function resolveVote(
   if (error) throw error
 }
 
-// Host: record the Mayor election result. `votes` maps candidate -> voter ids;
-// `mayor` is the winner (must hold a majority of votes cast) or null for
-// "no Mayor this game".
-export async function electMayor(
+// Host: record the counted Mayor election (D27 stage 4a). `candidates` = everyone who
+// ran (they don't vote); `counts` = hands per candidate in the final round; `mayor` =
+// the winner or null. The server checks the hands and that the winner has the most.
+export async function electMayorCounts(
   gameId: string,
-  votes: Record<string, string[]>,
+  candidates: string[],
+  counts: Record<string, number>,
   mayor: string | null,
 ): Promise<void> {
-  const { error } = await supabase.rpc('elect_mayor', {
+  const { error } = await supabase.rpc('elect_mayor_counts', {
     p_game_id: gameId,
-    p_votes: votes,
+    p_candidates: candidates,
+    p_counts: counts,
     p_mayor: mayor,
   })
+  if (error) throw error
+}
+
+// The night's news for the day in progress (seat + first/second card). Null = not a
+// day, or, on a player's phone, not opened by the GM yet.
+export async function fetchDayNews(gameId: string): Promise<NewsItem[] | null> {
+  const { data, error } = await supabase.rpc('day_news', { p_game_id: gameId })
+  if (error) throw error
+  return (data as NewsItem[] | null) ?? null
+}
+
+// Host: the GM opens the news, so the players' phones may show it too.
+export async function publishNews(gameId: string): Promise<void> {
+  const { error } = await supabase.rpc('publish_news', { p_game_id: gameId })
   if (error) throw error
 }
 

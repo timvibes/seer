@@ -72,12 +72,14 @@ export function ArmButton({
   onConfirm,
   kill,
   main,
+  testid,
 }: {
   children: ReactNode
   armed: ReactNode // e.g. "Tap again: seat 5 loses a card"
   onConfirm: () => void
   kill?: boolean
   main?: boolean // full main-button size (otherwise the outlined alt size)
+  testid?: string // a handle for the automated tests
 }) {
   const [armed, setArmed] = useState(false)
   useEffect(() => {
@@ -93,6 +95,7 @@ export function ArmButton({
     <button
       type="button"
       aria-live="polite"
+      data-testid={testid}
       onClick={() => {
         if (armed) {
           setArmed(false)

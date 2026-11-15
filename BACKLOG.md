@@ -10,6 +10,9 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **Mayor recusal mid-election (2026-11-15).** The rules let a candidate withdraw at any moment, after which they neither vote nor can be voted for. Today the GM goes back and untaps them, which turns them into a voter, so the hand cap is one too high. Rare. A "withdraws" tap would fix it.
+- **The news's "next" when the night decided the game (2026-11-15, stage 4b/5).** If the night killed the last wolf card (or the wolves won), the news button still says "next: the speaking round". The win banner then shows straight after. Name the end instead, once the end screen is redesigned (stage 5).
+- **The screen tour (`e2e/tour.spec.ts`, run with TOUR=1) is out of date.** It still walks the setup and day screens from before the redesign. Rewrite it after stage 5.
 - **Change the number of players from anywhere in the setup (Tim, 2026-11-15).** Today: Gather offers a one-tap "make it N players" when a different number turns up. A general +1 / −1 from any step (re-offering only the screens that change: the deck, the seats) would save walking back through the setup.
 - **Turn Vercel's preview protection back on before opening up to a wider crowd (Tim, 2026-11-15).** Vercel Authentication on preview links (Settings → Deployment Protection) was switched **off**, so friends can join redesign test games without a Vercel login.
   - Previews connect only to the **test** database, and their addresses are hard to guess, so the risk is small for now.

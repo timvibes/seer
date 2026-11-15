@@ -7,7 +7,9 @@ import { useSkin, skinFor } from '../kit/skin'
 import { HouseRules } from '../setup/HouseRules'
 import { gameSettings } from '../lib/settings'
 import type { RoleMap } from '../lib/roles'
-import type { Card, Game, Player } from '../types'
+import type { Card, Game, NewsItem, Player } from '../types'
+import { fetchDayNews } from '../lib/games'
+import { newsLines } from '../day/news'
 import { roman } from '../night/NightFalls'
 import { RolesInGame } from './RolesInGame'
 
@@ -65,6 +67,22 @@ export function PlayerGame({
     }
   }, [lock])
   useEffect(() => setLock('closed'), [phase])
+
+  // The night's news (D27 stage 4a): the server sends it once the GM has opened it.
+  const [news, setNews] = useState<NewsItem[] | null>(null)
+  useEffect(() => {
+    let on = true
+    if (game.phase_kind !== 'day') {
+      setNews(null)
+      return
+    }
+    fetchDayNews(game.id)
+      .then((x) => on && setNews(x))
+      .catch(() => {})
+    return () => {
+      on = false
+    }
+  }, [game.id, game.phase_kind, game.phase_number, game.news_seq, game.committed_seq])
 
   const me = players.find((p) => p.user_id === userId)
   // Only this seat's cards (a GM sitting in on the same login can read every card).
@@ -197,14 +215,28 @@ export function PlayerGame({
             <h1 data-testid="my-status" data-state={status} className="m-0 font-title text-[34px] leading-[1.05] [font-weight:var(--sk-title-weight)]">
               {out ? 'You are out' : lost ? 'Your first card was killed' : chapter}
             </h1>
-            <p className="m-0 text-soft">
-              {out
-                ? 'Both your cards are gone. Stay at the table, keep your eyes closed at night, and give nothing away.'
-                : lost
-                  ? 'Your second card is now on top. You’re still in the game.'
-                  : 'Listen to the Game Master.'}
-            </p>
-            <div className="flex h-[360px] flex-none select-none flex-col items-center justify-center gap-3.5 [-webkit-touch-callout:none]">
+            {/* The news (prototype: a spoken line on a quiet day; one paragraph with your own news). */}
+            {news && !out && !lost ? (
+              <p className="m-0 border-l-[3px] border-ink pl-3.5 text-left font-tale text-[20px] font-medium leading-snug text-ink">
+                <span data-testid="phone-news">{newsLines(news).join(' ')}</span>
+              </p>
+            ) : (
+              <p className="m-0 text-soft">
+                {news && (
+                  <>
+                    <span data-testid="phone-news" className="text-ink">
+                      {newsLines(news).join(' ')}
+                    </span>{' '}
+                  </>
+                )}
+                {out
+                  ? 'Both your cards are gone. Stay at the table, keep your eyes closed at night, and give nothing away.'
+                  : lost
+                    ? 'Your second card is now on top. You’re still in the game.'
+                    : 'Listen to the Game Master.'}
+              </p>
+            )}
+            <div className="flex h-[330px] flex-none select-none flex-col items-center justify-center gap-3.5 [-webkit-touch-callout:none]">
               {lock !== 'closed' ? (
                 // The same button while armed and while held, so the finger stays on it.
                 <>

@@ -559,7 +559,10 @@ export function useNight(
             },
           }
         : null,
-    act: () => (step === 'resolve' ? resolve() : setStepIndex((i) => i + 1)),
+    // The last call's button ends the night: Day breaks (D27 stage 4, the Dawn
+    // summary is gone; the day's news replaces it). 'resolve' stays as the step after
+    // the last call, reached only on a night with no calls at all.
+    act: () => (step === 'resolve' || steps[stepIdx + 1] === 'resolve' ? resolve() : setStepIndex((i) => i + 1)),
     back: () => setStepIndex((i) => Math.max(0, i - 1)),
     canBack: stepIdx > 0,
     busy,

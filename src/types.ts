@@ -37,7 +37,11 @@ export type Game = {
   deck: Record<string, number> | null
   setup_stage: 'seated' | 'introduced' | null
   player_count: number | null // the seats the GM planned, public from Gather on (migration 0040)
+  news_seq: number | null // the night whose news the GM has opened: phones may show it (migration 0041)
 }
+
+// One line of the night's news (migration 0041): a seat and which card died, never names or roles.
+export type NewsItem = { seat: number; card: 1 | 2; out: boolean }
 
 export type Role = {
   key: string
