@@ -369,7 +369,10 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   if (game.phase_kind === 'day' && phaseKey) {
     if (fallSeen !== phaseKey) return <DayBreaks game={game} onBegin={() => seeFall(phaseKey)} />
     if (day.step !== 'done' && !shotOwed) {
-      if (!eventsFresh || cards.length === 0 || players.length === 0) return <div className="fixed inset-0 z-10 bg-ground" />
+      // Wait for the first load only. Later the log lags the committed tip for a moment
+      // after every server write (the speaking round, the vote); hiding the screen then
+      // would blink it and reset what's on it, such as an armed Cast out (stage 4b).
+      if (events.length === 0 || cards.length === 0 || players.length === 0) return <div className="fixed inset-0 z-10 bg-ground" />
       return (
         <DayConsole
           game={game}
