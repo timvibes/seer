@@ -7,6 +7,16 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D29 — Tests and test players run on GitHub, not on Tim's machine ✅
+*2026-11-28*
+
+Tim lost access to the machine Seer was built on. Work now happens in a Claude cloud workspace, which can reach GitHub but not Supabase or Vercel, so nothing that needs the database can run there.
+- **The test suite runs on GitHub Actions** (`.github/workflows/e2e.yml`): on every push to `main` or `redesign`, and on demand ("Run workflow" in the Actions tab). Same `npm run test:e2e` as D21, against the **test** project only. Its two browser-safe values are repo secrets (`VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`); the workflow writes them into `.env.test.local`. The HTML report is a download on each run's page for 14 days.
+- **Test players join from GitHub too** (`.github/workflows/players.yml`, "Join test players"): the headless mode of `npm run players`. Type the room code; A, B, C… take their seats and stay up to 2 hours. They only fill seats; nobody can click as them. A page with several clickable player phones in one tab is the better option, parked in BACKLOG.
+- The test project still pauses after ~7 idle days (D21): restore it in the dashboard if a run fails to connect.
+
+---
+
 ## D28 — The day's powers live on one button beside Back; the news is published by the server ✅
 *2026-11-15 (stage 4a)*
 

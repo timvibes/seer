@@ -10,6 +10,7 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **Clickable test players in one browser tab (2026-11-28, D29).** A hidden page on the preview showing 6–8 small player phones side by side, each with its own login, so Tim can play any player from one tab with nothing installed. Replaces the windows of `npm run players`, which only work on a machine Tim sits at. Today's stand-in: the "Join test players" GitHub run, which only fills seats.
 - **Mayor recusal mid-election (2026-11-15).** The rules let a candidate withdraw at any moment, after which they neither vote nor can be voted for. Today the GM goes back and untaps them, which turns them into a voter, so the hand cap is one too high. Rare. A "withdraws" tap would fix it.
 - **The news's "next" when the night decided the game (2026-11-15, stage 4b/5).** If the night killed the last wolf card (or the wolves won), the news button still says "next: the speaking round". The win banner then shows straight after. Name the end instead, once the end screen is redesigned (stage 5).
 - **The screen tour (`e2e/tour.spec.ts`, run with TOUR=1) is out of date.** It still walks the setup and day screens from before the redesign. Rewrite it after stage 5.
@@ -66,22 +67,6 @@ phase, scan this list and pull in anything that now fits.
   "are you human" check on anonymous sign-in (Supabase supports it natively), a cap on open games per
   host. Also update **Vite** (the local dev server has 4 high-severity `npm audit` advisories — dev-only,
   not in the live app). (Raised 2026-10-25.)
-- **▶ NEXT SESSION (discuss first) — make the player views scenic (cosmetic).** Before the first real
-  play-test, Tim wants the **player-facing screens** to feel less like a form and more like a game — the
-  player's own cards should read as **actual cards you select**, not the current bordered buttons/chips.
-  Scope is **the player view only, and mostly cosmetic** (the GM console stays the restrained instrument):
-  - **The card-pick screen** ([CardScreen.tsx](src/components/CardScreen.tsx), non-host) and **the in-play
-    "your cards" view** ([PlayView.tsx](src/components/PlayView.tsx), non-host `!isHost` branch) — today
-    both render the two cards as flat buttons with active/reserve labels. Turn them into **card objects**
-    you tap to pick active vs. reserve.
-  - **Role art:** Tim will supply artwork per role; the cards should show it. (Assets don't exist yet —
-    this is a dependency; also revisit the BACKLOG item "Replace role emoji with monochrome icons," which
-    may be superseded or reconciled with real card art on the player side.)
-  - **"A few other things"** — TBD; Tim will bring specifics to the discussion.
-  This is squarely the **player-card "moment" budget** in [DESIGN.md](DESIGN.md) (committed / drenched /
-  licensed for richer colour + imagery — the deliberate opposite of the console). **Next session: discuss
-  the visual direction (card frame, how art is framed, the pick interaction, light/dark) before building.**
-  (Raised by Tim 2026-07-30.)
 - **"Double Villagers know each other" (night-1 meet) — BUILT 2026-07-30 (DECISIONS D17).** A GM-toggled
   setup option: when on, the **first night opens with a one-time Double Villager meet** — the GM wakes all
   Double Villagers (players holding two Villager cards) to see one another, then they close their eyes.

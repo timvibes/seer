@@ -1,0 +1,50 @@
+# Join test players to a game from GitHub's servers (DECISIONS D29).
+#
+# The cloud version of `npm run players -- CODE N --headless`: create a game on the
+# redesign preview, then Actions → "Join test players" → Run workflow, and type the
+# room code. Players A, B, C, … take their seats and stay connected for the chosen
+# number of minutes (or until you cancel the run). They only fill seats: nobody
+# can click as them. Never joins the live site (the script refuses).
+name: Join test players
+
+on:
+  workflow_dispatch:
+    inputs:
+      code:
+        description: Room code (6 letters)
+        required: true
+      count:
+        description: Number of players
+        default: '8'
+      minutes:
+        description: Minutes to stay in the game
+        default: '60'
+      url:
+        description: App address (preview link)
+        default: https://double-werewolf-git-redesign-double-werewolf.vercel.app
+
+jobs:
+  players:
+    runs-on: ubuntu-latest
+    timeout-minutes: 130
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Join and stay
+        env:
+          CODE: ${{ inputs.code }}
+          COUNT: ${{ inputs.count }}
+          MINUTES: ${{ inputs.minutes }}
+          URL: ${{ inputs.url }}
+        # Ctrl+C after the time is up; the script then closes its browsers.
+        run: timeout -s INT "$((MINUTES < 120 ? MINUTES : 120))m" node scripts/join-players.mjs "$CODE" "$COUNT" --headless --url "$URL" || true

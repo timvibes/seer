@@ -1,0 +1,46 @@
+# Automated tests on GitHub's servers (DECISIONS D29).
+#
+# Runs the Playwright suite (npm run test:e2e) on every push to main or redesign,
+# and on demand from the Actions tab ("Run workflow"). It talks only to the TEST
+# Supabase project, whose two browser-safe values live in the repo's Actions
+# secrets. The HTML report (screenshots of every phone) is kept as a download
+# on the run's page for 14 days.
+name: Tests
+
+on:
+  push:
+    branches: [main, redesign]
+  workflow_dispatch:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install the test browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Point the app at the test project
+        run: |
+          printf 'VITE_SUPABASE_URL=%s\nVITE_SUPABASE_PUBLISHABLE_KEY=%s\n' \
+            "${{ secrets.VITE_SUPABASE_URL }}" "${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}" > .env.test.local
+
+      - name: Run the tests
+        run: npm run test:e2e
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
