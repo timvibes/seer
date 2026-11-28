@@ -9,7 +9,10 @@ import {
   nightUntil,
   openPhone,
   playTable,
-  recordVotes,
+  dayToVote,
+  countVotes,
+  castOut,
+  nightFalls,
   quietDayOne,
   snap,
   type DealtPlayer,
@@ -164,12 +167,10 @@ test('the Gravekeeper: called on night 1, then learns night 2 that the voted-out
 
   await test.step('day 1: the wolf is voted out', async () => {
     await quietDayOne(gm)
-    await gm.getByTestId('skip-speaking').click()
-    await gm.getByTestId('run-vote').click()
-    await recordVotes(gm, c.wolf.seat, [c.v1, c.v2, c.v3].map((p) => p.seat))
-    await gm.getByTestId('vote-apply').click()
-    await gm.getByTestId('advance-phase').click()
-    await gm.getByTestId('night-falls').click()
+    await dayToVote(gm)
+    await countVotes(gm, c.wolf.seat, 3)
+    await castOut(gm, c.wolf.seat)
+    await nightFalls(gm)
   })
 
   await test.step('night 2: the Gravekeeper learns "Werewolf", and can get it on its phone', async () => {

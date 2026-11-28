@@ -7,6 +7,27 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D30 — The rest of the day: speaking round, accusation, counted vote, cast out ✅
+*2026-11-28 (stage 4b)*
+
+Built as designed in round 3 (DESIGN.md §0, the day); what had to be decided on the way:
+- **The day vote is counted on the server** (`resolve_vote_counts`, migration 0042, as planned in D27). The GM sends hands per player, the accused, and whether the Mayor's +½ applies. The server refuses:
+  - more hands than living players, fractions, or hands for anyone not alive in this game;
+  - an accusation without a Mayor, or of the Mayor themselves;
+  - the +½ without an accusation, with the Mayor out, or when the accused has no hand to be the Mayor's;
+  - a second vote the same day.
+
+  It applies the ⅓ bar and the tie rule, keeps the Blood Moon curse, and writes the same `vote` event as before (counts instead of names), so the timeline, Rewind and the Gravekeeper read it unchanged. The old `resolve_vote` stays until the switch.
+- **Migrations are installed from GitHub** ("Apply migration" run, D29) with a Supabase token stored as a repo secret. 0042 is on the test project; live gets it at the switch.
+- **Free speech** skips who-starts and the speaking round; its discussion timer is the game's whole-round time (10:00 by default). After a speaking round the free discussion is 2:00, as in the prototype.
+- **No living Mayor** skips the accusation; who-starts then says "the table agrees".
+- **The +½ toggle** counts only once the accused has at least one hand (the Mayor's own).
+- **Still on the old screens until stage 5** (Tim, 2026-11-28): an owed dying shot (the redesigned day steps aside and picks up where it was once it's resolved) and the win banner, which now shows inside the redesigned day from the news on. The curse is told on the cast-out screen ("Nothing happens").
+- A wolf sacrifice already ends the day on the server, so it needs no screen of its own here.
+- The speaking round is still recorded on the timeline (first speaker, direction, seconds each).
+
+---
+
 ## D29 — Tests and test players run on GitHub, not on Tim's machine ✅
 *2026-11-28*
 

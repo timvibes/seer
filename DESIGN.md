@@ -169,7 +169,10 @@ Prototype: https://claude.ai/artifact/H3pRJ3UrLFLNpFesSKVXXd · source `design/p
     - a quiet day shows the news as a spoken line under "Day I";
     - a player who lost a card gets one paragraph: the news, then "Your second card is now on top…";
     - Day I's "Dawn is breaking…" wait still lasts until the Mayor is elected.
-  - **Still to come in 4b:** who starts and the speaking round, the accusation, the counted day vote and cast out. After the news, the old day screens carry on until then.
+- **As built (stage 4b, 2026-11-28, D30):**
+  - **Who starts** with the arrow and Change order; **the speaking round** in the circle (draining ring, spoken seats dimmed, "Whole round: … left" under it, Pause); **free discussion** as a big timer; **the accusation**, the 30 s defence and "It stands" / "It doesn't stand"; **the counted vote** with "Bar: 3 votes · 5 of 8 hands left", badges, "The Mayor is among them · +½" and the result line; **cast out** in the news's wording, red and two taps, then **Night falls**.
+  - Free speech goes from the news straight to the discussion; no living Mayor skips the accusation.
+  - An owed dying shot and the win banner still use the old screens until stage 5; the win banner shows inside the day from the news on.
 
 ### The setup (round 4, settled 2026-11-14)
 

@@ -305,6 +305,25 @@ export async function resolveVote(
   if (error) throw error
 }
 
+// Host: resolve the counted day vote (D27 stage 4b, migration 0042). `counts` = hands
+// per player; `accused` = the Mayor's accused, if any; `mayorHalf` = the accusation
+// stood and the Mayor's hand is among the accused's. The server checks the hands,
+// applies the ⅓ bar and the tie rule, records the vote, and eliminates.
+export async function resolveVoteCounts(
+  gameId: string,
+  counts: Record<string, number>,
+  accused: string | null,
+  mayorHalf: boolean,
+): Promise<void> {
+  const { error } = await supabase.rpc('resolve_vote_counts', {
+    p_game_id: gameId,
+    p_counts: counts,
+    p_accused: accused,
+    p_mayor_half: mayorHalf,
+  })
+  if (error) throw error
+}
+
 // Host: record the counted Mayor election (D27 stage 4a). `candidates` = everyone who
 // ran (they don't vote); `counts` = hands per candidate in the final round; `mayor` =
 // the winner or null. The server checks the hands and that the winner has the most.

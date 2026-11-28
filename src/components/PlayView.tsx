@@ -31,7 +31,7 @@ import { NightConsole } from '../night/NightConsole'
 import { usePhoneReveal } from '../lib/usePhoneReveal'
 import { DayBreaks } from '../day/DayBreaks'
 import { DayConsole } from '../day/DayConsole'
-import { useDayState } from '../day/dayState'
+import { useDayState, AFTER_NEWS } from '../day/dayState'
 import { Overflow, type OverflowItem } from './Overflow'
 import { gameSettings } from '../lib/settings'
 import type { Game, Player, Card, PreviewCard, PreviewState, GameEvent } from '../types'
@@ -243,11 +243,20 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   // The log is "fresh" once it has caught up with the committed tip.
   const eventsFresh = events.some((e) => e.seq >= game.committed_seq)
   const mayorHeld = events.some((e) => e.type === 'mayor' && e.seq <= game.committed_seq)
+  // Today's outcome (stage 4b): the events since the phase marker that opened this day.
+  const todayFrom = events.reduce((m, e) => (e.type === 'phase' && e.seq <= game.committed_seq ? e.seq : m), -1)
+  const todayEvents = events.filter((e) => e.seq > todayFrom && e.seq <= game.committed_seq)
+  const todayVote = todayEvents.find((e) => e.type === 'vote')
+  const today = {
+    eliminated: ((todayVote?.payload as { eliminated?: string | null } | undefined)?.eliminated ?? null),
+    curse: ((todayEvents.find((e) => e.type === 'blood_moon_curse')?.payload as { player_id?: string } | undefined)?.player_id ?? null),
+  }
   const [day, setDay] = useDayState(
     game.id,
     game.phase_kind === 'day' ? (phaseKeyOf(game) ?? 'none') : 'none',
     game.phase_number === 1,
     eventsFresh ? mayorHeld : null,
+    eventsFresh ? !!todayVote : null,
   )
   // A private reveal (D24): a player's phone showing one the GM sent it.
   const myPlayerId = isHost ? null : (players.find((p) => p.user_id === userId)?.id ?? null)
@@ -352,11 +361,14 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
 
   const roundRobin = gameSettings(game).discussion_mode === 'round_robin'
 
-  // The day (D27 stage 4a): Day breaks, then the Mayor election (Day I) and the news,
-  // in the redesign; after the news, the rest of the day on the old screens (until 4b).
+  // The day (D27 stages 4a–4b): Day breaks, the Mayor election (Day I), the news, then
+  // the speaking round, accusation, vote and cast out, all in the redesign. An owed
+  // dying shot after the news still uses the old resolver below (until stage 5); the
+  // redesigned day picks up where it was once the shot is resolved.
+  const shotOwed = AFTER_NEWS.includes(day.step) && owedShots(events, players, cards, roles).length > 0
   if (game.phase_kind === 'day' && phaseKey) {
     if (fallSeen !== phaseKey) return <DayBreaks game={game} onBegin={() => seeFall(phaseKey)} />
-    if (day.step !== 'done') {
+    if (day.step !== 'done' && !shotOwed) {
       if (!eventsFresh || cards.length === 0 || players.length === 0) return <div className="fixed inset-0 z-10 bg-ground" />
       return (
         <DayConsole
@@ -368,6 +380,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
           setDay={setDay}
           priestUsed={events.some((e) => e.type === 'priest' && e.seq <= game.committed_seq)}
           after={owedShots(events, players, cards, roles).length ? 'the dying shot' : roundRobin ? 'the speaking round' : 'the discussion'}
+          today={today}
           onBreaks={() => setFallSeen(null)}
           onRewind={game.committed_seq > 1 ? () => setRewinding(true) : undefined}
           onLeave={onLeave}

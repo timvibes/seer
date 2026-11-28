@@ -10,7 +10,10 @@ import {
   openPhone,
   playTable,
   readDeal,
-  recordVotes,
+  dayToVote,
+  countVotes,
+  castOut,
+  nightFalls,
   quietDayOne,
   snap,
   type DealtPlayer,
@@ -92,9 +95,9 @@ test('Demon Hunter: a theatre call on night 1, then hunts a wolf on night 2', as
 
   await test.step('day 1 passes: no Mayor, no vote', async () => {
     await quietDayOne(gm)
-    await gm.getByTestId('skip-speaking').click()
-    await gm.getByTestId('end-day').click()
-    await gm.getByTestId('night-falls').click()
+    await dayToVote(gm)
+    await gm.getByTestId('day-action').click() // No one is cast out
+    await nightFalls(gm)
   })
 
   await test.step('night 2: the Demon Hunter hunts the wolf, and the wolf loses a card at dawn', async () => {
@@ -109,10 +112,10 @@ test('Demon Hunter: a theatre call on night 1, then hunts a wolf on night 2', as
   })
 })
 
-// Day 1 with nothing happening: no Mayor, no speaking round.
+// Day 1 with nothing happening: no Mayor, straight through to the vote.
 async function quietDayStart(gm: Page) {
   await quietDayOne(gm)
-  await gm.getByTestId('skip-speaking').click()
+  await dayToVote(gm)
 }
 
 test('the seal: the Apostle sacrifices, the blood moon rises, and Village powers are blocked', async ({
@@ -196,18 +199,17 @@ test('the last-wolf curse: voted out, nothing happens, one last kill, dies at da
   await quietDayStart(gm)
 
   await test.step('the village votes out the last wolf — and nothing happens', async () => {
-    await gm.getByTestId('run-vote').click()
-    await recordVotes(gm, c.apostle.seat, [c.v1, c.v2, c.v3].map((p) => p.seat))
-    await gm.getByTestId('vote-apply').click()
-    await expect(gm.getByTestId('curse-banner')).toContainText(`Player ${c.apostle.seat} survives until dawn`)
+    await countVotes(gm, c.apostle.seat, 3)
+    await castOut(gm, c.apostle.seat)
+    await expect(gm.getByTestId('day-holder')).toContainText(`The Blood Moon curse · seat ${c.apostle.seat} holds until dawn`)
+    await expect(gm.getByTestId('day-say')).toHaveText('“The village has decided. Nothing happens.”')
     // The cursed player's card is still alive on their phone.
     await expect(phoneOf(c.apostle.name).getByTestId('my-status')).toHaveAttribute('data-state', 'in')
     await snap('Curse', { GM: gm })
   })
 
   await test.step('night 2: the cursed wolf makes its final kill, then dies at dawn', async () => {
-    await gm.getByTestId('advance-phase').click()
-    await gm.getByTestId('night-falls').click()
+    await nightFalls(gm)
     await nightUntil(gm, 'Wolves')
     await expect(gm.getByTestId('night-relay')).toContainText('cursed last wolf')
     await gm.locator(`button[data-seat="${c.victim.seat}"]`).click()

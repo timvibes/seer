@@ -276,10 +276,53 @@ export async function playTable<C extends Record<string, DealtPlayer>>(
 }
 
 // Record a vote on the GM's vote/Mayor panel: tap the target, tap each voter, Done.
-export async function recordVotes(gm: Page, targetSeat: number, voterSeats: number[]) {
-  await gm.locator(`[data-testid="vote-target"][data-seat="${targetSeat}"]`).click()
-  for (const seat of voterSeats) {
-    await gm.locator(`[data-testid="voter"][data-seat="${seat}"]`).click()
+// The redesigned day after the news (D27 stage 4b): tap the first living seat to start
+// the speaking round, walk every speaker, end the free discussion, and skip the
+// Mayor's accusation if there is one. Lands on the vote.
+export async function dayToVote(gm: Page) {
+  const act = gm.getByTestId('day-action')
+  await expect(act).toHaveText('Tap who starts')
+  await gm.locator('button[data-seat]:enabled').first().click()
+  await expect(act).toHaveText(/^Start the round/)
+  await act.click()
+  const speakers = Number((await gm.getByTestId('day-holder').textContent())?.match(/of (\d+)/)?.[1])
+  for (let i = 1; i < speakers; i++) {
+    await expect(gm.getByTestId('day-holder')).toContainText(`Speaker ${i} of`)
+    await act.click()
   }
-  await gm.getByTestId('voters-done').click()
+  await expect(act).toHaveText(/^Free discussion/)
+  await act.click()
+  await expect(act).toHaveText(/^Done · next: the (accusation|vote)$/)
+  const accusation = (await act.textContent())?.includes('accusation')
+  await act.click()
+  if (accusation) {
+    await expect(act).toHaveText('No accusation · next: the vote')
+    await act.click()
+  }
+  await expect(gm.getByTestId('day-step')).toHaveText('Vote')
+}
+
+// Count `hands` hands for a seat in the day vote (− / + in the centre of the circle).
+export async function countVotes(gm: Page, seat: number, hands: number) {
+  await gm.locator(`button[data-seat="${seat}"]`).click()
+  for (let i = 0; i < hands; i++) await gm.getByTestId('hand-plus').click()
+  await expect(gm.getByTestId('hand-count')).toHaveText(String(hands))
+}
+
+// Cast out the leader (two taps: arm, confirm) and land on the result.
+export async function castOut(gm: Page, seat: number) {
+  const act = gm.getByTestId('day-action')
+  await expect(act).toHaveText(`Cast out seat ${seat}`)
+  await act.click()
+  await expect(act).toHaveText(`Tap again: seat ${seat} loses a card`)
+  await act.click()
+  await expect(act).toHaveText('Night falls')
+}
+
+// End the day from the result screen into the Night falls moment.
+export async function nightFalls(gm: Page) {
+  const act = gm.getByTestId('day-action')
+  await expect(act).toHaveText('Night falls')
+  await act.click()
+  await gm.getByTestId('night-falls').click()
 }

@@ -1,14 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Screen, TopBar } from '../kit/Screen'
 import { Holder, Say, Do, Why, useGuide, setGuide } from '../kit/Say'
-import { MainButton, BackButton, AltButton } from '../kit/Buttons'
+import { MainButton, BackButton, AltButton, ArmButton } from '../kit/Buttons'
 import { Sheet, SheetItem, SheetPanel } from '../kit/Sheet'
 import { SeatCircle, CentreSmall, CentreBig, CentreHint, type SeatLook } from '../kit/SeatCircle'
-import { TimerBar, useCountdown } from '../kit/Timer'
+import { TimerBar, useCountdown, fmtTime } from '../kit/Timer'
 import { useSkin, skinFor } from '../kit/skin'
 import { HouseRules } from '../setup/HouseRules'
 import { loadSetup } from '../setup/setupState'
-import { electMayorCounts, fetchDayNews, publishNews } from '../lib/games'
+import { advancePhase, electMayorCounts, fetchDayNews, publishNews, recordSpeakingRound, resolveVoteCounts } from '../lib/games'
 import { gameSettings } from '../lib/settings'
 import type { RoleMap } from '../lib/roles'
 import type { Game, Player, Card, NewsItem } from '../types'
@@ -16,13 +16,18 @@ import { roman } from '../night/NightFalls'
 import { PlayersAndCards } from '../night/NightConsole'
 import { DayPowers } from './DayPowers'
 import { newsLines } from './news'
-import type { DayState } from './dayState'
+import { WinCheck } from '../components/WinCheck'
+import { AFTER_NEWS, type DayState, type DayStep } from './dayState'
 
-// The GM's day, first half (DESIGN.md §0, the day; prototype design/prototypes/day.html):
-// the Mayor election on Day I, then the night's news. The rest of the day still uses
-// the old screens until stage 4b. GM-screen only.
+// The GM's day (DESIGN.md §0, the day; prototype design/prototypes/day.html): the Mayor
+// election on Day I, the night's news, then (stage 4b) who starts, the speaking round,
+// free discussion, the Mayor's accusation, the counted vote and the cast out. Owed
+// dying shots and the win banner still use the old screens until stage 5 (PlayView
+// steps in while a shot is owed). GM-screen only.
 
 const SPEECH = 30 // seconds per candidate (GAME_RULES: Mayor election)
+const DEFENCE = 30 // the accused's defence (GAME_RULES: Mayor)
+const DISCUSS = 120 // the free discussion after a speaking round (prototype: 2:00)
 const DAY1 = ['Mayor', 'News', 'Speaking', 'Accusation', 'Vote']
 const DAYN = ['News', 'Speaking', 'Accusation', 'Vote']
 const join = (xs: (string | number)[]) =>
@@ -37,6 +42,7 @@ export function DayConsole({
   setDay,
   priestUsed,
   after,
+  today,
   onBreaks,
   onRewind,
   onLeave,
@@ -49,6 +55,7 @@ export function DayConsole({
   setDay: (d: DayState) => void
   priestUsed: boolean
   after: string // what follows the news: "the speaking round"
+  today: Today // how today's vote went, from the server's log
   onBreaks: () => void // back to Day breaks
   onRewind?: () => void
   onLeave: () => void
@@ -99,6 +106,87 @@ export function DayConsole({
   const winner = leaders.length === 1 ? leaders[0] : null
   const speechKey = `${day.round}-${day.speech}`
   const timer = useCountdown(SPEECH, speechKey, step === 'speech' && !paused)
+
+  // ── the rest of the day (stage 4b) ──
+  const rules = gameSettings(game)
+  const roundRobin = rules.discussion_mode === 'round_robin'
+  const mayorId = game.mayor_player_id
+  const mayorAlive = !!mayorId && alive(mayorId) > 0
+  const maxSeat = Math.max(0, ...players.map((p) => p.seat ?? 0))
+  const livingSeats = living.map((p) => p.seat).filter((x): x is number => x != null)
+  const order: number[] = []
+  if (day.first != null)
+    for (let k = 0; k < maxSeat; k++) {
+      const s = ((((day.first - 1 + day.dir * k) % maxSeat) + maxSeat) % maxSeat) + 1
+      if (livingSeats.includes(s)) order.push(s)
+    }
+  const speakT = useCountdown(rules.speaking_seconds, `sp-${day.speaker}`, step === 'speaking' && !paused)
+  const roundT = useCountdown(rules.round_seconds, `round-${day.key}`, step === 'speaking' && !paused)
+  const shortTotal = step === 'defence' ? DEFENCE : roundRobin ? DISCUSS : rules.round_seconds
+  const shortT = useCountdown(shortTotal, `short-${step}`, (step === 'talk' || step === 'defence') && !paused)
+  const afterNews: DayStep = roundRobin ? 'start' : 'talk'
+  const afterTalk: DayStep = mayorAlive ? 'accuse' : 'dvote'
+
+  // the counted vote: everyone alive may vote; the bar is a third of the living, rounded up
+  const vVoters = living.length
+  const vCounted = Object.values(day.vcounts).reduce((a, b) => a + b, 0)
+  const vLeft = vVoters - vCounted
+  const bar = Math.ceil(vVoters / 3)
+  const halfOn = day.stands && day.half && !!day.accused && (day.vcounts[day.accused] ?? 0) >= 1
+  const tally = (id: string) => (day.vcounts[id] ?? 0) + (halfOn && id === day.accused ? 0.5 : 0)
+  const voted = Object.keys(day.vcounts).filter((id) => (day.vcounts[id] ?? 0) > 0 && alive(id) > 0)
+  const vTop = Math.max(0, ...voted.map(tally))
+  const vLeaders = vTop > 0 ? voted.filter((id) => tally(id) === vTop) : []
+  const castOut = vLeaders.length === 1 && vTop >= bar ? vLeaders[0] : null
+  const vcount = (d: 1 | -1) => {
+    const id = day.vcur
+    if (!id) return
+    const k = (day.vcounts[id] ?? 0) + d
+    if (k < 0 || (d > 0 && vLeft <= 0)) return
+    go({ vcounts: { ...day.vcounts, [id]: k } })
+  }
+  async function submitVote() {
+    setBusy(true)
+    setError(null)
+    try {
+      const sent = Object.fromEntries(Object.entries(day.vcounts).filter(([id, k]) => k > 0 && alive(id) > 0))
+      await resolveVoteCounts(game.id, sent, day.accused, halfOn)
+      go({ step: 'out' })
+    } catch (e) {
+      setError((e as Error).message)
+    }
+    setBusy(false)
+  }
+  async function nightFalls() {
+    setBusy(true)
+    setError(null)
+    try {
+      await advancePhase(game.id)
+    } catch (e) {
+      setError((e as Error).message)
+      setBusy(false)
+    }
+  }
+  // The next speaker, keeping the time each one used for the timeline.
+  function nextSpeaker() {
+    const id = atSeat(order[day.speaker])?.id
+    const times = id ? { ...day.times, [id]: rules.speaking_seconds - speakT.left } : day.times
+    if (day.speaker < order.length - 1) return go({ speaker: day.speaker + 1, times })
+    const first = atSeat(order[0])?.id
+    if (first)
+      recordSpeakingRound(game.id, { first, direction: day.dir === 1 ? 'cw' : 'ccw', allotted: rules.speaking_seconds, times }).catch(() => {
+        // non-fatal: the round still happened at the table
+      })
+    go({ step: 'talk', times })
+  }
+  // "The first card of player 5 was killed" (the news's wording) for whoever was cast out.
+  const cardLine = (pid: string) => {
+    const k = seatOf(pid)
+    const lost = cards.filter((c) => c.player_id === pid && c.killed).length
+    return lost >= 2
+      ? `The second card of player ${k} was killed, therefore player ${k} is out.`
+      : `The first card of player ${k} was killed.`
+  }
 
   async function elect(mayor: string | null, counts: Record<string, number>) {
     setBusy(true)
@@ -300,15 +388,297 @@ export function DayConsole({
     why = ['Why never say which card?', 'The table learns that a card died, not what it was. That is the heart of Double Werewolf.']
     body = <SeatCircle seats={seats} turn={turn} look={(s): SeatLook | undefined => (hits.has(s) ? 'hit' : undefined)} />
     main = (
-      <MainButton testid="day-action" disabled={!news} onClick={() => go({ step: 'done' })}>
+      <MainButton testid="day-action" disabled={!news} onClick={() => go({ step: afterNews })}>
         Done · next: {after}
       </MainButton>
     )
     back = firstDay ? <BackButton to="the result" onClick={() => go({ step: 'result' })} /> : <BackButton to="Day breaks" onClick={onBreaks} />
+  } else if (step === 'start') {
+    holder = mayorAlive ? (
+      <>
+        <b>Seat {seatOf(mayorId)} is Mayor</b> · they choose who starts
+      </>
+    ) : (
+      <>
+        <b>Who starts?</b> · the table agrees
+      </>
+    )
+    say = [mayorAlive ? 'Mayor, who starts, and which way round?' : 'Who starts, and which way round?']
+    doText = 'Tap the first speaker. The arrow shows the way round; Change order flips it.'
+    why = ['Why does the Mayor choose?', 'Controlling who speaks when is the Mayor’s first power. Without a Mayor, the table agrees.']
+    body = (
+      <SeatCircle
+        seats={seats}
+        turn={turn}
+        arrow={{ dir: day.dir, from: day.first ?? undefined }}
+        look={(s) => (s === day.first ? 'chosen' : undefined)}
+        canTap={(s) => livingSeats.includes(s)}
+        onTap={(s) => go({ first: day.first === s ? null : s })}
+        centre={(compact) => (
+          <button
+            type="button"
+            data-testid="change-order"
+            aria-label={`Change order. Now ${day.dir === 1 ? 'clockwise' : 'counter-clockwise'}${order[1] ? `, next is seat ${order[1]}` : ''}.`}
+            onClick={() => go({ dir: day.dir === 1 ? -1 : 1 })}
+            className={`min-h-11 rounded-full border border-soft bg-raised font-bold text-ink ${
+              compact ? 'px-2 text-[13px] leading-tight' : 'whitespace-nowrap px-3 text-sm'
+            }`}
+          >
+            Change order
+          </button>
+        )}
+      />
+    )
+    main = (
+      <MainButton testid="day-action" disabled={day.first == null} onClick={() => go({ step: 'speaking', speaker: 0, times: {} })}>
+        {day.first == null ? 'Tap who starts' : `Start the round · ${fmtTime(rules.speaking_seconds)} each`}
+      </MainButton>
+    )
+    back = <BackButton to="the news" onClick={() => go({ step: 'news' })} />
+  } else if (step === 'speaking') {
+    const s = order[day.speaker]
+    const last = day.speaker >= order.length - 1
+    timed = true
+    holder = (
+      <b>
+        Speaker {day.speaker + 1} of {order.length}
+      </b>
+    )
+    say = [`Player ${s}, you have the floor.`]
+    doText = 'The timer only helps you: it never stops anyone. Move on when they’re done.'
+    body = (
+      <>
+        <SeatCircle
+          seats={seats}
+          turn={turn}
+          ring={speakT.fraction}
+          look={(k) => (k === s ? 'chosen' : order.indexOf(k) >= 0 && order.indexOf(k) < day.speaker ? 'spoken' : undefined)}
+          centre={(compact) => (
+            <>
+              {!compact && <CentreSmall>seat {s}</CentreSmall>}
+              <span data-testid="speak-time" className={`font-bold leading-none tabular-nums ${compact ? 'text-[30px]' : 'text-[40px]'}`} role="timer">
+                {fmtTime(speakT.left)}
+              </span>
+            </>
+          )}
+        />
+        <p className="m-0 text-center text-sm text-soft">
+          Whole round: <span className="tabular-nums">{fmtTime(roundT.left)}</span> left
+        </p>
+      </>
+    )
+    main = (
+      <MainButton testid="day-action" onClick={nextSpeaker}>
+        {last ? `Free discussion · ${fmtTime(DISCUSS)}` : `Next speaker: seat ${order[day.speaker + 1]}`}
+      </MainButton>
+    )
+    back =
+      day.speaker > 0 ? (
+        <BackButton to="the last speaker" onClick={() => go({ speaker: day.speaker - 1 })} />
+      ) : (
+        <BackButton to="who starts" onClick={() => go({ step: 'start' })} />
+      )
+  } else if (step === 'talk') {
+    timed = true
+    holder = (
+      <>
+        <b>Free discussion</b> · anyone may speak
+      </>
+    )
+    say = ['The floor is open.']
+    body = <TimerBar label="Discussion" left={shortT.left} total={shortTotal} big />
+    main = (
+      <MainButton testid="day-action" onClick={() => go({ step: afterTalk, vcounts: {}, vcur: null, half: false, stands: false })}>
+        Done · next: {mayorAlive ? 'the accusation' : 'the vote'}
+      </MainButton>
+    )
+    back = roundRobin ? (
+      <BackButton to="the speaking round" onClick={() => go({ step: 'speaking', speaker: Math.max(0, order.length - 1) })} />
+    ) : (
+      <BackButton to="the news" onClick={() => go({ step: 'news' })} />
+    )
+  } else if (step === 'accuse') {
+    const a = day.accused
+    holder = (
+      <>
+        <b>The Mayor may accuse one player</b> · optional
+      </>
+    )
+    say = ['Mayor, do you want to accuse someone?']
+    doText = 'Tap the seat the Mayor names, or skip if they don’t.'
+    why = ['What does an accusation do?', 'The accused gets 30 seconds to defend. If the Mayor lets it stand, the Mayor’s vote against them counts 1½, which can break a tie.']
+    body = (
+      <SeatCircle
+        seats={seats}
+        turn={turn}
+        look={(s) => (atSeat(s)?.id === a ? 'chosen' : undefined)}
+        canTap={(s) => livingSeats.includes(s) && atSeat(s)?.id !== mayorId}
+        onTap={(s) => {
+          const id = atSeat(s)?.id ?? null
+          go({ accused: id === a ? null : id })
+        }}
+        centre={
+          a ? (
+            <>
+              <CentreSmall>Accused</CentreSmall>
+              <CentreBig>{seatOf(a)}</CentreBig>
+            </>
+          ) : (
+            <CentreHint>Tap the accused</CentreHint>
+          )
+        }
+      />
+    )
+    main = a ? (
+      <MainButton testid="day-action" onClick={() => go({ step: 'defence' })}>
+        Accuse seat {seatOf(a)} · {DEFENCE} s defence
+      </MainButton>
+    ) : (
+      <MainButton testid="day-action" onClick={() => go({ step: 'dvote', stands: false, half: false, vcounts: {}, vcur: null })}>
+        No accusation · next: the vote
+      </MainButton>
+    )
+    back = <BackButton to="the discussion" onClick={() => go({ step: 'talk' })} />
+  } else if (step === 'defence') {
+    timed = true
+    holder = (
+      <b>Seat {seatOf(day.accused)} is accused</b>
+    )
+    say = [`Player ${seatOf(day.accused)}, you have ${DEFENCE} seconds to defend yourself.`]
+    body = <TimerBar label="Defence" left={shortT.left} total={DEFENCE} big />
+    main = (
+      <MainButton testid="day-action" onClick={() => go({ step: 'stands' })}>
+        Defence over
+      </MainButton>
+    )
+    back = <BackButton to="the accusation" onClick={() => go({ step: 'accuse' })} />
+  } else if (step === 'stands') {
+    holder = <b>The Mayor decides</b>
+    say = ['Mayor, does your accusation stand?']
+    body = (
+      <Do>
+        If it stands, the Mayor’s vote against player {seatOf(day.accused)} counts 1½. It never counts extra against anyone else.
+      </Do>
+    )
+    main = (
+      <>
+        <MainButton testid="day-action" onClick={() => go({ step: 'dvote', stands: true, half: false, vcounts: {}, vcur: day.accused })}>
+          It stands
+        </MainButton>
+        <AltButton testid="day-alt" onClick={() => go({ step: 'dvote', stands: false, half: false, vcounts: {}, vcur: day.accused })}>
+          It doesn’t stand
+        </AltButton>
+      </>
+    )
+    back = <BackButton to="the defence" onClick={() => go({ step: 'defence' })} />
+  } else if (step === 'dvote') {
+    const cur = day.vcur
+    holder = (
+      <>
+        <b>Bar: {bar} votes</b> · <span data-testid="hands-left">{vLeft} of {vVoters}</span> hands left
+        {day.stands && day.accused && ` · Mayor ×1½ on seat ${seatOf(day.accused)}`}
+      </>
+    )
+    say = ['Everyone, vote now.']
+    doText = 'Everyone points at the player they want out at the same time, or keeps their hand down. Tap a player who got votes and count the hands with − and +; then the next player.'
+    why = ['Who is cast out?', `Only the single player with the most votes, and only if they reach the bar: a third of the living players, rounded up (${bar}). A tie casts no one out.`]
+    body = (
+      <>
+        {day.stands && cur && cur === day.accused && (
+          <button
+            type="button"
+            data-testid="mayor-half"
+            aria-pressed={day.half}
+            onClick={() => go({ half: !day.half })}
+            className={`min-h-11 self-center rounded-full border px-4 font-bold ${day.half ? 'border-ink bg-ink text-ground' : 'border-soft text-ink'}`}
+          >
+            The Mayor is among them · +½
+          </button>
+        )}
+        <SeatCircle
+          seats={seats}
+          turn={turn}
+          look={(s) => (atSeat(s)?.id === cur ? 'chosen' : undefined)}
+          canTap={(s) => livingSeats.includes(s)}
+          onTap={(s) => go({ vcur: atSeat(s)?.id ?? null })}
+          badge={(s) => {
+            const id = atSeat(s)?.id ?? ''
+            return tally(id) ? { text: half(tally(id)), mine: id === cur } : null
+          }}
+          centre={cur ? <Counter seat={seatOf(cur)} value={day.vcounts[cur] ?? 0} canPlus={vLeft > 0} onStep={vcount} /> : <CentreHint>tap a player</CentreHint>}
+        />
+      </>
+    )
+    note = castOut ? (
+      <>
+        <b>Seat {seatOf(castOut)} is cast out</b> · {half(vTop)} votes, bar {bar}
+      </>
+    ) : vLeaders.length > 1 ? (
+      <>
+        <b>Tie</b> · seats {join(vLeaders.map(seatOf).filter((x): x is number => x != null))} at {half(vTop)}: no one is cast out
+      </>
+    ) : vLeaders.length === 1 ? (
+      <>
+        <b>
+          Seat {seatOf(vLeaders[0])} · {half(vTop)}
+        </b>{' '}
+        · below the bar of {bar}: no one is cast out
+      </>
+    ) : (
+      <>
+        No votes yet · the bar is <b>{bar}</b>
+      </>
+    )
+    main = castOut ? (
+      <ArmButton main kill testid="day-action" armed={`Tap again: seat ${seatOf(castOut)} loses a card`} onConfirm={submitVote}>
+        Cast out seat {seatOf(castOut)}
+      </ArmButton>
+    ) : (
+      <MainButton testid="day-action" disabled={busy} onClick={submitVote}>
+        No one is cast out
+      </MainButton>
+    )
+    back = mayorAlive ? (
+      day.accused ? (
+        <BackButton to="the Mayor’s decision" onClick={() => go({ step: 'stands' })} />
+      ) : (
+        <BackButton to="the accusation" onClick={() => go({ step: 'accuse' })} />
+      )
+    ) : (
+      <BackButton to="the discussion" onClick={() => go({ step: 'talk' })} />
+    )
+  } else if (step === 'out') {
+    const who = today.curse ?? today.eliminated
+    if (today.curse) {
+      holder = (
+        <>
+          <b>The Blood Moon curse</b> · seat {seatOf(today.curse)} holds until dawn
+        </>
+      )
+      say = ['The village has decided. Nothing happens.']
+      doText = 'Tonight the last wolf makes one final kill, then dies at dawn.'
+    } else if (today.eliminated) {
+      holder = (
+        <b>
+          Seat {seatOf(today.eliminated)} {alive(today.eliminated) > 0 ? 'loses a card' : 'is out'}
+        </b>
+      )
+      say = [`The village has decided. ${cardLine(today.eliminated)}`]
+    } else {
+      holder = <b>No one is cast out</b>
+      say = ['The village could not agree. No one is cast out.']
+    }
+    body = <SeatCircle seats={seats} turn={turn} look={(s): SeatLook | undefined => (who && atSeat(s)?.id === who ? 'hit' : undefined)} />
+    main = (
+      <MainButton testid="day-action" disabled={busy} onClick={nightFalls}>
+        Night falls
+      </MainButton>
+    )
   }
 
   const moons = firstDay ? DAY1 : DAYN
-  const moon = firstDay && step !== 'news' ? 0 : firstDay ? 1 : 0
+  const stage = ['start', 'speaking', 'talk'].includes(step) ? 'Speaking' : ['accuse', 'defence', 'stands'].includes(step) ? 'Accusation' : ['dvote', 'out'].includes(step) ? 'Vote' : step === 'news' ? 'News' : 'Mayor'
+  const moon = Math.max(0, moons.indexOf(stage))
 
   return (
     <div className="fixed inset-0 z-10 bg-ground">
@@ -354,6 +724,7 @@ export function DayConsole({
         )}
         {doText && <Do>{doText}</Do>}
         {why && <Why q={why[0]}>{why[1]}</Why>}
+        {(step === 'news' || AFTER_NEWS.includes(step)) && <WinCheck game={game} cards={cards} roles={roles} />}
         {body}
       </Screen>
       {menu && (
@@ -398,6 +769,15 @@ export function DayConsole({
     </div>
   )
 }
+
+// How today's vote went, from the server's log (PlayView reads it).
+export type Today = {
+  eliminated: string | null // cast out by the vote
+  curse: string | null // voted out but held until dawn by the Blood Moon curse
+}
+
+// 2½, ½, 3
+const half = (x: number) => (x % 1 ? `${x >= 1 ? Math.floor(x) : ''}½` : String(x))
 
 // Counting one seat's hands, in the centre of the circle: + above, the count, − below.
 function Counter({ seat, value, canPlus, onStep }: { seat?: number | null; value: number; canPlus: boolean; onStep: (d: 1 | -1) => void }) {

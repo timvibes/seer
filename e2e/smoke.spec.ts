@@ -10,7 +10,7 @@ import {
   peekHand,
   pickActive,
   readDeal,
-  recordVotes,
+  castOut,
   snap,
   type DealtPlayer,
 } from './support/table.ts'
@@ -297,24 +297,55 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
     await snap('Day 1', { [c.victim.name]: phoneOf(c.victim.name), [c.mayor.name]: phoneOf(c.mayor.name) })
   })
 
-  await test.step('Day 1: the village votes out the wolf', async () => {
-    await gm.getByTestId('skip-speaking').click()
-    await expectInThumbZone(gm, gm.getByTestId('run-vote'))
-    await gm.getByTestId('run-vote').click()
-    await gm.getByTestId('accuse-start').click() // the Mayor accuses no one
-    await recordVotes(gm, c.wolf.seat, [c.guardian, c.seer, c.witch, c.victim].map((p) => p.seat))
-    await expect(gm.getByTestId('vote-outcome')).toContainText(`${c.wolf.name} is voted out`)
+  await test.step('Day 1: the Mayor picks who starts; the speaking round runs in the circle', async () => {
+    await expect(gm.getByTestId('day-step')).toHaveText('Speaking')
+    await expect(dayAction).toHaveText('Tap who starts')
+    await gm.locator(`button[data-seat="${c.mayor.seat}"]`).click()
+    await expect(dayAction).toHaveText('Start the round · 1:00 each')
+    await gm.getByTestId('change-order').click()
+    await snap('Who starts', { GM: gm })
+    await dayAction.click()
+    await expect(gm.getByTestId('day-holder')).toHaveText('Speaker 1 of 8')
+    await expect(gm.getByTestId('day-say')).toHaveText(`“Player ${c.mayor.seat}, you have the floor.”`)
+    await expect(gm.getByTestId('speak-time')).toBeVisible()
+    await expectInThumbZone(gm, dayAction)
+    await snap('Speaking round', { GM: gm })
+    for (let i = 1; i < 8; i++) {
+      await expect(gm.getByTestId('day-holder')).toHaveText(`Speaker ${i} of 8`)
+      await dayAction.click()
+    }
+    await expect(dayAction).toHaveText('Free discussion · 2:00')
+    await dayAction.click()
+    await expect(dayAction).toHaveText('Done · next: the accusation')
+    await dayAction.click()
+  })
+
+  await test.step('Day 1: the Mayor accuses the wolf, it stands, the vote is counted with the ½', async () => {
+    await expect(gm.getByTestId('day-step')).toHaveText('Accusation')
+    await gm.locator(`button[data-seat="${c.wolf.seat}"]`).click()
+    await expect(dayAction).toHaveText(`Accuse seat ${c.wolf.seat} · 30 s defence`)
+    await dayAction.click()
+    await expect(dayAction).toHaveText('Defence over')
+    await dayAction.click()
+    await dayAction.click() // It stands
+    await expect(gm.getByTestId('day-step')).toHaveText('Vote')
+    await expect(gm.getByTestId('hands-left')).toHaveText('8 of 8')
+    // The accused is already being counted; the Mayor's hand is among 3 → 3½, bar 3.
+    for (let i = 0; i < 3; i++) await gm.getByTestId('hand-plus').click()
+    await gm.getByTestId('mayor-half').click()
+    await expect(gm.getByTestId('day-note')).toContainText(`Seat ${c.wolf.seat} is cast out · 3½ votes, bar 3`)
+    await expectInThumbZone(gm, dayAction)
     await snap('Day vote', { GM: gm })
-    await gm.getByTestId('vote-apply').click()
+    await castOut(gm, c.wolf.seat)
+    await expect(gm.getByTestId('day-holder')).toHaveText(`Seat ${c.wolf.seat} loses a card`)
+    await expect(gm.getByTestId('day-say')).toHaveText(`“The village has decided. The first card of player ${c.wolf.seat} was killed.”`)
     const wolfPhone = phoneOf(c.wolf.name)
     await expect(wolfPhone.getByTestId('my-status')).toHaveAttribute('data-state', 'lost')
   })
 
-  await test.step('GM advances to Night 2', async () => {
-    const advance = gm.getByTestId('advance-phase')
-    await expect(advance).toHaveText('Advance to Night 2')
-    await expectInThumbZone(gm, advance)
-    await advance.click()
+  await test.step('Night falls into Night 2', async () => {
+    await expectInThumbZone(gm, dayAction)
+    await dayAction.click()
     await expect(gm.getByTestId('night-falls')).toContainText('Night II')
     await gm.getByTestId('night-falls').click()
     await expect(gm.getByTestId('night-role')).toHaveText('Guardian Angel')
