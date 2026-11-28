@@ -47,4 +47,5 @@ jobs:
           MINUTES: ${{ inputs.minutes }}
           URL: ${{ inputs.url }}
         # Ctrl+C after the time is up; the script then closes its browsers.
-        run: timeout -s INT "$((MINUTES < 120 ? MINUTES : 120))m" node scripts/join-players.mjs "$CODE" "$COUNT" --headless --url "$URL" || true
+        run: |
+          timeout -s INT "$((MINUTES < 120 ? MINUTES : 120))m" node scripts/join-players.mjs "$CODE" "$COUNT" --headless --url "$URL" || true
