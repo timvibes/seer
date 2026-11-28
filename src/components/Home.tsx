@@ -1,5 +1,6 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createGame, joinGame, fetchMyName } from '../lib/games'
+import { testerName } from '../lib/tester'
 import { roleInfo, type RoleMap } from '../lib/roles'
 import type { ActiveGame, Game } from '../types'
 import { Screen, PlayerBar } from '../kit/Screen'
@@ -31,7 +32,8 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
   const fromQr = !!urlCode
   const [mode, setMode] = useState<'choose' | 'code' | 'name'>(fromQr ? 'name' : 'choose')
   const [code, setCode] = useState(urlCode)
-  const [name, setName] = useState('')
+  // A test player's pane (?as=A, D32) joins by itself under its tester name.
+  const [name, setName] = useState(testerName ?? '')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   // Joining a running game you're already seated in just returns your seat — the
@@ -54,12 +56,23 @@ export function Home({ activeGames, roles, onClose, onEnter }: Props) {
 
   async function handleJoin(e: FormEvent) {
     e.preventDefault()
+    await join()
+  }
+  const autoJoined = useRef(false)
+  useEffect(() => {
+    if (!testerName || !urlCode || autoJoined.current) return
+    autoJoined.current = true
+    void join() // once, on opening a tester pane
+  }, [])
+
+  async function join() {
     setBusy(true)
     setError(null)
     try {
       const game = await joinGame(code.trim(), name.trim())
       // Clear the scanned code from the URL so a later refresh/leave is clean.
-      if (urlCode) window.history.replaceState(null, '', window.location.pathname)
+      // (A tester pane keeps its ?as=, which keeps its own login.)
+      if (urlCode) window.history.replaceState(null, '', window.location.pathname + (testerName ? `?as=${testerName}` : ''))
       if (game.status !== 'lobby') {
         const seated = await fetchMyName(game.id)
         if (seated && seated !== name.trim()) {

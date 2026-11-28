@@ -7,6 +7,17 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D32 — Test players in one tab: `?testers=ROOMCODE` ✅
+*2026-11-28*
+
+Tim needs to see and use the players' screens while testing, from a laptop, with nothing installed (the old `npm run players` windows only work on a machine he sits at; the GitHub "Join test players" run only fills seats).
+- **`/?testers=ROOMCODE`** (optionally `&n=6`, up to 12) shows phone-sized player screens side by side, A, B, C…, each joined to the room by itself. Zoom 50–100% (remembered), a Reload per phone. Without a code it asks for one.
+- **Each pane is the app itself** with `?as=A`. That name gives the pane's login its own storage key, so the panes are different anonymous players in one tab, and a reload brings back the same player. The pane keeps `?as=` after joining.
+- **Only on preview links, local dev and the automated tests** (`VITE_HUMAN_CHECK=off`, dev, test mode). On the live site `?as=` is ignored and the page says it isn't available, so test players never reach the real database. Nothing about secrecy changes: each pane is an ordinary player login and receives only its own cards.
+- An automated test checks two panes join as two players and a reload keeps the player (`e2e/testers.spec.ts`).
+
+---
+
 ## D31 — Feedback on stage 4b: a standing accusation is the Mayor's vote; one line fewer at night ✅
 *2026-11-28*
 
