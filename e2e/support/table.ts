@@ -316,7 +316,7 @@ export async function castOut(gm: Page, seat: number) {
   await act.click()
   await expect(act).toHaveText(`Tap again: seat ${seat} loses a card`)
   await act.click()
-  await expect(act).toHaveText('Night falls')
+  await expect(act, `cast out failed; error: ${await gm.getByTestId('day-error').textContent({ timeout: 3000 }).catch(() => 'none')}`).toHaveText('Night falls')
 }
 
 // End the day from the result screen into the Night falls moment.

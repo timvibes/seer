@@ -700,7 +700,11 @@ export function DayConsole({
                 {note}
               </p>
             )}
-            {error && <p className="m-0 text-center text-ink">{error}</p>}
+            {error && (
+              <p data-testid="day-error" className="m-0 text-center text-ink">
+                {error}
+              </p>
+            )}
             {main}
             {timed && (
               <AltButton testid="day-pause" onClick={() => setPaused((p) => !p)}>

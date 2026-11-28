@@ -11,6 +11,10 @@ on:
   push:
     branches: [main, redesign]
   workflow_dispatch:
+    inputs:
+      only:
+        description: Only these test files or names (e.g. gravewatch), empty = all
+        default: ''
 
 jobs:
   e2e:
@@ -35,7 +39,9 @@ jobs:
             "${{ secrets.VITE_SUPABASE_URL }}" "${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}" > .env.test.local
 
       - name: Run the tests
-        run: npm run test:e2e
+        env:
+          ONLY: ${{ inputs.only }}
+        run: npm run test:e2e -- $ONLY
 
       - name: Keep the report
         if: always()
