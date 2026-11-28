@@ -12,7 +12,6 @@ import {
   openPhone,
   playTable,
   readDeal,
-  recordVotes,
   type DealtPlayer,
 } from './support/table.ts'
 
@@ -282,3 +281,13 @@ test('D — deal review, the pick screen, a won game and the game-over screens',
   await expect(phones[0].getByText(/Game over/)).toBeVisible()
   await shot(phones[0], 'D06-game-over-player', 'Player', "Game over (player): the result and the final reveal.")
 })
+
+// The old vote panel's voter-by-voter entry. Only this tour still walks the pre-redesign
+// day; it is rewritten after stage 5 (BACKLOG).
+async function recordVotes(gm: Page, targetSeat: number, voterSeats: number[]) {
+  await gm.locator(`[data-testid="vote-target"][data-seat="${targetSeat}"]`).click()
+  for (const seat of voterSeats) {
+    await gm.locator(`[data-testid="voter"][data-seat="${seat}"]`).click()
+  }
+  await gm.getByTestId('voters-done').click()
+}
