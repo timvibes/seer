@@ -6,7 +6,7 @@ import { createGame } from './support/table.ts'
 // reloaded pane comes back as the same player, not a third.
 test('test players in one tab: each pane joins as its own player', async ({ browser }) => {
   const gm = await (await browser.newContext()).newPage()
-  const code = await createGame(gm, 4)
+  const code = await createGame(gm, 6)
 
   const tab = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, isMobile: false })).newPage()
   await tab.goto(`/?testers=${code}&n=2`)
@@ -14,9 +14,9 @@ test('test players in one tab: each pane joins as its own player', async ({ brow
   for (const name of ['A', 'B']) {
     await expect(tab.frameLocator(`iframe[title="Player ${name}"]`).getByTestId('lobby-waiting')).toBeVisible()
   }
-  await expect(gm.getByTestId('joined-count')).toHaveText('2 of 4 joined')
+  await expect(gm.getByTestId('joined-count')).toHaveText('2 of 6 joined')
 
   await tab.getByRole('button', { name: 'Reload' }).first().click()
   await expect(tab.frameLocator('iframe[title="Player A"]').getByTestId('lobby-waiting')).toBeVisible()
-  await expect(gm.getByTestId('joined-count')).toHaveText('2 of 4 joined')
+  await expect(gm.getByTestId('joined-count')).toHaveText('2 of 6 joined')
 })
