@@ -8,6 +8,10 @@
 name: Apply migration
 
 on:
+  # A push of this file only registers the workflow with GitHub; the job runs
+  # only when started by hand.
+  push:
+    paths: [.github/workflows/migrate.yml]
   workflow_dispatch:
     inputs:
       file:
@@ -24,6 +28,7 @@ on:
 
 jobs:
   migrate:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
