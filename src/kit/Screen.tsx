@@ -34,6 +34,7 @@ export function TopBar({
   steps,
   label,
   labelTestid,
+  status,
   onMenu,
 }: {
   chapter: string
@@ -41,6 +42,7 @@ export function TopBar({
   steps?: number
   label?: string
   labelTestid?: string // a handle for the automated tests
+  status?: string // a call that can't act: "not active", "save potion used" (Tim, 2026-11-28)
   onMenu?: () => void
 }) {
   return (
@@ -68,6 +70,12 @@ export function TopBar({
             <span className="text-muted">
               {' '}
               · {step + 1} of {steps}
+            </span>
+          )}
+          {status && (
+            // Seen at a glance without red: red means a card dies (DESIGN.md §0).
+            <span data-testid="step-status" className="ml-2 inline-block rounded-full border border-ink px-2 text-sm font-bold leading-6 text-ink">
+              {status}
             </span>
           )}
         </div>

@@ -132,7 +132,7 @@ for (const joins of ['no_active_wolves', 'all_wolf_cards_dead'] as const) {
       await expect(gm.getByTestId('night-relay')).toContainText('The Gargoyle wakes with the pack')
     } else {
       // A wolf card still lives in reserve → the Gargoyle stays out; no one can kill.
-      await expect(gm.getByTestId('night-holders')).toContainText('No wolf is on top')
+      await expect(gm.getByTestId('step-status')).toHaveText('not active')
       await expect(gm.getByTestId('night-action')).toContainText('Continue')
     }
   })
@@ -160,7 +160,7 @@ test('the Gravekeeper: called on night 1, then learns night 2 that the voted-out
 
   await test.step('night 1: called, but learns only from night 2', async () => {
     await nightUntil(gm, 'Gravekeeper')
-    await expect(gm.getByTestId('night-holders')).toContainText('learns from night 2')
+    await expect(gm.getByTestId('step-status')).toContainText('learns from night 2')
     await expect(gm.getByTestId('reveal-card')).toHaveCount(0)
     await nightToDawn(gm)
   })

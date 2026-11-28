@@ -132,7 +132,10 @@ export function DayConsole({
   const vCounted = Object.values(day.vcounts).reduce((a, b) => a + b, 0)
   const vLeft = vVoters - vCounted
   const bar = Math.ceil(vVoters / 3)
-  const halfOn = day.stands && day.half && !!day.accused && (day.vcounts[day.accused] ?? 0) >= 1
+  // A standing accusation is the Mayor's vote on the accused (Tim, 2026-11-28): one hand
+  // there from the start, worth 1½, and it can't be taken off.
+  const halfOn = day.stands && !!day.accused
+  const floor = (id: string) => (halfOn && id === day.accused ? 1 : 0)
   const tally = (id: string) => (day.vcounts[id] ?? 0) + (halfOn && id === day.accused ? 0.5 : 0)
   const voted = Object.keys(day.vcounts).filter((id) => (day.vcounts[id] ?? 0) > 0 && alive(id) > 0)
   const vTop = Math.max(0, ...voted.map(tally))
@@ -142,7 +145,7 @@ export function DayConsole({
     const id = day.vcur
     if (!id) return
     const k = (day.vcounts[id] ?? 0) + d
-    if (k < 0 || (d > 0 && vLeft <= 0)) return
+    if (k < floor(id) || (d > 0 && vLeft <= 0)) return
     go({ vcounts: { ...day.vcounts, [id]: k } })
   }
   async function submitVote() {
@@ -319,7 +322,10 @@ export function DayConsole({
       <SeatCircle
         seats={seats}
         turn={turn}
-        look={(s) => (atSeat(s)?.id === cur ? 'chosen' : undefined)}
+        look={(s) => {
+          const id = atSeat(s)?.id ?? ''
+          return id === cur ? 'chosen' : list.includes(id) ? 'cand' : 'faded'
+        }}
         canTap={(s) => list.includes(atSeat(s)?.id ?? '')}
         onTap={(s) => go({ current: atSeat(s)?.id ?? null })}
         badge={(s) => {
@@ -488,7 +494,7 @@ export function DayConsole({
     say = ['The floor is open.']
     body = <TimerBar label="Discussion" left={shortT.left} total={shortTotal} big />
     main = (
-      <MainButton testid="day-action" onClick={() => go({ step: afterTalk, vcounts: {}, vcur: null, half: false, stands: false })}>
+      <MainButton testid="day-action" onClick={() => go({ step: afterTalk, vcounts: {}, vcur: null, stands: false })}>
         Done · next: {mayorAlive ? 'the accusation' : 'the vote'}
       </MainButton>
     )
@@ -534,7 +540,7 @@ export function DayConsole({
         Accuse seat {seatOf(a)} · {DEFENCE} s defence
       </MainButton>
     ) : (
-      <MainButton testid="day-action" onClick={() => go({ step: 'dvote', stands: false, half: false, vcounts: {}, vcur: null })}>
+      <MainButton testid="day-action" onClick={() => go({ step: 'dvote', stands: false, vcounts: {}, vcur: null })}>
         No accusation · next: the vote
       </MainButton>
     )
@@ -557,15 +563,15 @@ export function DayConsole({
     say = ['Mayor, does your accusation stand?']
     body = (
       <Do>
-        If it stands, the Mayor’s vote against player {seatOf(day.accused)} counts 1½. It never counts extra against anyone else.
+        If it stands, the Mayor’s vote goes on player {seatOf(day.accused)} and counts 1½. The Mayor can’t vote for anyone else.
       </Do>
     )
     main = (
       <>
-        <MainButton testid="day-action" onClick={() => go({ step: 'dvote', stands: true, half: false, vcounts: {}, vcur: day.accused })}>
+        <MainButton testid="day-action" onClick={() => go({ step: 'dvote', stands: true, vcounts: day.accused ? { [day.accused]: 1 } : {}, vcur: day.accused })}>
           It stands
         </MainButton>
-        <AltButton testid="day-alt" onClick={() => go({ step: 'dvote', stands: false, half: false, vcounts: {}, vcur: day.accused })}>
+        <AltButton testid="day-alt" onClick={() => go({ step: 'dvote', stands: false, vcounts: {}, vcur: day.accused })}>
           It doesn’t stand
         </AltButton>
       </>
@@ -576,7 +582,7 @@ export function DayConsole({
     holder = (
       <>
         <b>Bar: {bar} votes</b> · <span data-testid="hands-left">{vLeft} of {vVoters}</span> hands left
-        {day.stands && day.accused && ` · Mayor ×1½ on seat ${seatOf(day.accused)}`}
+        {day.stands && day.accused && ` · the Mayor’s 1½ is on seat ${seatOf(day.accused)}`}
       </>
     )
     say = ['Everyone, vote now.']
@@ -584,17 +590,6 @@ export function DayConsole({
     why = ['Who is cast out?', `Only the single player with the most votes, and only if they reach the bar: a third of the living players, rounded up (${bar}). A tie casts no one out.`]
     body = (
       <>
-        {day.stands && cur && cur === day.accused && (
-          <button
-            type="button"
-            data-testid="mayor-half"
-            aria-pressed={day.half}
-            onClick={() => go({ half: !day.half })}
-            className={`min-h-11 self-center rounded-full border px-4 font-bold ${day.half ? 'border-ink bg-ink text-ground' : 'border-soft text-ink'}`}
-          >
-            The Mayor is among them · +½
-          </button>
-        )}
         <SeatCircle
           seats={seats}
           turn={turn}
@@ -605,7 +600,7 @@ export function DayConsole({
             const id = atSeat(s)?.id ?? ''
             return tally(id) ? { text: half(tally(id)), mine: id === cur } : null
           }}
-          centre={cur ? <Counter seat={seatOf(cur)} value={day.vcounts[cur] ?? 0} canPlus={vLeft > 0} onStep={vcount} /> : <CentreHint>tap a player</CentreHint>}
+          centre={cur ? <Counter seat={seatOf(cur)} value={day.vcounts[cur] ?? 0} min={floor(cur)} canPlus={vLeft > 0} onStep={vcount} /> : <CentreHint>tap a player</CentreHint>}
         />
       </>
     )
@@ -784,7 +779,7 @@ export type Today = {
 const half = (x: number) => (x % 1 ? `${x >= 1 ? Math.floor(x) : ''}½` : String(x))
 
 // Counting one seat's hands, in the centre of the circle: + above, the count, − below.
-function Counter({ seat, value, canPlus, onStep }: { seat?: number | null; value: number; canPlus: boolean; onStep: (d: 1 | -1) => void }) {
+function Counter({ seat, value, min = 0, canPlus, onStep }: { seat?: number | null; value: number; min?: number; canPlus: boolean; onStep: (d: 1 | -1) => void }) {
   // the prototype's size: 48 × 40, a little smaller on a compact circle
   const btn =
     'flex h-10 w-12 flex-none items-center justify-center rounded-full border border-soft bg-raised text-[24px] font-bold leading-none text-ink disabled:opacity-30 group-data-[compact=true]:h-[34px] group-data-[compact=true]:w-11 group-data-[compact=true]:text-[20px]'
@@ -797,7 +792,7 @@ function Counter({ seat, value, canPlus, onStep }: { seat?: number | null; value
       <span data-testid="hand-count" className="contents">
         <CentreBig>{value}</CentreBig>
       </span>
-      <button type="button" data-testid="hand-minus" aria-label="One vote fewer" disabled={value <= 0} onClick={() => onStep(-1)} className={btn}>
+      <button type="button" data-testid="hand-minus" aria-label="One vote fewer" disabled={value <= min} onClick={() => onStep(-1)} className={btn}>
         −
       </button>
     </>

@@ -58,15 +58,16 @@ const GUIDE: Record<NightStep, { do: string; why: [string, string] }> = {
 const THEATRE_DO = 'Read it the same way, and wait as if someone were choosing. Nothing to tap.'
 const THEATRE_WHY: [string, string] = ['Why call a role no one can use?', 'If you skipped it, the sleeping table would hear that the role is gone. Every role in the deck is called, every night, in the same order.']
 
-// Why a call is theatre, said as the fact that leads the holder line.
+// Why a call is theatre, shown in the top bar (Tim, 2026-11-28: one line fewer). A
+// role that is out or not on top just reads "not active".
 const FACT: Record<string, string> = {
-  'healing potion already used': 'Save potion is used',
-  'killing potion already used': 'Poison is used',
-  'potion used to heal': 'The Witch saved tonight: one potion a night',
-  'no one was attacked': 'No one was attacked',
-  'learns from night 2 — give no signal': 'The Gravekeeper learns from night 2: give no sign',
-  'hunts from night 2': 'The Demon Hunter hunts from night 2',
-  'sealed by the Blood Moon — give the blocked signal': 'Sealed by the Blood Moon: give the blocked sign',
+  'healing potion already used': 'save potion used',
+  'killing potion already used': 'poison used',
+  'potion used to heal': 'saved tonight · one potion a night',
+  'no one was attacked': 'no one attacked',
+  'learns from night 2 — give no signal': 'learns from night 2 · give no sign',
+  'hunts from night 2': 'hunts from night 2',
+  'sealed by the Blood Moon — give the blocked signal': 'sealed by the Blood Moon · give the blocked sign',
 }
 
 const join = (xs: string[]) => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
@@ -157,40 +158,8 @@ export function NightConsole({
           <b>{who(ids[0])}</b> holds the {roleName(call.role ?? '')}
         </>
       )
-  } else {
-    const key = call.role ?? ''
-    const ofRole = cards.filter((c) => (step === 'wolves' ? roles[c.role]?.team === 'werewolf' && c.role !== 'gargoyle' : c.role === key))
-    const allDead = ofRole.length > 0 && ofRole.every((c) => c.killed)
-    const fact =
-      step === 'double_villagers'
-        ? 'No one holds two Villagers'
-        : night.note && FACT[night.note]
-          ? FACT[night.note]
-          : step === 'wolves'
-            ? allDead
-              ? 'Every wolf is out'
-              : 'No wolf is on top'
-            : `${roleName(key)} is ${allDead ? 'out' : 'not on top'}`
-    const live = ofRole.find((c) => c.is_active && !c.killed)
-    const dead = ofRole.find((c) => c.killed)
-    const under = ofRole.find((c) => !c.is_active && !c.killed)
-    const held =
-      step === 'wolves' || step === 'double_villagers'
-        ? ''
-        : live
-          ? `${who(live.player_id)} holds the ${roleName(key)}`
-          : under
-            ? who(under.player_id)
-            : dead
-              ? `${who(dead.player_id)} held it`
-              : ''
-    holder = (
-      <>
-        <b>{fact}</b>
-        {held && ` · ${held}`}
-      </>
-    )
   }
+  const status = !real && step !== 'resolve' ? ((night.note && FACT[night.note]) ?? 'not active') : undefined
 
   // ── the centre of the circle: the choice or the answer ──
   let centre: ReactNode = null
@@ -355,6 +324,7 @@ export function NightConsole({
             steps={Math.max(calls, 1)}
             label={call.label}
             labelTestid="night-role"
+            status={status}
             onMenu={() => setMenu('root')}
           />
         }
@@ -388,7 +358,7 @@ export function NightConsole({
           </>
         }
       >
-        <Holder testid="night-holders">{holder}</Holder>
+        {holder && <Holder testid="night-holders">{holder}</Holder>}
         {step === 'resolve' ? (
           <>
             <ul data-testid="dawn-list" className="m-0 flex list-none flex-col gap-2 p-0">

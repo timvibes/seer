@@ -10,6 +10,7 @@ phase, scan this list and pull in anything that now fits.
 ---
 
 ## Deferred features
+- **Check the day vote on a small phone (Tim, 2026-11-28).** Stage 4b was tested on a regular phone; the counted vote (circle, counter, result line, red Cast out) still needs a look on an iPhone SE / mini-sized screen.
 - **Clickable test players in one browser tab (2026-11-28, D29).** A hidden page on the preview showing 6–8 small player phones side by side, each with its own login, so Tim can play any player from one tab with nothing installed. Replaces the windows of `npm run players`, which only work on a machine Tim sits at. Today's stand-in: the "Join test players" GitHub run, which only fills seats.
 - **Mayor recusal mid-election (2026-11-15).** The rules let a candidate withdraw at any moment, after which they neither vote nor can be voted for. Today the GM goes back and untaps them, which turns them into a voter, so the hand cap is one too high. Rare. A "withdraws" tap would fix it.
 - **The news's "next" when the night decided the game (2026-11-15, stage 4b/5).** If the night killed the last wolf card (or the wolves won), the news button still says "next: the speaking round". The win banner then shows straight after. Name the end instead, once the end screen is redesigned (stage 5).

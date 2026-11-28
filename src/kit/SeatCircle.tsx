@@ -13,7 +13,7 @@ import { useId, useLayoutEffect, useRef, useState, type ReactNode, type PointerE
 // is "compact" and the centre should drop its small lines.
 
 export type CircleSeat = { n: number; cards: 0 | 1 | 2; mayor?: boolean }
-export type SeatLook = 'chosen' | 'holder' | 'cand' | 'spoken' | 'hit' | 'empty'
+export type SeatLook = 'chosen' | 'holder' | 'cand' | 'spoken' | 'hit' | 'empty' | 'faded'
 
 const MAX = 360
 // The smallest circle where n seats of 44 px fit around the ring with 4 px between
@@ -229,7 +229,9 @@ export function SeatCircle({
                   ? 'border-2 border-dashed border-ink bg-surface'
                   : looks.includes('hit')
                     ? 'border-2 border-kill bg-surface'
-                    : 'border-[1.5px] border-line bg-surface'
+                    : looks.includes('faded')
+                      ? 'border border-line bg-transparent text-dim'
+                      : 'border-[1.5px] border-line bg-surface'
           const [ox, oy] = at(s.n, R + t / 2 + 11)
           const b = !out && badge ? badge(s.n) : null
           return (

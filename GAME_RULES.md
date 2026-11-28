@@ -280,8 +280,8 @@ killed on their own — they're modifiers attached to the player, not one of the
      day phase**, the Mayor **may** accuse one player of being a werewolf (this is **optional**
      — the Mayor need not accuse anyone). The accused gets ~**30 seconds to defend**
      themselves, after which **the Mayor decides whether the accusation stands.** If it stands,
-     the **Mayor's vote counts as 1.5 votes** — but **only when cast against that accused
-     player** (the Mayor can never apply the 1.5 to anyone else). This is the game's
+     **the Mayor's vote is on the accused, automatically, and counts as 1.5 votes**: the Mayor
+     cannot vote for anyone else or abstain that day (Tim, 2026-11-28). This is the game's
      **tie-breaker**: a fractional vote can break an otherwise even tie.
 
 ### Mayor election (start of the first day)

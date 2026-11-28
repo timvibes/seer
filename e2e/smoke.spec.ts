@@ -320,7 +320,7 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
     await dayAction.click()
   })
 
-  await test.step('Day 1: the Mayor accuses the wolf, it stands, the vote is counted with the ½', async () => {
+  await test.step('Day 1: the Mayor accuses the wolf, it stands: the Mayor’s 1½ is on the wolf, then the count', async () => {
     await expect(gm.getByTestId('day-step')).toHaveText('Accusation')
     await gm.locator(`button[data-seat="${c.wolf.seat}"]`).click()
     await expect(dayAction).toHaveText(`Accuse seat ${c.wolf.seat} · 30 s defence`)
@@ -329,10 +329,12 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
     await dayAction.click()
     await dayAction.click() // It stands
     await expect(gm.getByTestId('day-step')).toHaveText('Vote')
-    await expect(gm.getByTestId('hands-left')).toHaveText('8 of 8')
-    // The accused is already being counted; the Mayor's hand is among 3 → 3½, bar 3.
-    for (let i = 0; i < 3; i++) await gm.getByTestId('hand-plus').click()
-    await gm.getByTestId('mayor-half').click()
+    // A standing accusation is the Mayor's vote: one hand on the accused already, worth 1½,
+    // and it can't be taken off. Two more hands → 3½, bar 3.
+    await expect(gm.getByTestId('hands-left')).toHaveText('7 of 8')
+    await expect(gm.getByTestId('hand-count')).toHaveText('1')
+    await expect(gm.getByTestId('hand-minus')).toBeDisabled()
+    for (let i = 0; i < 2; i++) await gm.getByTestId('hand-plus').click()
     await expect(gm.getByTestId('day-note')).toContainText(`Seat ${c.wolf.seat} is cast out · 3½ votes, bar 3`)
     await expectInThumbZone(gm, dayAction)
     await snap('Day vote', { GM: gm })

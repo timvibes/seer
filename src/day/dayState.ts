@@ -31,10 +31,9 @@ export type DayState = {
   times: Record<string, number> // seconds each speaker used, recorded at the end
   // the accusation and the vote
   accused: string | null
-  stands: boolean // the Mayor's accusation stood: their hand on the accused counts 1½
+  stands: boolean // the Mayor's accusation stood: their vote is on the accused and counts 1½
   vcounts: Record<string, number> // hands per player in the day vote
   vcur: string | null // the player being counted
-  half: boolean // "The Mayor is among them · +½"
 }
 
 const storeKey = (gameId: string) => `seer.day.${gameId}`
@@ -57,7 +56,6 @@ export const freshDay = (key: string, firstDay: boolean): DayState => ({
   stands: false,
   vcounts: {},
   vcur: null,
-  half: false,
 })
 
 function load(gameId: string): DayState | null {

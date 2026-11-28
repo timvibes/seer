@@ -7,6 +7,16 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D31 — Feedback on stage 4b: a standing accusation is the Mayor's vote; one line fewer at night ✅
+*2026-11-28*
+
+From Tim's first test of the new day:
+- **A standing accusation is the Mayor's vote** (a rule change, now in GAME_RULES). When the Mayor lets it stand, their vote goes on the accused automatically and counts 1½; they can't vote elsewhere or abstain. On screen the accused starts at one hand (worth 1½), − stops there, and the "+½" toggle is gone. The server already insists that the ½ sits on a hand on the accused (0042), so no migration.
+- **The Mayor vote highlights only the candidates**; the other seats recede (a new `faded` seat look in the kit).
+- **A call that can't act says so in the top bar**, as a small outlined tag after "4 of 8": "not active", "save potion used", "hunts from night 2", "sealed by the Blood Moon · give the blocked sign". The line under the bar that repeated it (with who holds or held the role) is gone: one line fewer. Not red: red stays for a card dying.
+
+---
+
 ## D30 — The rest of the day: speaking round, accusation, counted vote, cast out ✅
 *2026-11-28 (stage 4b)*
 

@@ -87,7 +87,7 @@ test('Demon Hunter: a theatre call on night 1, then hunts a wolf on night 2', as
   await test.step('night 1: the Demon Hunter is called, but can only hunt from night 2', async () => {
     await nightUntil(gm, 'Demon Hunter')
     await expect(gm.getByTestId('night-script')).toContainText('hunt')
-    await expect(gm.getByTestId('night-holders')).toContainText('hunts from night 2')
+    await expect(gm.getByTestId('step-status')).toHaveText('hunts from night 2')
     await expect(gm.locator('button[data-seat]:enabled')).toHaveCount(0)
     await expect(action).toHaveText('Continue · day breaks')
     await action.click()
@@ -164,13 +164,13 @@ test('the seal: the Apostle sacrifices, the blood moon rises, and Village powers
 
   await test.step('every Village step is sealed: called, but only the blocked signal', async () => {
     await expect(gm.getByTestId('night-role')).toHaveText('Guardian Angel')
-    await expect(gm.getByTestId('night-holders')).toContainText('Sealed by the Blood Moon')
+    await expect(gm.getByTestId('step-status')).toContainText('sealed by the Blood Moon')
     await expect(gm.locator('button[data-seat]:enabled')).toHaveCount(0)
     await expect(action).toContainText('Continue')
     await snap('Sealed Guardian', { GM: gm })
     await nightUntil(gm, 'Witch')
     await expect(gm.getByTestId('witch-save')).toBeHidden()
-    await expect(gm.getByTestId('night-holders')).toContainText('Sealed by the Blood Moon')
+    await expect(gm.getByTestId('step-status')).toContainText('sealed by the Blood Moon')
   })
 })
 

@@ -53,7 +53,7 @@ The source is the private Claude Design canvas https://claude.ai/artifact/PDoCTK
 4. **Say / Do / Why (style B).**
    - A **holder line** that **leads with whatever changes what you do** (Tim, round 2):
      - a live call leads with who to watch: "Seat 3 · Cleo holds the Seer";
-     - an act-it-out call leads with the fact: "Guardian Angel is out · Seat 7 · Gus held it" or "Save potion is used · Seat 8 · Hana holds the Witch".
+     - an act-it-out call has no holder line: its fact is a tag in the top bar ("not active", "save potion used"; D31, superseding "Guardian Angel is out · Seat 7 · Gus held it").
    - The **line to say**, upright serif, larger, with a bar beside it.
    - **Do**, in plain body text.
    - **Why**, a folded question with a small "?" sign. The question alone; no "Why?" prefix.
@@ -100,7 +100,7 @@ Prototype: https://claude.ai/artifact/Fhh6bwrztLiTJ6L97wB6zA · source `design/p
   - the main button names the action ("Attack seat 1"), or says "Done · next: the Seer" where nothing is chosen.
   - Attack and poison buttons turn **red** once a seat is chosen. With no seat chosen they read "Attack no one" or "Poison no one" in bone.
 - **An act-it-out call:**
-  - the holder line leads with the fact;
+  - the fact is a small outlined tag in the top bar, no holder line (D31);
   - a bare "Act it out." line;
   - the circle is dimmed with nothing to tap;
   - the button reads "Continue · next: …".
@@ -172,6 +172,7 @@ Prototype: https://claude.ai/artifact/H3pRJ3UrLFLNpFesSKVXXd · source `design/p
 - **As built (stage 4b, 2026-11-28, D30):**
   - **Who starts** with the arrow and Change order; **the speaking round** in the circle (draining ring, spoken seats dimmed, "Whole round: … left" under it, Pause); **free discussion** as a big timer; **the accusation**, the 30 s defence and "It stands" / "It doesn't stand"; **the counted vote** with "Bar: 3 votes · 5 of 8 hands left", badges, "The Mayor is among them · +½" and the result line; **cast out** in the news's wording, red and two taps, then **Night falls**.
   - Free speech goes from the news straight to the discussion; no living Mayor skips the accusation.
+  - **After Tim's test (D31):** a standing accusation puts the Mayor's vote on the accused (one hand, worth 1½, can't be removed; no toggle). The Mayor vote shows candidates outlined and the other seats faded. At night, a call that can't act carries a small outlined tag in the top bar ("not active", "save potion used") instead of a holder line.
   - An owed dying shot and the win banner still use the old screens until stage 5; the win banner shows inside the day from the news on.
 
 ### The setup (round 4, settled 2026-11-14)
