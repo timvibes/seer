@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { phone, rpcError } from './support/supabase.ts'
-import { arrange, call, start, table, type Table } from './support/game.ts'
+import { advance, arrange, call, committedSeq, deathsSince, start, table, type Table } from './support/game.ts'
 
 // Security & anti-cheat (DECISIONS D21/D22). These talk to the server directly,
 // the way a player with developer tools could — no app in between. Every attack
@@ -110,6 +110,7 @@ test("a player can't run any GM action", async () => {
     ['publish_setup', { p_game_id: gameId, p_player_count: 4, p_settings: {} }],
     ['publish_news', { p_game_id: gameId }],
     ['elect_mayor_counts', { p_game_id: gameId, p_candidates: [ids.Anna], p_counts: {}, p_mayor: ids.Anna }],
+    ['resolve_vote_counts', { p_game_id: gameId, p_counts: { [ids.Ben]: 2 }, p_accused: null, p_mayor_half: false }],
   ]
   for (const [fn, args] of gmActions) {
     const e = await rpcError(anna, fn, args)
@@ -153,6 +154,7 @@ test("a caller with no login can't call anything", async () => {
     ['day_news', { p_game_id: gameId }],
     ['publish_news', { p_game_id: gameId }],
     ['elect_mayor_counts', { p_game_id: gameId, p_candidates: [], p_counts: {}, p_mayor: null }],
+    ['resolve_vote_counts', { p_game_id: gameId, p_counts: {}, p_accused: null, p_mayor_half: false }],
   ]
   for (const [fn, args] of all) {
     expect(await rpcError(nobody, fn, args), `${fn} worked without a login`).not.toBeNull()
@@ -439,6 +441,39 @@ test.describe("the night's news and the counted Mayor vote", () => {
     const { data: g } = await t.host.from('games').select('mayor_player_id, night_shown').eq('id', t.gameId).single()
     expect(g).toEqual({ mayor_player_id: a, night_shown: true })
     expect((await elect([b], {}, b))?.message).toMatch(/already been held/i)
+  })
+
+  test('the day vote count: hands capped, the Mayor’s ½ only on the accused, the bar, one vote a day', async () => {
+    const t = await table(6)
+    await arrange(t, ['werewolf', 'seer'], ['werewolf', 'seer'])
+    await start(t)
+    await call(t.host, 'resolve_night', { p_game_id: t.gameId, p_inputs: {} })
+    const [a, b, c, d] = t.seats.map((x) => x.id)
+    await call(t.host, 'elect_mayor_counts', { p_game_id: t.gameId, p_candidates: [a, b], p_counts: { [a]: 1 }, p_mayor: a })
+    const seq = await committedSeq(t)
+    const vote = (counts: Record<string, number>, accused: string | null = null, half = false) =>
+      rpcError(t.host, 'resolve_vote_counts', { p_game_id: t.gameId, p_counts: counts, p_accused: accused, p_mayor_half: half })
+
+    // 6 alive → at most 6 hands, bar 2.
+    expect((await vote({ [b]: 4, [c]: 3 }))?.message).toMatch(/more hands/i)
+    expect((await vote({ [b]: 1.5 }))?.message).toMatch(/whole number/i)
+    expect((await vote({ [crypto.randomUUID()]: 2 }))?.message).toMatch(/only living players/i)
+    expect((await vote({ [b]: 2 }, a))?.message).toMatch(/cannot accuse themselves/i)
+    expect((await vote({ [b]: 2 }, null, true))?.message).toMatch(/needs an accusation/i)
+    expect((await vote({ [c]: 2 }, b, true))?.message).toMatch(/one of the hands/i)
+    expect(await committedSeq(t), 'a refused vote changed the game').toBe(seq)
+
+    // A 2–2 tie, broken by the Mayor's ½ on the accused: b is cast out.
+    expect(await vote({ [b]: 2, [c]: 2 }, b, true)).toBeNull()
+    expect(await deathsSince(t, seq)).toEqual([expect.objectContaining({ player_id: b, cause: 'day_vote' })])
+    expect((await vote({ [c]: 2 }))?.message).toMatch(/already been held/i)
+
+    // Next day: a plain tie casts no one out.
+    await advance(t)
+    await call(t.host, 'resolve_night', { p_game_id: t.gameId, p_inputs: {} })
+    const seq2 = await committedSeq(t)
+    expect(await vote({ [c]: 2, [d]: 2 })).toBeNull()
+    expect(await deathsSince(t, seq2)).toEqual([])
   })
 })
 

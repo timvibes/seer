@@ -1,0 +1,55 @@
+# Install a database migration on a Supabase project (DECISIONS D29).
+#
+# Replaces running `node scripts/apply-migration.mjs` on Tim's old machine. Actions →
+# "Apply migration" → Run workflow: the file, and test or live. Live asks you to type
+# "live" again, because it changes the real game database.
+# Needs the repo secret SUPABASE_ACCESS_TOKEN (a Supabase personal access token: a real
+# secret, it can change both databases).
+name: Apply migration
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: Migration file, e.g. supabase/migrations/0042_day_vote_counts.sql
+        required: true
+      target:
+        description: Which database
+        type: choice
+        options: [test, live]
+        default: test
+      confirm_live:
+        description: For live only, type live
+        default: ''
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Apply
+        env:
+          FILE: ${{ inputs.file }}
+          TARGET: ${{ inputs.target }}
+          CONFIRM: ${{ inputs.confirm_live }}
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          case "$FILE" in supabase/migrations/*.sql) ;; *) echo "Only files in supabase/migrations/"; exit 1;; esac
+          test -f "$FILE" || { echo "No such file: $FILE"; exit 1; }
+          if [ "$TARGET" = live ]; then
+            [ "$CONFIRM" = live ] || { echo 'Type "live" in the confirm box to apply to live.'; exit 1; }
+            export PROJECT_REF=rpxivfwtrifzmmsratvs
+          else
+            export PROJECT_REF=rdembkppnqaonqzuvsqi
+          fi
+          [ -n "$TOKEN" ] || { echo "The SUPABASE_ACCESS_TOKEN secret is missing."; exit 1; }
+          umask 077
+          printf '%s' "$TOKEN" > supabase/.access_token
+          echo "Applying $FILE to $TARGET ($PROJECT_REF)"
+          node scripts/apply-migration.mjs "$FILE"
