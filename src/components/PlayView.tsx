@@ -18,6 +18,7 @@ import { owedShots } from '../lib/shots'
 import { useNight } from '../lib/useNight'
 import { DayReveal } from './DayReveal'
 import { ShotResolver } from './ShotResolver'
+import { ShotScreen } from '../day/ShotScreen'
 import { RewindMode } from './RewindMode'
 import { SettingsView } from './SettingsView'
 import { VotePanel } from './VotePanel'
@@ -367,6 +368,27 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
   const shotOwed = AFTER_NEWS.includes(day.step) && owedShots(events, players, cards, roles).length > 0
   if (game.phase_kind === 'day' && phaseKey) {
     if (fallSeen !== phaseKey) return <DayBreaks game={game} onBegin={() => seeFall(phaseKey)} />
+    // An owed dying shot interrupts the redesigned day (stage 5b, D34); the day picks up
+    // where it was once the shot is resolved.
+    const shot = shotOwed ? owedShots(events, players, cards, roles)[0] : null
+    const shoot = (fn: () => Promise<void>) => {
+      setShotError(null)
+      fn().catch((e) => setShotError((e as Error).message))
+    }
+    if (shot && !previewing)
+      return (
+        <ShotScreen
+          game={game}
+          players={players}
+          cards={cards}
+          shot={shot}
+          target={shotTarget}
+          onTarget={(id) => setShotTarget((cur) => (cur === id ? '' : id))}
+          onShoot={(id) => shoot(() => killActiveCard(id, shot.cause))}
+          onDecline={() => shoot(() => declineShot(game.id, shot.cause))}
+          error={shotError}
+        />
+      )
     if (day.step !== 'done' && !shotOwed) {
       // Wait for the first load only. Later the log lags the committed tip for a moment
       // after every server write (the speaking round, the vote); hiding the screen then

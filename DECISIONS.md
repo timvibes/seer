@@ -7,6 +7,16 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D34 — Stage 5b: the dying shot and Rewind in the kit's look ✅
+*2026-11-29*
+
+- **The dying shot** is its own kit screen that interrupts the redesigned day ("Seat 4 lost a card · they may shoot", "Player 4, you may take someone with you."). It still names only the seat, never the ability. Tap the target in the circle; **Shoot seat N** is red and takes two taps; **No shot** declines. A Charming Wolf's link shows the linked seat with "Seat N loses a card". The day picks up where it was afterwards.
+- **Rewind** uses the kit's screen: "Rewind" with **Back to now** at the top, the step being viewed, the timeline, the dimmed table, and **Restore to here** as a two-tap button that names how many later steps it discards. The timeline and table inside keep their current layout.
+- New test `e2e/shot.spec.ts`: a Hunter killed at night shoots after the news, then the day continues; Rewind opens and closes.
+- With this, every in-game screen the GM and players see is in the redesign. What's left of the old day screens (the old vote panel, speaking timer, hub) is no longer reachable; removing that code is a clean-up for after the switch.
+
+---
+
 ## D33 — Stage 5a: the end of the game ✅
 *2026-11-29*
 
