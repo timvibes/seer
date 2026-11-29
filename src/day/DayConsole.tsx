@@ -16,7 +16,8 @@ import { roman } from '../night/NightFalls'
 import { PlayersAndCards } from '../night/NightConsole'
 import { DayPowers } from './DayPowers'
 import { newsLines } from './news'
-import { WinCheck } from '../components/WinCheck'
+import { useWin } from '../lib/win'
+import { WinBanner, EndGameButton, EndGamePanel } from './EndGame'
 import { AFTER_NEWS, type DayState, type DayStep } from './dayState'
 
 // The GM's day (DESIGN.md §0, the day; prototype design/prototypes/day.html): the Mayor
@@ -62,7 +63,8 @@ export function DayConsole({
 }) {
   useSkin(skinFor(game.scenario))
   const guide = useGuide()
-  const [menu, setMenu] = useState<null | 'root' | 'players' | 'rules'>(null)
+  const [menu, setMenu] = useState<null | 'root' | 'players' | 'rules' | 'end'>(null)
+  const win = useWin(game, cards, roles)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [paused, setPaused] = useState(false)
@@ -671,6 +673,11 @@ export function DayConsole({
     )
   }
 
+  // A team has won (stage 5a, D33): from the news on, the win leads and the main
+  // button ends the game; the rest of the day can't follow.
+  const winNow = win && (step === 'news' || AFTER_NEWS.includes(step)) ? win : null
+  if (winNow) main = <EndGameButton game={game} win={winNow} />
+
   const moons = firstDay ? DAY1 : DAYN
   const stage = ['start', 'speaking', 'talk'].includes(step) ? 'Speaking' : ['accuse', 'defence', 'stands'].includes(step) ? 'Accusation' : ['dvote', 'out'].includes(step) ? 'Vote' : step === 'news' ? 'News' : 'Mayor'
   const moon = Math.max(0, moons.indexOf(stage))
@@ -723,7 +730,7 @@ export function DayConsole({
         )}
         {doText && <Do>{doText}</Do>}
         {why && <Why q={why[0]}>{why[1]}</Why>}
-        {(step === 'news' || AFTER_NEWS.includes(step)) && <WinCheck game={game} cards={cards} roles={roles} />}
+        {winNow && <WinBanner win={winNow} />}
         {body}
       </Screen>
       {menu && (
@@ -750,6 +757,7 @@ export function DayConsole({
                 />
               )}
               <SheetItem title="House rules" sub="The rules this game uses" onClick={() => setMenu('rules')} />
+              <SheetItem title="End the game" sub="For everyone: then every card is shown" onClick={() => setMenu('end')} />
               <SheetItem title="Leave for now" sub="The game waits for you on the start screen" onClick={onLeave} />
             </>
           )}
@@ -758,6 +766,7 @@ export function DayConsole({
               <PlayersAndCards players={players} cards={cards} roles={roles} mayorId={game.mayor_player_id} />
             </SheetPanel>
           )}
+          {menu === 'end' && <EndGamePanel game={game} win={win} onClose={() => setMenu(null)} />}
           {menu === 'rules' && (
             <SheetPanel title="House rules" onClose={() => setMenu(null)}>
               <HouseRules deck={game.deck ?? {}} settings={gameSettings(game)} open={false} everything />

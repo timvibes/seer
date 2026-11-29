@@ -222,10 +222,30 @@ test('the last-wolf curse: voted out, nothing happens, one last kill, dies at da
     await expect(gm.getByTestId('day-say')).not.toContainText(c.victim.name)
   })
 
-  await test.step('dawn: every wolf card is gone — the Village wins, right after the news', async () => {
-    await gm.getByTestId('day-action').click()
-    // The win comes first — not after clicking through the speaking round
-    // (playtest finding, 2026-10-25).
-    await expect(gm.getByText(/Village wins/)).toBeVisible()
+  await test.step('dawn: every wolf card is gone — the village wins, right on the news', async () => {
+    // The win comes first, not after clicking through the speaking round (playtest,
+    // 2026-10-25); since stage 5a it leads the news and the main button ends the game.
+    await expect(gm.getByTestId('win-banner')).toContainText('The village wins')
+    await expect(gm.getByTestId('win-banner')).toContainText('Every wolf card is dead')
+    const end = gm.getByTestId('end-game')
+    await expect(end).toHaveText('End the game')
+    await end.click()
+    await expect(end).toHaveText('Tap again: end it for everyone')
+    await snap('Win on the news', { GM: gm })
+    await end.click()
+  })
+
+  await test.step('the end: the winner and every card, on the GM and every phone', async () => {
+    for (const page of [gm, phoneOf(c.victim.name)]) {
+      await expect(page.getByTestId('end-result')).toContainText('The village wins')
+      await expect(page.getByTestId('end-result')).toContainText('Every wolf card is dead')
+      await expect(page.getByTestId('end-player')).toHaveCount(8)
+    }
+    // The Apostle's card died at dawn: struck through for everyone to see.
+    const apostleRow = gm.getByTestId('end-player').filter({ hasText: c.apostle.name })
+    await expect(apostleRow.locator('[data-testid="end-card"][data-killed="true"]')).toHaveCount(1)
+    await expect(gm.getByTestId('end-new')).toBeVisible()
+    await expect(phoneOf(c.victim.name).getByTestId('end-new')).toHaveCount(0)
+    await snap('The end', { GM: gm, Player: phoneOf(c.victim.name) })
   })
 })

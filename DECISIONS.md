@@ -7,6 +7,18 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D33 — Stage 5a: the end of the game ✅
+*2026-11-29*
+
+- **The win leads the day.** From the news on, when a team has won, a banner says it in the end screen's words ("The village wins · Every wolf card is dead") and the main button becomes **End the game** (two taps). This replaces the old "Win condition met" box and fixes the news saying "next: the speaking round" after a deciding night (BACKLOG). An owed dying shot still comes first; the win shows once it's resolved.
+- **End the game is in the GM's menu**, at night and by day, for a win the app doesn't know or a game abandoned at the table. It shows the win if there is one, otherwise "the Game Master ended the game".
+- **The end screen**, for the GM and every phone, in the tale's skin: the winner large, the reason under it, then every player by seat with both cards, dead ones struck through in red. The GM gets **New game** (straight into setup) and Back to the start; players get Back to the start.
+- The public result now reads "The village wins · …" / "The wolves win · …" (no emoji). The win logic moved to `lib/win.ts`, unchanged except the wording.
+- **Play again with the same table** is parked in BACKLOG: it needs a server addition to move everyone into a new game.
+- Stage 5b next: the leftover screens (Rewind, the dying shot) in the kit's look.
+
+---
+
 ## D32 — Test players in one tab: `?testers=ROOMCODE` ✅
 *2026-11-28*
 

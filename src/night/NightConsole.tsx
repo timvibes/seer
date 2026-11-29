@@ -3,6 +3,8 @@ import { Screen, TopBar } from '../kit/Screen'
 import { Holder, Say, Do, Why, ActItOut, ClosedEye, useGuide, setGuide } from '../kit/Say'
 import { MainButton, AltButton, BackButton } from '../kit/Buttons'
 import { Sheet, SheetItem, SheetPanel } from '../kit/Sheet'
+import { useWin } from '../lib/win'
+import { EndGamePanel } from '../day/EndGame'
 import { SeatCircle, CentreSmall, CentreBig, CentreRole, type SeatLook } from '../kit/SeatCircle'
 import { useSkin, skinFor } from '../kit/skin'
 import { HouseRules } from '../setup/HouseRules'
@@ -98,7 +100,8 @@ export function NightConsole({
 }) {
   useSkin(skinFor(game.scenario))
   const guide = useGuide()
-  const [menu, setMenu] = useState<null | 'root' | 'players' | 'role' | 'rules'>(null)
+  const [menu, setMenu] = useState<null | 'root' | 'players' | 'role' | 'rules' | 'end'>(null)
+  const win = useWin(game, cards, roles)
   const [showing, setShowing] = useState(false)
   const [sent, setSent] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
@@ -439,6 +442,7 @@ export function NightConsole({
                 />
               )}
               <SheetItem title="House rules" sub="The rules this game uses" onClick={() => setMenu('rules')} />
+              <SheetItem title="End the game" sub="For everyone: then every card is shown" onClick={() => setMenu('end')} />
               <SheetItem title="Leave for now" sub="The game waits for you on the start screen" onClick={onLeave} />
             </>
           )}
@@ -452,6 +456,7 @@ export function NightConsole({
               <p className="m-0">{roles[call.role]?.description}</p>
             </SheetPanel>
           )}
+          {menu === 'end' && <EndGamePanel game={game} win={win} onClose={() => setMenu(null)} />}
           {menu === 'rules' && (
             <SheetPanel title="House rules" onClose={() => setMenu(null)}>
               <HouseRules deck={game.deck ?? {}} settings={gameSettings(game)} open={false} everything />

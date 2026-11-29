@@ -7,6 +7,7 @@ import {
   fetchGame,
   fetchRoles,
   subscribeToGame,
+  createGame,
 } from './lib/games'
 import { useVisibilityRefetch } from './lib/useVisibilityRefetch'
 import { makeLatest } from './lib/latest'
@@ -186,6 +187,23 @@ function App() {
     )
   }
 
+  // The end (stage 5a, D33): the whole screen, for the GM and every phone.
+  if (ready && game && game.status === 'ended') {
+    return (
+      <GameOver
+        game={game}
+        roles={roles}
+        isHost={isHost}
+        onLeave={leave}
+        onNewGame={async () => {
+          const g = await createGame()
+          setGame(g)
+          setIsHost(true)
+        }}
+      />
+    )
+  }
+
   const fullHeight =
     ready && !!game && isHost && ['lobby', 'dealing', 'in_play'].includes(game.status)
 
@@ -212,10 +230,6 @@ function App() {
           userId={userId}
           onLeave={leave}
         />
-      )}
-
-      {ready && game && game.status === 'ended' && (
-        <GameOver game={game} roles={roles} onLeave={leave} />
       )}
 
       {ready && game && !['lobby', 'dealing', 'in_play', 'ended'].includes(game.status) && (

@@ -121,7 +121,7 @@ Prototype: https://claude.ai/artifact/Fhh6bwrztLiTJ6L97wB6zA · source `design/p
   - **The Gargoyle's and Gravekeeper's buttons** ("Show on my screen", "Send to Dan's phone") sit in the thumb zone above the main button, not under the circle. They are actions, and under the circle they slid off a medium phone.
   - **The Seer's answer stays a hand sign** (Tim, 2026-11-15: "the Seer only sees good or bad, so the hand signal is fine"). No "send to phone" for the Seer.
   - **Dawn** is kept as the last step for now ("For your eyes only. This is how Night I ends", who loses a card, then **Day breaks**). Stage 4's news screen replaces it, and brings the Day breaks moment. Until then, after the night the day uses the old screens.
-  - **The menu:** Players and cards, What does this role do?, Guide me, Rewind, House rules, Leave for now. "Settings" became House rules; **End the game** comes with stage 5.
+  - **The menu:** Players and cards, What does this role do?, Guide me, Rewind, House rules, Leave for now. "Settings" became House rules; **End the game** came with stage 5a.
   - The Gargoyle's answer is the role's name ("Hunter"), not "a Hunter". The Gravekeeper's centre doesn't name whose card it was.
 
 ### The day (round 3, settled 2026-11-14)
@@ -260,6 +260,7 @@ Prototype: https://claude.ai/artifact/1Kk8m86UmhHDwHwsybyKUL · source `design/p
 - **Day:** the GM's news in the same wording, plus your locked cards. **No public seat circle on players' phones** (Tim, round 5: "no need to look at the phones").
 - **The end:** the winner banner ("The village wins · Every wolf card is dead"), then every card by seat, with cards that died struck through. The GM's phone adds **Play again with the same table** and **New game**.
 - **The ⋯ menu:** Roles in this game (the fixed deck list, with no holders and no dead cards), House rules, Leave the game.
+- **As built (stage 5a, 2026-11-29, D33):** the win leads the GM's day from the news on (banner + **End the game**, two taps); **End the game** is also in the GM's menu. The end screen shows the winner large, the reason, then every player by seat with both cards, dead ones struck through in red. The GM gets **New game**; **Play again with the same table** waits for a server addition (BACKLOG).
 - **As built (stage 3b, 2026-11-15):**
   - **Night:** black, with a dim moon, "Night I" and the line to lay the phone down. A faint "My cards" circle takes the same two steps; while held it shows only the names, dimly ("Villager", "Priest underneath"). A player who is out reads "You are out. Keep your eyes closed and give nothing away."
   - **Day:** "Day I" and "Listen to the Game Master", or "Your first card was killed · Your second card is now on top", or "You are out". Then the locked cards: two card backs and **My cards**, then a **Press and hold to show** circle with Cancel, closing by itself after 5 s. A struck card shows behind the top card with a red slash. Day 1's "Dawn is breaking…" wait is kept until the Mayor is elected.

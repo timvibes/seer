@@ -18,7 +18,6 @@ import { owedShots } from '../lib/shots'
 import { useNight } from '../lib/useNight'
 import { DayReveal } from './DayReveal'
 import { ShotResolver } from './ShotResolver'
-import { WinCheck } from './WinCheck'
 import { RewindMode } from './RewindMode'
 import { SettingsView } from './SettingsView'
 import { VotePanel } from './VotePanel'
@@ -483,7 +482,6 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
       {/* A decided game leads the day — before the Mayor, the speaking round or
           owed shots — so a win at dawn isn't hidden behind the day's opening
           steps (playtest, 2026-10-25). Renders nothing until a condition holds. */}
-      {!isNight && <WinCheck game={game} cards={cards} roles={roles} />}
       {currentShot ? (
         // Owed shots interrupt the day until the chain clears.
         <ShotResolver
