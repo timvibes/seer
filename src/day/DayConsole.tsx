@@ -14,7 +14,7 @@ import type { RoleMap } from '../lib/roles'
 import type { Game, Player, Card, NewsItem } from '../types'
 import { roman } from '../night/NightFalls'
 import { PlayersAndCards } from '../night/NightConsole'
-import { DayPowers } from './DayPowers'
+import { DayPowers, dayPowersLabel } from './DayPowers'
 import { newsLines } from './news'
 import { useWin } from '../lib/win'
 import { WinBanner, EndGameButton, EndGamePanel } from './EndGame'
@@ -65,6 +65,8 @@ export function DayConsole({
   const guide = useGuide()
   const [menu, setMenu] = useState<null | 'root' | 'players' | 'rules' | 'end'>(null)
   const win = useWin(game, cards, roles)
+  const [powers, setPowers] = useState(false)
+  const powersLabel = dayPowersLabel(players, cards, roles, priestUsed)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [paused, setPaused] = useState(false)
@@ -713,10 +715,7 @@ export function DayConsole({
                 {paused ? 'Resume' : 'Pause'}
               </AltButton>
             )}
-            <div className="flex min-h-11 items-center justify-between gap-2">
-              <span className="min-w-0 text-left leading-tight">{back}</span>
-              <DayPowers game={game} players={players} cards={cards} roles={roles} priestUsed={priestUsed} />
-            </div>
+            {back}
           </>
         }
       >
@@ -733,10 +732,21 @@ export function DayConsole({
         {winNow && <WinBanner win={winNow} />}
         {body}
       </Screen>
+      <DayPowers game={game} players={players} cards={cards} roles={roles} priestUsed={priestUsed} show={powers} onClose={() => setPowers(false)} />
       {menu && (
         <Sheet onClose={() => setMenu(null)}>
           {menu === 'root' && (
             <>
+              {powersLabel && (
+                <SheetItem
+                  title={powersLabel}
+                  sub="Someone uses a day power · for your eyes only"
+                  onClick={() => {
+                    setMenu(null)
+                    setPowers(true)
+                  }}
+                />
+              )}
               <SheetItem title="Players and cards" sub="Every hand, for your eyes only" onClick={() => setMenu('players')} />
               <SheetItem
                 title="Guide me"

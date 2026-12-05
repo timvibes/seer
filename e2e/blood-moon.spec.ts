@@ -89,7 +89,7 @@ test('Demon Hunter: a theatre call on night 1, then hunts a wolf on night 2', as
     await expect(gm.getByTestId('night-script')).toContainText('hunt')
     await expect(gm.getByTestId('step-status')).toHaveText('hunts from night 2')
     await expect(gm.locator('button[data-seat]:enabled')).toHaveCount(0)
-    await expect(action).toHaveText('Continue · day breaks')
+    await expect(action).toHaveText('Day breaks')
     await action.click()
   })
 
@@ -102,9 +102,9 @@ test('Demon Hunter: a theatre call on night 1, then hunts a wolf on night 2', as
 
   await test.step('night 2: the Demon Hunter hunts the wolf, and the wolf loses a card at dawn', async () => {
     await nightUntil(gm, 'Demon Hunter')
-    await expect(action).toHaveText('Hunt no one · day breaks')
+    await expect(action).toHaveText('Hunt no one')
     await gm.locator(`button[data-seat="${c.wolf.seat}"]`).click()
-    await expect(action).toHaveText(`Hunt seat ${c.wolf.seat} · day breaks`)
+    await expect(action).toHaveText(`Hunt seat ${c.wolf.seat}`)
     await snap('Night 2 — Demon Hunter', { GM: gm })
     await action.click()
     await gm.getByTestId('day-breaks').click()
@@ -141,11 +141,11 @@ test('the seal: the Apostle sacrifices, the blood moon rises, and Village powers
   await nightUntil(gm, 'Demon Hunter')
   await action.click() // the Demon Hunter's night-1 theatre call ends the night → Day 1
 
-  await test.step('the GM records the Apostle sacrifice from the day powers button; the day ends', async () => {
+  await test.step('the GM records the Apostle sacrifice from the menu; the day ends', async () => {
     await gm.getByTestId('day-breaks').click()
     // Mid-election: a power can be used on any day screen (Tim, 2026-11-15).
-    await expect(gm.getByTestId('day-powers')).toHaveText('Wolf sacrifice')
-    await gm.getByTestId('day-powers').click()
+    await gm.getByRole('button', { name: 'Menu' }).click()
+    await gm.getByRole('button', { name: /^Wolf sacrifice/ }).click()
     await gm.getByRole('button', { name: new RegExp(`^Seat ${c.apostle.seat} · ${c.apostle.name}`) }).click()
     const confirm = gm.getByTestId('sacrifice-confirm')
     await expect(confirm).toHaveText(`Sacrifice seat ${c.apostle.seat}`)

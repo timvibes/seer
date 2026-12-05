@@ -210,7 +210,7 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
 
   await test.step('Night 1: the Seer inspects a wolf and sees EVIL', async () => {
     await expect(gm.getByTestId('night-role')).toHaveText('Seer')
-    await expect(gmAction).toContainText('No inspection')
+    await expect(gmAction).toHaveText('Next')
     await gm.locator(`button[data-seat="${c.wolf.seat}"]`).click()
     await expect(gm.getByTestId('seer-verdict')).toContainText(c.wolf.name)
     await expect(gm.getByTestId('seer-verdict')).toContainText('Evil')
@@ -225,7 +225,7 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
     await expect(gm.getByTestId('witch-save')).toHaveText(`Save seat ${c.victim.seat}`)
     await gm.getByTestId('witch-no-save').click()
     // The last call ends the night: no Dawn screen any more (D27 stage 4a).
-    await expect(gmAction).toHaveText('Poison no one · day breaks')
+    await expect(gmAction).toHaveText('Poison no one')
     await gmAction.click()
   })
 

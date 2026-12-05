@@ -62,7 +62,7 @@ test('the Gargoyle checks a player: shown full-screen on the GM phone, and sent 
 
   await test.step('the GM taps a player and sees their exact role', async () => {
     await nightUntil(gm, 'Gargoyle')
-    await expect(gm.getByTestId('night-action')).toContainText('No look')
+    await expect(gm.getByTestId('night-action')).toHaveText('Next')
     await gm.locator(`button[data-seat="${c.target.seat}"]`).click()
     await expect(gm.getByTestId('reveal-text')).toHaveText(expected)
     await expect(gm.getByTestId('night-action')).toContainText('Done')

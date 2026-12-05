@@ -97,13 +97,13 @@ Prototype: https://claude.ai/artifact/Fhh6bwrztLiTJ6L97wB6zA · source `design/p
   - the holder line and the line to say;
   - the seat circle, where the seats you can tap are the living ones that are not the holder;
   - the centre of the circle shows the choice or the answer;
-  - the main button names the action ("Attack seat 1"), or says "Done · next: the Seer" where nothing is chosen.
+  - the main button names the action ("Attack seat 1", "Poison no one"); a call without one just says **Next**, and the last call **Day breaks** (D36).
   - Attack and poison buttons turn **red** once a seat is chosen. With no seat chosen they read "Attack no one" or "Poison no one" in bone.
 - **An act-it-out call:**
   - the fact is a small outlined tag in the top bar, no holder line (D31);
   - a bare "Act it out." line;
   - the circle is dimmed with nothing to tap;
-  - the button reads "Continue · next: …".
+  - the button reads **Next** (or **Day breaks** on the last call).
 - **Private answers live in the circle's centre:**
   - **Seer:** "Seat 2 · Ben is **Evil**" (Evil in blood, Good in bone).
   - **Gargoyle:** the exact role, plus two choices:
@@ -164,7 +164,7 @@ Prototype: https://claude.ai/artifact/H3pRJ3UrLFLNpFesSKVXXd · source `design/p
     One candidate gets "Make seat N Mayor" straight away; nobody running gets "No one runs · no Mayor". Where you are in the election is kept on the GM's phone, so a reload doesn't lose the count.
   - **On a small phone** (under 640 px tall) the Mayor vote's result line ("Seat 2 has the most votes") gives way, so the bottom seats stay clear of the buttons. The main button already says the same thing.
   - **The news** uses Tim's wording, with the hit seats ringed red. The main button names what comes next: the dying shot when one is owed, otherwise the speaking round or the discussion.
-  - **The day's powers** (D28): a quiet rounded button beside Back on every day screen, e.g. "Priest · Wolf sacrifice". It opens a list of only the players who could act.
+  - **The day's powers** are the first item of the ⋯ menu on every day screen, e.g. "Priest · Wolf sacrifice" (D36, replacing D28's button beside Back). It opens a list of only the players who could act.
   - **Players' phones:**
     - a quiet day shows the news as a spoken line under "Day I";
     - a player who lost a card gets one paragraph: the news, then "Your second card is now on top…";

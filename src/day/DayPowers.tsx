@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Sheet, SheetItem, SheetPanel } from '../kit/Sheet'
 import { ArmButton } from '../kit/Buttons'
 import { priestAction, wolfSacrifice } from '../lib/games'
@@ -14,20 +14,38 @@ import type { Game, Player, Card } from '../types'
 
 type Open = null | 'list' | { kind: 'priest' | 'sacrifice'; id: string }
 
+// Who could use a day power right now, as the menu item's title ("Priest · Wolf
+// sacrifice"), or null when no one could (then the menu has no item).
+export function dayPowersLabel(players: Player[], cards: Card[], roles: RoleMap, priestUsed: boolean): string | null {
+  const top = (pid: string) => cards.find((c) => c.player_id === pid && c.is_active && !c.killed)?.role
+  const priest = !priestUsed && players.some((p) => top(p.id) === 'priest')
+  const wolf = players.some((p) => roles[top(p.id) ?? '']?.team === 'werewolf')
+  return [priest ? 'Priest' : '', wolf ? 'Wolf sacrifice' : ''].filter(Boolean).join(' · ') || null
+}
+
+// The day's powers, opened from the GM's ⋯ menu (Tim, 2026-12-05, D36: replaces the
+// button beside Back from D28). `show` opens the list; closing calls `onClose`.
 export function DayPowers({
   game,
   players,
   cards,
   roles,
   priestUsed,
+  show,
+  onClose,
 }: {
   game: Game
   players: Player[]
   cards: Card[]
   roles: RoleMap
   priestUsed: boolean
+  show: boolean
+  onClose: () => void
 }) {
   const [open, setOpen] = useState<Open>(null)
+  useEffect(() => {
+    if (show) setOpen('list')
+  }, [show])
   const [target, setTarget] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -42,13 +60,12 @@ export function DayPowers({
   // Who could act right now: the Priest (once a game, card on top), any wolf card on top.
   const priest = priestUsed ? undefined : living.find((p) => activeRole(p.id) === 'priest')
   const wolves = living.filter((p) => isWolf(activeRole(p.id)))
-  const powers = [priest ? 'Priest' : '', wolves.length ? 'Wolf sacrifice' : ''].filter(Boolean)
-  if (!powers.length) return null
 
   const close = () => {
     setOpen(null)
     setTarget(null)
     setError(null)
+    onClose()
   }
   const run = (work: () => Promise<void>) => {
     setError(null)
@@ -137,21 +154,9 @@ export function DayPowers({
     )
   }
 
-  return (
-    <>
-      <button
-        type="button"
-        data-testid="day-powers"
-        onClick={() => setOpen('list')}
-        className="h-11 flex-none rounded-full border border-soft px-3.5 text-[15px] font-bold text-ink"
-      >
-        {powers.join(' · ')}
-      </button>
-      {sheet && (
-        <Sheet onClose={close} label="Day powers">
-          {sheet}
-        </Sheet>
-      )}
-    </>
-  )
+  return sheet ? (
+    <Sheet onClose={close} label="Day powers">
+      {sheet}
+    </Sheet>
+  ) : null
 }

@@ -128,10 +128,10 @@ export function NightConsole({
   const real = night.real && !(step === 'double_villagers' && ids.length === 0)
   const quiet = step === 'wolves' && night.firstNightQuiet
   const next = night.steps[night.index + 1]
-  const nextThe = next ? CALL[next].the : ''
-  // The last call ends the night: its button says so ("Done · day breaks").
+  // The button just says Next (Tim, 2026-12-05, D36): the next call names itself.
+  // The last call ends the night, so there it says Day breaks.
   const last = next === 'resolve'
-  const then = last ? 'day breaks' : `next: ${nextThe}`
+  const then = last ? 'Day breaks' : 'Next'
   // The moons count the calls only; day breaks isn't a call.
   const calls = night.steps.filter((x) => x !== 'resolve').length
   const reveal = night.reveal
@@ -249,17 +249,8 @@ export function NightConsole({
       </>
     )
   } else {
-    const label = !real
-      ? `Continue · ${then}`
-      : night.stripActive && call.verb
-        ? sel
-          ? `${call.verb} seat ${selSeat}${last ? ' · day breaks' : ''}`
-          : `${call.verb} no one${last ? ' · day breaks' : ''}`
-        : night.stripActive
-          ? sel
-            ? `Done · ${then}`
-            : `${step === 'seer' ? 'No inspection' : 'No look'} · ${then}`
-          : `Done · ${then}`
+    // An action names itself ("Attack seat 3", "Poison no one"); everything else is Next.
+    const label = real && night.stripActive && call.verb ? (sel ? `${call.verb} seat ${selSeat}` : `${call.verb} no one`) : then
     main = (
       <MainButton testid="night-action" kill={real && !!call.kills && !!sel} disabled={night.busy} onClick={night.act}>
         {night.busy ? 'Day breaks…' : label}

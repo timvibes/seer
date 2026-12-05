@@ -195,15 +195,15 @@ export async function nightUntil(gm: Page, role: string) {
 // Tap through the rest of the night (choosing nothing) and resolve it into the day.
 export async function nightToDawn(gm: Page) {
   const action = gm.getByTestId('night-action')
-  for (let i = 0; i < 12; i++) {
-    if (await gm.getByTestId('witch-no-save').isVisible()) {
-      await gm.getByTestId('witch-no-save').click()
-      continue
-    }
-    // The last call's button ends the night: "Done · day breaks" (D27 stage 4a).
-    const resolving = /day breaks$/i.test((await action.textContent()) ?? '')
-    await action.click()
-    if (resolving) return
+  const noSave = gm.getByTestId('witch-no-save')
+  const dawn = gm.getByTestId('day-breaks')
+  for (let i = 0; i < 14; i++) {
+    // The last call ends the night straight into the Day breaks moment (D27, D36).
+    await expect(action.or(noSave).or(dawn).first()).toBeVisible()
+    if (await dawn.isVisible()) return
+    if (await noSave.isVisible()) await noSave.click()
+    else if (await action.isDisabled()) await expect(dawn).toBeVisible() // "Day breaks…"
+    else await action.click()
   }
   throw new Error('The night never reached its resolve step')
 }

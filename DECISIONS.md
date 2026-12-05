@@ -7,6 +7,16 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D36 — Tim's test, 5 Dec: the night's button says Next; the day powers move into the menu ✅
+*2026-12-05*
+
+- **The night's main button is short.** An action still names itself ("Attack seat 3", "Hunt no one", "Save seat 6"). Every other call just says **Next**, and the last call says **Day breaks**. Gone: "Done · next: the Witch", "Continue · next: …", "No inspection · next: …", and the "· day breaks" tail on actions. Tim: the next call names itself on the next screen, and no extra tap. The day's buttons keep their "Done · next: …" for now.
+- **The day's powers move into the ⋯ menu** (reverses D28's button beside Back, which felt odd sitting there all day). The menu's first item names who could act, e.g. "Priest · Wolf sacrifice", and opens the same list. It shows only while someone could.
+- **Checked, no change:** in game TJPKQX the Demon Hunter didn't backfire; the wolves had attacked his seat (D35). Actions use the cards as they went into the night, and a player loses at most one card a night (D23).
+- **Next:** the house rules at setup, redesigned as a guided walk by topic (planned with Tim before building).
+
+---
+
 ## D35 — "Inspect game": a read-only look at a playtest game ✅
 *2026-12-05*
 
