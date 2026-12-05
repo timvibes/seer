@@ -65,7 +65,7 @@ test('the Gargoyle checks a player: shown full-screen on the GM phone, and sent 
     await expect(gm.getByTestId('night-action')).toHaveText('Next')
     await gm.locator(`button[data-seat="${c.target.seat}"]`).click()
     await expect(gm.getByTestId('reveal-text')).toHaveText(expected)
-    await expect(gm.getByTestId('night-action')).toContainText('Done')
+    await expect(gm.getByTestId('night-action')).toHaveText('Next')
   })
 
   await test.step('"Show on my screen": only the role, nothing else of the console', async () => {
@@ -133,7 +133,7 @@ for (const joins of ['no_active_wolves', 'all_wolf_cards_dead'] as const) {
     } else {
       // A wolf card still lives in reserve → the Gargoyle stays out; no one can kill.
       await expect(gm.getByTestId('step-status')).toHaveText('not active')
-      await expect(gm.getByTestId('night-action')).toContainText('Continue')
+      await expect(gm.getByTestId('night-action')).toHaveText('Next')
     }
   })
 }

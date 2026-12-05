@@ -166,7 +166,7 @@ test('the seal: the Apostle sacrifices, the blood moon rises, and Village powers
     await expect(gm.getByTestId('night-role')).toHaveText('Guardian Angel')
     await expect(gm.getByTestId('step-status')).toContainText('sealed by the Blood Moon')
     await expect(gm.locator('button[data-seat]:enabled')).toHaveCount(0)
-    await expect(action).toContainText('Continue')
+    await expect(action).toHaveText(/^(Next|Day breaks)$/)
     await snap('Sealed Guardian', { GM: gm })
     await nightUntil(gm, 'Witch')
     await expect(gm.getByTestId('witch-save')).toBeHidden()

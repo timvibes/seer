@@ -214,7 +214,7 @@ test('a full table plays from create to Night 2', async ({ browser }) => {
     await gm.locator(`button[data-seat="${c.wolf.seat}"]`).click()
     await expect(gm.getByTestId('seer-verdict')).toContainText(c.wolf.name)
     await expect(gm.getByTestId('seer-verdict')).toContainText('Evil')
-    await expect(gmAction).toContainText('Done')
+    await expect(gmAction).toHaveText('Next')
     await snap('Night 1 — Seer verdict', { GM: gm })
     await gmAction.click()
   })
