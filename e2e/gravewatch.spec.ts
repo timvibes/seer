@@ -197,7 +197,9 @@ test('role rules appear in setup only for roles in the deck', async ({ browser }
     await expect(gm.getByTestId('rule-gargoyle_joins_pack')).toHaveCount(0)
     await rulesTopicWith(gm, 'forbid_seer_wolf')
     await expect(gm.getByTestId('rule-forbid_dh_wolf')).toHaveCount(0)
-    // The last topic says how the powers work, with nothing to choose.
+    // Then how each side wins, and last how the powers work, with nothing to choose.
+    await gm.getByTestId('setup-next').click()
+    await expect(gm.getByRole('heading', { name: 'How each side wins' })).toBeVisible()
     await gm.getByTestId('setup-next').click()
     await expect(gm.getByRole('heading', { name: 'How the powers work' })).toBeVisible()
     await expect(gm.getByTestId('setup-next')).toHaveText('Use these rules')
