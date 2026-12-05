@@ -7,6 +7,17 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D38 — The redesign is live ✅
+*2026-12-05*
+
+Tim's go-ahead after his test of D36–D37.
+- **Live database:** migrations 0037–0042 installed in order through the "Apply migration" run. All additive or replace-only, so the old app kept working during the install.
+- **`main` = `redesign`** (fast-forward f900f95 → 0c639cd; nothing on `main` was lost). Vercel deploys `main` to the live address.
+- **To go back:** reset `main` to f900f95; the database additions can stay (the old app ignores them).
+- From now on, work happens on `main` again; `redesign` can be deleted. Clean-up for later: the old day screens (vote panel, speaking timer, hub) and `ShotResolver`, no longer reachable.
+
+---
+
 ## D37 — House rules as a guided walk ✅
 *2026-12-05*
 
