@@ -7,6 +7,13 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D35 — "Inspect game": a read-only look at a playtest game ✅
+*2026-12-05*
+
+A GitHub run (Actions → Inspect game → room code) prints one game from both databases: each seat's two cards (on top at the deal, on top now, dead) and every event the server recorded, with player ids shown as seats. Read-only (SELECTs only, run with `read_only`). Added to check Tim's Demon Hunter question in game TJPKQX: the server had resolved it correctly (the wolves had attacked the Demon Hunter's own seat).
+
+---
+
 ## D34 — Stage 5b: the dying shot and Rewind in the kit's look ✅
 *2026-11-29*
 
