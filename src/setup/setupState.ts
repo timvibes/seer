@@ -41,7 +41,8 @@ export type SetupState = {
   tale: ScenarioKey
   deck: Deck
   settings: GameSettings
-  rulesOpen: boolean
+  rulesOpen: boolean // going through the house rules, one topic per screen (D37)
+  rulesPage: number
   firstTime: boolean | null
   turn: number // degrees the GM turned the table (only the view; seats stay with players)
 }
@@ -71,6 +72,7 @@ export function freshSetup(n = 8, tale: ScenarioKey = 'standard'): SetupState {
     deck: presetDeck(n, tale),
     settings: presetSettings(presetFor(n, tale)),
     rulesOpen: false,
+    rulesPage: 0,
     firstTime: null,
     turn: 0,
   }

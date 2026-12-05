@@ -80,7 +80,7 @@ export async function createGame(
   await gm.getByTestId('setup-next').click()
   await customise?.(gm)
   const guide = gm.getByTestId('guide-no')
-  for (let i = 0; i < 4 && !(await guide.isVisible()); i++) await gm.getByTestId('setup-next').click()
+  for (let i = 0; i < 8 && !(await guide.isVisible()); i++) await gm.getByTestId('setup-next').click()
   await guide.click()
   await gm.getByTestId('setup-next').click()
   const code = (await gm.getByTestId('room-code').textContent())!.trim()
@@ -126,12 +126,23 @@ export async function peekHand(page: Page) {
   return cards
 }
 
-// On the house rules screen: open the rules and tap a choice until it reads `text`.
-export async function chooseRule(gm: Page, key: string, text: string) {
+// On the house rules: go through them to the topic with `key` (D37).
+export async function rulesTopicWith(gm: Page, key: string) {
   if (await gm.getByTestId('rules-open').isVisible()) await gm.getByTestId('rules-open').click()
   const rule = gm.getByTestId(`rule-${key}`)
-  for (let i = 0; i < 4 && (await rule.textContent()) !== text; i++) await rule.click()
-  await expect(rule).toHaveText(text)
+  for (let i = 0; i < 6 && !(await rule.isVisible()); i++) {
+    await expect(gm.getByTestId('setup-next')).toHaveText('Next')
+    await gm.getByTestId('setup-next').click()
+  }
+  await expect(rule).toBeVisible()
+  return rule
+}
+
+// Pick a choice rule's option by its name.
+export async function chooseRule(gm: Page, key: string, text: string) {
+  const option = (await rulesTopicWith(gm, key)).getByRole('button', { name: new RegExp(`^${text}`) })
+  await option.click()
+  await expect(option).toHaveAttribute('aria-pressed', 'true')
 }
 
 // Join the way a player types it in, or the way the GM's QR code opens it.

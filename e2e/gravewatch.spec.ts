@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import { presetFor, scenariosFor } from '../src/lib/presets.ts'
 import {
   chooseRule,
+  rulesTopicWith,
   closePhones,
   createGame,
   isWolf,
@@ -121,7 +122,7 @@ for (const joins of ['no_active_wolves', 'all_wolf_cards_dead'] as const) {
         await chooseRule(
           gm,
           'gargoyle_joins_pack',
-          joins === 'no_active_wolves' ? 'Once no other wolf card is active' : 'Once every other wolf card is dead',
+          joins === 'no_active_wolves' ? 'Once no other wolf card is on top' : 'Once every other wolf card is dead',
         )
       },
     )
@@ -190,10 +191,19 @@ test('role rules appear in setup only for roles in the deck', async ({ browser }
   await createGame(gm, 8, 'standard', async (gm) => {
     await gm.getByTestId('setup-next').click() // special roles
     await gm.getByTestId('setup-next').click() // house rules
-    await gm.getByTestId('rules-open').click()
-    await expect(gm.getByTestId('rule-forbid_seer_wolf')).toBeVisible()
+    // The summary first; going through: the night has no Gargoyle rule, the deal no Demon Hunter.
+    await expect(gm.getByTestId('rules-summary')).toBeVisible()
+    await rulesTopicWith(gm, 'no_first_night_kill')
     await expect(gm.getByTestId('rule-gargoyle_joins_pack')).toHaveCount(0)
+    await rulesTopicWith(gm, 'forbid_seer_wolf')
     await expect(gm.getByTestId('rule-forbid_dh_wolf')).toHaveCount(0)
+    // The last topic says how the powers work, with nothing to choose.
+    await gm.getByTestId('setup-next').click()
+    await expect(gm.getByRole('heading', { name: 'How the powers work' })).toBeVisible()
+    await expect(gm.getByTestId('setup-next')).toHaveText('Use these rules')
+    // Back steps through the topics, then to the summary.
+    for (let i = 0; i < 5; i++) await gm.getByRole('button', { name: /^Back to / }).click()
+    await expect(gm.getByTestId('rules-summary')).toBeVisible()
 
     // Put the Gargoyle in the deck → its rule appears in the house rules.
     await gm.getByRole('button', { name: 'Back to the special roles' }).click()
@@ -201,6 +211,6 @@ test('role rules appear in setup only for roles in the deck', async ({ browser }
     await gm.getByTestId('card-gargoyle').click()
     await gm.getByTestId('setup-next').click()
     await gm.getByTestId('setup-next').click()
-    await expect(gm.getByTestId('rule-gargoyle_joins_pack')).toBeVisible()
+    await rulesTopicWith(gm, 'gargoyle_joins_pack')
   })
 })

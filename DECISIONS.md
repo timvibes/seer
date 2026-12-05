@@ -7,6 +7,23 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D37 — House rules as a guided walk ✅
+*2026-12-05*
+
+Tim: the old house-rules screen crammed 13 settings into one list with no explanation ("the Mayor's round" meant nothing before a game).
+- **First a summary**: "Play with the usual rules?", three plain lines (Day, Night, Winning), and **Use the usual rules** in one tap. Most games stop here.
+- **Go through them** walks one topic per screen, each opening with what it means at the table, in Tim's order:
+  1. **How the day's talk works**: big choices **Speaking round** (the Mayor picks who starts, everyone speaks in turn, then free talk) or **Free talk**, with the times on the same screen. "The Mayor's round" is gone.
+  2. **The night**: quiet first night, Double Villagers meet, and the Gargoyle and Witch rules when those cards are in the deck.
+  3. **The deal**: never deal X with a wolf card, only for cards in the deck.
+  4. **How each side wins.**
+  5. **How the powers work**: the fixed rules for this deck, nothing to choose (one card a night, actions use the cards as the night began, what the poison does and doesn't kill, the Guardian Angel, shots, the Priest, the sacrifice).
+  Back steps through the topics, then to the summary; the last topic's button is **Use these rules**.
+- **The menus' House rules** (GM and phones) show the same topics and wording, read-only.
+- No server change: the same settings are saved.
+
+---
+
 ## D36 — Tim's test, 5 Dec: the night's button says Next; the day powers move into the menu ✅
 *2026-12-05*
 

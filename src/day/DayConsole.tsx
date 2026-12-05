@@ -779,7 +779,7 @@ export function DayConsole({
           {menu === 'end' && <EndGamePanel game={game} win={win} onClose={() => setMenu(null)} />}
           {menu === 'rules' && (
             <SheetPanel title="House rules" onClose={() => setMenu(null)}>
-              <HouseRules deck={game.deck ?? {}} settings={gameSettings(game)} open={false} everything />
+              <HouseRules deck={game.deck ?? {}} settings={gameSettings(game)} />
             </SheetPanel>
           )}
         </Sheet>

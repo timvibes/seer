@@ -25,7 +25,7 @@ import { setGuide, Say } from '../kit/Say'
 import { SeatCircle } from '../kit/SeatCircle'
 import { useSkin, skinFor } from '../kit/skin'
 import { DeckGrid, IntroGrid } from './DeckGrid'
-import { HouseRules } from './HouseRules'
+import { RulesSummary, RulesTopic, topicsFor, isUsual } from './HouseRules'
 import {
   STEPS,
   STEP_LABEL,
@@ -150,7 +150,17 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
   }, [toast])
 
   const go = (step: Step) => setS((x) => ({ ...x, step }))
-  const back = () => (i === 0 ? onLeave() : go(STEPS[i - 1]))
+  // Going through the house rules, Back steps back through the topics first (D37).
+  const topics = topicsFor(s.deck, s.settings)
+  const page = Math.min(s.rulesPage ?? 0, topics.length - 1)
+  const inWalk = s.step === 'rules' && s.rulesOpen
+  const back = () =>
+    inWalk
+      ? setS((x) => (page > 0 ? { ...x, rulesPage: page - 1 } : { ...x, rulesOpen: false, rulesPage: 0 }))
+      : i === 0
+        ? onLeave()
+        : go(STEPS[i - 1])
+  const backTo = inWalk ? (page > 0 ? topics[page - 1].title.replace(/^How /, 'how ').replace(/^The /, 'the ') : 'the summary') : BACK_TO[s.step]
   const t = tally(s, roles)
   const canAdd = canAddCard(s, roles)
   const taleName = SCENARIOS.find((x) => x.key === s.tale)?.name ?? 'Standard'
@@ -344,26 +354,48 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
       main = <MainButton testid="setup-next" onClick={() => go('rules')}>Looks good</MainButton>
       break
     case 'rules':
-      q = 'House rules'
-      lead = s.rulesOpen ? 'Tap a rule to change it.' : 'The usual rules are set. Most games never change them.'
+      if (inWalk) {
+        // One topic per screen, each opening with what it means at the table (D37).
+        const t = topics[page]
+        const lastPage = page === topics.length - 1
+        q = t.title
+        lead = t.intro
+        body = (
+          <>
+            <p data-testid="rules-page" className="m-0 text-sm text-muted">
+              House rules · {page + 1} of {topics.length}
+            </p>
+            <RulesTopic topic={t} deck={s.deck} settings={s.settings} onChange={(settings) => setS((x) => ({ ...x, settings }))} />
+          </>
+        )
+        main = (
+          <MainButton
+            testid="setup-next"
+            onClick={() => (lastPage ? (setS((x) => ({ ...x, rulesOpen: false, rulesPage: 0 })), go('guide')) : setS((x) => ({ ...x, rulesPage: page + 1 })))}
+          >
+            {lastPage ? 'Use these rules' : 'Next'}
+          </MainButton>
+        )
+        break
+      }
+      q = isUsual(s.settings) ? 'Play with the usual rules?' : 'Play with these rules?'
+      lead = 'Most games never change them. Go through them to see what each one means.'
       body = (
         <>
-          <HouseRules deck={s.deck} settings={s.settings} open={s.rulesOpen} onChange={(settings) => setS((x) => ({ ...x, settings }))} />
-          {!s.rulesOpen && (
-            <button
-              type="button"
-              data-testid="rules-open"
-              onClick={() => setS((x) => ({ ...x, rulesOpen: true }))}
-              className="min-h-11 self-start text-base text-soft underline underline-offset-4"
-            >
-              Change the rules
-            </button>
-          )}
+          <RulesSummary settings={s.settings} />
+          <button
+            type="button"
+            data-testid="rules-open"
+            onClick={() => setS((x) => ({ ...x, rulesOpen: true, rulesPage: 0 }))}
+            className="min-h-11 self-start text-base text-soft underline underline-offset-4"
+          >
+            Go through them
+          </button>
         </>
       )
       main = (
         <MainButton testid="setup-next" onClick={() => go('guide')}>
-          {s.rulesOpen ? 'Use these rules' : 'Use the usual rules'}
+          {isUsual(s.settings) ? 'Use the usual rules' : 'Use these rules'}
         </MainButton>
       )
       break
@@ -669,7 +701,7 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
           <>
             {main}
             {alt}
-            {!(dealt && s.step === 'deal') && <BackButton to={BACK_TO[s.step]} onClick={back} />}
+            {!(dealt && s.step === 'deal') && <BackButton to={backTo} onClick={back} />}
           </>
         }
       >

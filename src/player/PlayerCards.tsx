@@ -173,7 +173,7 @@ export function PlayerCards({
           )}
           {menu === 'rules' && (
             <SheetPanel title="House rules" onClose={() => setMenu(null)}>
-              <HouseRules deck={game.deck ?? {}} settings={gameSettings(game)} open={false} everything />
+              <HouseRules deck={game.deck ?? {}} settings={gameSettings(game)} />
             </SheetPanel>
           )}
           {menu === 'roles' && game.deck && <RolesInGame deck={game.deck} roles={roles} onClose={() => setMenu(null)} />}

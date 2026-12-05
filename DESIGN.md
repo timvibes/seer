@@ -193,7 +193,7 @@ Prototype: https://claude.ai/artifact/YBfyz42MFfEKAqwH2hbGTe · source `design/p
   - plain Werewolves have a − n + counter;
   - you can't add a card when no villagers are left to swap;
   - "Reset to the recommended deck" puts everything back.
-- **House rules** are folded under "Use the usual rules". The night reveal (screen or phone) is **not** a house rule, because the GM chooses it each time (D24).
+- **House rules** start as a three-line summary with **Use the usual rules**; **Go through them** walks one topic per screen (the day's talk, the night, the deal, winning, how the powers work), each with a sentence on what it means (D37). The night reveal (screen or phone) is **not** a house rule, because the GM chooses it each time (D24).
   - **As built (stage 2a, 2026-11-15):**
     - **Folded:** the view lists the rules most groups talk about: day discussion, time per speaker, Double Villagers meet, the Gargoyle (when in the deck), Double Villager win.
     - **"Change the rules":** opens **every** setting the old lobby had, grouped The day / The night / The deal / Winning. A card's own rules show only while that card is in the deck.
