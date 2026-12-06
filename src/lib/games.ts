@@ -3,7 +3,7 @@ import type {
   Game,
   Player,
   Card,
-  ActiveGame,
+  MyGame,
   Role,
   PreviewState,
   NightInputs,
@@ -133,61 +133,13 @@ export async function fetchSpeakingRounds(gameId: string): Promise<SpeakingRound
   return (data ?? []).map((r) => (r as { payload: SpeakingRound }).payload)
 }
 
-// All games the current identity can rejoin — hosted or joined — that aren't
-// ended and are less than 24h old (in-person games auto-expire off the list).
-// Sorted most-active first, then joined over hosted, then most recent. The app
-// auto-enters when there's exactly one and shows a chooser when there are more,
-// so a page reload never silently restores the wrong game (D8).
-export async function fetchActiveGames(userId: string): Promise<ActiveGame[]> {
-  const { data: hosted, error: hostErr } = await supabase
-    .from('games')
-    .select('*')
-    .eq('host_user_id', userId)
-  if (hostErr) throw hostErr
-
-  const { data: joined, error: joinErr } = await supabase
-    .from('players')
-    .select('id, games(*)')
-    .eq('user_id', userId)
-  if (joinErr) throw joinErr
-
-  const cutoff = Date.now() - 24 * 60 * 60 * 1000
-  const fresh = (g: Game) => g.status !== 'ended' && new Date(g.created_at).getTime() > cutoff
-
-  type Cand = { game: Game; isHost: boolean; playerId?: string }
-  const cands: Cand[] = []
-  for (const g of (hosted ?? []) as Game[]) if (fresh(g)) cands.push({ game: g, isHost: true })
-  for (const row of (joined ?? []) as unknown as { id: string; games: Game | null }[]) {
-    if (row.games && fresh(row.games)) cands.push({ game: row.games, isHost: false, playerId: row.id })
-  }
-
-  // Each joined game's active-card role (the player's own info) for the chooser.
-  const playerIds = cands.map((c) => c.playerId).filter(Boolean) as string[]
-  const roleByPlayer: Record<string, string> = {}
-  if (playerIds.length) {
-    const { data: cardRows } = await supabase
-      .from('cards')
-      .select('player_id, role')
-      .in('player_id', playerIds)
-      .eq('is_active', true)
-      .eq('killed', false)
-    for (const r of (cardRows ?? []) as { player_id: string; role: string }[]) {
-      roleByPlayer[r.player_id] = r.role
-    }
-  }
-
-  const statusRank = (s: string) => ({ in_play: 3, dealing: 2, lobby: 1 })[s] ?? 0
-  cands.sort((a, b) => {
-    const byStatus = statusRank(b.game.status) - statusRank(a.game.status)
-    if (byStatus !== 0) return byStatus
-    if (a.isHost !== b.isHost) return a.isHost ? 1 : -1 // prefer joined
-    return new Date(a.game.created_at).getTime() < new Date(b.game.created_at).getTime() ? 1 : -1
-  })
-  return cands.map((c) => ({
-    game: c.game,
-    isHost: c.isHost,
-    role: c.playerId ? roleByPlayer[c.playerId] : undefined,
-  }))
+// The caller's games for the start screen (D40, migration 0043): every game they
+// run or play in, newest first, finished ones last (at most 10). The server first
+// ends those idle for 24 hours. Only the caller's own cards come back.
+export async function fetchMyGames(): Promise<MyGame[]> {
+  const { data, error } = await supabase.rpc('my_games')
+  if (error) throw error
+  return (data ?? []) as MyGame[]
 }
 
 // A player quits a game for good (removes their seat + cards). "Leave" is
@@ -197,7 +149,7 @@ export async function quitGame(gameId: string): Promise<void> {
   if (error) throw error
 }
 
-// Host: close/abandon a game (removes it from the active list).
+// Host: end a game from the start screen (it moves to Finished for everyone).
 export async function closeGame(gameId: string): Promise<void> {
   const { error } = await supabase.rpc('close_game', { p_game_id: gameId })
   if (error) throw error

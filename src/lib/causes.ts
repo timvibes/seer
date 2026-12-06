@@ -11,6 +11,7 @@ export const DEATH_CAUSES: { value: string; label: string }[] = [
   { value: 'charm_link', label: 'Charming link' },
   { value: 'demon_hunt', label: 'Demon Hunter hunt' },
   { value: 'demon_hunt_backfire', label: 'Demon Hunter backfire' },
+  { value: 'left', label: 'Left the game' }, // the player quit (D40): nothing triggers
 ]
 
 export const causeLabel = (value: string) =>
