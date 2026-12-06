@@ -22,6 +22,9 @@ import { PlayerLobby } from './player/PlayerLobby'
 import { PlayerCards } from './player/PlayerCards'
 import type { Game } from './types'
 
+// Startup (sign-in, Your games) runs once per page load; see init below.
+let startupBegun = false
+
 function App() {
   const [ready, setReady] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
@@ -43,6 +46,11 @@ function App() {
   }, [])
 
   useEffect(() => {
+    // Once per page load: in development React runs effects twice, and two parallel
+    // anonymous sign-ins left a phone holding a different login from the one it joined
+    // with (flaky tests: a reloaded test pane came back as a new player).
+    if (startupBegun) return
+    startupBegun = true
     async function init() {
       // Reuse an existing session, else sign in anonymously (D5/D8).
       const {
