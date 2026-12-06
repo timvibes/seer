@@ -18,6 +18,7 @@ Step 1 of the accounts plan (claude.ai project doc `accounts-and-login-plan.md`;
 - **Server:** migration 0043 (`my_games`, a new `quit_game`, `join_game` refuses a player who left). `my_games` returns only the caller's own cards. It's read-only and looks only at the caller's own games, using two new indexes (who runs a game, who plays in it).
 - **Test players** (`?testers=`): a pane keeps its room code in the address, so a reload rejoins its game.
 - **Test players** fix (Tim's test): a pane joins its room once per page load, so "Leave for now" or "Leave the game" stays left instead of rejoining a second later. A reload of the pane still rejoins.
+- **Startup runs once per page load.** In development (and the automated tests) React runs start-up code twice, so a brand-new phone could sign in twice at once and end up holding a different login from the one it joined with (flaky tests: an empty hand after a redeal, a reloaded test pane coming back as a new player). The list of your games now loads during start-up, before the start screen shows, like the old lookup (D8). Live phones weren't affected (production runs it once), but it's fixed everywhere.
 - **Branches:** this work was pushed to `main` by mistake for about 3 minutes; `main` deploys live, so it was undone with a revert commit. **New work goes on its own branch** (preview link, tests run there) and reaches `main` only with Tim's go-ahead.
 - Not yet live: 0043 is on the test project; live gets it with the next release.
 
