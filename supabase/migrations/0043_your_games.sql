@@ -2,11 +2,12 @@
 --
 -- The start screen lists every game you're in instead of jumping into one, and
 -- each game can be quit from there (Tim, 2026-12-06):
---   * games.last_activity_at: the last time anything happened in the game. Any
+--   * games.last_activity_at: the last time anything happened in the game: any
 --     change to the game row (every recorded step moves committed_seq; status and
---     setup changes too) and any change to its players counts.
---   * my_games(): the caller's games with their status, for the list. It first ends
---     the caller's games idle for 24 hours ("Ended · 24 h without play"). Only the
+--     setup changes too).
+--   * my_games(): the caller's games with their status, for the list (read-only).
+--   * end_idle_games(), hourly via pg_cron: games idle for 24 hours end
+--     ("Ended · 24 h without play"). Only the
 --     caller's own cards come back (as the cards table already allows them), with
 --     night_shown so the list never shows a card lost before the GM's news.
 --   * quit_game(): in the lobby or deal, you leave (as before). In a running game
@@ -18,6 +19,10 @@
 
 alter table public.games add column if not exists last_activity_at timestamptz not null default now();
 alter table public.players add column if not exists left_at timestamptz;
+
+-- my_games() finds a caller's games by who runs them and who plays in them.
+create index if not exists games_host_user_id_idx on public.games (host_user_id);
+create index if not exists players_user_id_idx on public.players (user_id);
 
 create or replace function public.games_touch()
 returns trigger
@@ -32,20 +37,11 @@ drop trigger if exists games_touch on public.games;
 create trigger games_touch before update on public.games
   for each row execute function public.games_touch();
 
-create or replace function public.players_touch_game()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  update games set last_activity_at = now() where id = coalesce(new.game_id, old.game_id);
-  return null;
-end;
-$$;
+-- (Not on players: touching the game row from a player change made a player's
+-- seat claim or card pick wait on the GM's deal and deadlock. Every step that
+-- matters already changes the game row.)
 drop trigger if exists players_touch_game on public.players;
-create trigger players_touch_game after insert or update or delete on public.players
-  for each row execute function public.players_touch_game();
+drop function if exists public.players_touch_game();
 
 drop function if exists public.my_games();
 create or replace function public.my_games()
@@ -66,19 +62,13 @@ returns table (
   my_cards jsonb
 )
 language plpgsql
+stable
 security definer
 set search_path = public
 as $$
 #variable_conflict use_column
 begin
   if auth.uid() is null then raise exception 'Not signed in'; end if;
-
-  -- Games of mine with nothing for 24 hours end on their own.
-  update games g set status = 'ended', result = 'Ended · 24 h without play'
-    where g.status <> 'ended'
-      and g.last_activity_at < now() - interval '24 hours'
-      and (g.host_user_id = auth.uid()
-           or exists (select 1 from players p where p.game_id = g.id and p.user_id = auth.uid() and p.left_at is null));
 
   return query
   with mine as (
@@ -108,6 +98,23 @@ begin
 end;
 $$;
 grant execute on function public.my_games() to authenticated;
+
+-- Games with nothing for 24 hours end on their own, checked once an hour by the
+-- database's scheduler (pg_cron). (A first version did this inside my_games, on
+-- every start screen; those writes slowed the database for everyone else.)
+create or replace function public.end_idle_games()
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update games set status = 'ended', result = 'Ended · 24 h without play'
+    where status <> 'ended' and last_activity_at < now() - interval '24 hours';
+$$;
+revoke execute on function public.end_idle_games() from public, anon, authenticated;
+
+create extension if not exists pg_cron;
+select cron.schedule('end-idle-games', '23 * * * *', 'select public.end_idle_games()');
 
 create or replace function public.quit_game(p_game_id uuid)
 returns void

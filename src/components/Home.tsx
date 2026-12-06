@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { createGame, joinGame, fetchMyName } from '../lib/games'
 import { testerName } from '../lib/tester'
 import type { RoleMap } from '../lib/roles'
@@ -7,6 +7,9 @@ import { YourGames } from './YourGames'
 import { Screen, PlayerBar } from '../kit/Screen'
 import { MainButton, AltButton, BackButton } from '../kit/Buttons'
 import { useSkin } from '../kit/skin'
+
+// A tester pane joins its room once per page load (D32, D40).
+let testerAutoJoined = false
 
 type Props = {
   myGames: MyGame[] | null // null while loading
@@ -27,7 +30,9 @@ export function Home({ myGames, roles, onOpen, onQuit, onEnd, onEnter }: Props) 
     [],
   )
   const fromQr = !!urlCode
-  const [mode, setMode] = useState<'choose' | 'code' | 'name'>(fromQr ? 'name' : 'choose')
+  // A tester pane that has already joined once (and then left) starts on Your games,
+  // not on its room code's name step (D40).
+  const [mode, setMode] = useState<'choose' | 'code' | 'name'>(fromQr && !testerAutoJoined ? 'name' : 'choose')
   const [code, setCode] = useState(urlCode)
   // A test player's pane (?as=A, D32) joins by itself under its tester name.
   const [name, setName] = useState(testerName ?? '')
@@ -55,10 +60,11 @@ export function Home({ myGames, roles, onOpen, onQuit, onEnd, onEnter }: Props) 
     e.preventDefault()
     await join()
   }
-  const autoJoined = useRef(false)
   useEffect(() => {
-    if (!testerName || !urlCode || autoJoined.current) return
-    autoJoined.current = true
+    // Once per page load, not each time the start screen shows: leaving a game must
+    // not join it again (Tim, 2026-12-06). A reload of the pane still rejoins.
+    if (!testerName || !urlCode || testerAutoJoined) return
+    testerAutoJoined = true
     void join() // once, on opening a tester pane
   }, [])
 

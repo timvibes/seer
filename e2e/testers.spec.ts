@@ -19,4 +19,13 @@ test('test players in one tab: each pane joins as its own player', async ({ brow
   await tab.getByRole('button', { name: 'Reload' }).first().click()
   await expect(tab.frameLocator('iframe[title="Player A"]').getByTestId('lobby-waiting')).toBeVisible()
   await expect(gm.getByTestId('joined-count')).toHaveText('2 of 6 joined')
+
+  // Leaving for now stays left (no automatic rejoin), until the pane is reloaded.
+  const paneA = tab.frameLocator('iframe[title="Player A"]')
+  await paneA.getByRole('button', { name: 'Menu' }).click()
+  await paneA.getByRole('button', { name: /^Leave for now/ }).click()
+  await expect(paneA.getByTestId('home-join')).toBeVisible()
+  await tab.waitForTimeout(2000)
+  await expect(paneA.getByTestId('lobby-waiting')).toHaveCount(0)
+  await expect(paneA.getByTestId('my-game')).toHaveCount(1)
 })

@@ -22,6 +22,9 @@ import { PlayerLobby } from './player/PlayerLobby'
 import { PlayerCards } from './player/PlayerCards'
 import type { Game } from './types'
 
+// Startup (sign-in, Your games) runs once per page load; see init below.
+let startupBegun = false
+
 function App() {
   const [ready, setReady] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
@@ -43,6 +46,11 @@ function App() {
   }, [])
 
   useEffect(() => {
+    // Once per page load: in development React runs effects twice, and two parallel
+    // anonymous sign-ins left a phone holding a different login from the one it joined
+    // with (flaky tests: a reloaded test pane came back as a new player).
+    if (startupBegun) return
+    startupBegun = true
     async function init() {
       // Reuse an existing session, else sign in anonymously (D5/D8).
       const {
@@ -67,6 +75,13 @@ function App() {
       }
       setUserId(uid)
       // The start screen lists my games (D40); the app no longer jumps into one.
+      // Loaded here, before the screen shows, as the old lookup was (D8): starting it
+      // in parallel with the rest of the startup let phones' requests stall in tests.
+      try {
+        setMyGames(await fetchMyGames())
+      } catch {
+        setMyGames([])
+      }
       setReady(true)
     }
     init()
@@ -86,16 +101,11 @@ function App() {
     gameFetch.cancel()
     setGame(null)
     setIsHost(false)
-  }
-
-  // Your games (D40): fresh whenever the start screen shows.
-  const onStart = ready && !!userId && !game
-  useEffect(() => {
-    if (!onStart) return
+    // Back on the start screen: fresh Your games (D40).
     fetchMyGames()
       .then(setMyGames)
-      .catch(() => setMyGames([]))
-  }, [onStart, userId])
+      .catch(() => {})
+  }
 
   async function openMyGame(g: MyGame) {
     const full = await fetchGame(g.id)
