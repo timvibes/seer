@@ -1,26 +1,29 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createGame, joinGame, fetchMyName } from '../lib/games'
 import { testerName } from '../lib/tester'
-import type { RoleMap } from '../lib/roles'
-import type { Game, MyGame } from '../types'
-import { YourGames } from './YourGames'
+import { roleInfo, type RoleMap } from '../lib/roles'
+import type { ActiveGame, Game } from '../types'
 import { Screen, PlayerBar } from '../kit/Screen'
 import { MainButton, AltButton, BackButton } from '../kit/Buttons'
 import { useSkin } from '../kit/skin'
 
 type Props = {
-  myGames: MyGame[] | null // null while loading
+  activeGames: ActiveGame[]
   roles: RoleMap
-  onOpen: (g: MyGame) => void
-  onQuit: (g: MyGame) => Promise<void>
-  onEnd: (g: MyGame) => Promise<void>
+  onClose: (gameId: string) => void
   onEnter: (game: Game, isHost: boolean) => void
+}
+
+// "Night 2" / "Day 1" from a game's current phase (nothing before play starts).
+function phaseLabel(game: Game): string | null {
+  if (!game.phase_kind || game.phase_number == null) return null
+  return `${game.phase_kind === 'night' ? 'Night' : 'Day'} ${game.phase_number}`
 }
 
 // The start of the app (DESIGN.md §0; DECISIONS D27 stage 2b), in the neutral house
 // look: run a game, or join one — the room code, then your name. A code in the URL
 // means the player scanned the GM's QR, so they go straight to their name.
-export function Home({ myGames, roles, onOpen, onQuit, onEnd, onEnter }: Props) {
+export function Home({ activeGames, roles, onClose, onEnter }: Props) {
   useSkin('house')
   const urlCode = useMemo(
     () => new URLSearchParams(window.location.search).get('code')?.trim().toUpperCase() ?? '',
@@ -68,9 +71,8 @@ export function Home({ myGames, roles, onOpen, onQuit, onEnd, onEnter }: Props) 
     try {
       const game = await joinGame(code.trim(), name.trim())
       // Clear the scanned code from the URL so a later refresh/leave is clean.
-      // A tester pane keeps ?code= and ?as= (its own login): a reload rejoins the same
-      // game, since the app no longer jumps into a game on its own (D40).
-      if (urlCode && !testerName) window.history.replaceState(null, '', window.location.pathname)
+      // (A tester pane keeps its ?as=, which keeps its own login.)
+      if (urlCode) window.history.replaceState(null, '', window.location.pathname + (testerName ? `?as=${testerName}` : ''))
       if (game.status !== 'lobby') {
         const seated = await fetchMyName(game.id)
         if (seated && seated !== name.trim()) {
@@ -186,30 +188,47 @@ export function Home({ myGames, roles, onOpen, onQuit, onEnd, onEnter }: Props) 
     )
   }
 
-  // The start (D40): Your games, then join with a code or start a new game. With no
-  // games yet, the title fills the space instead.
-  const any = (myGames?.length ?? 0) > 0
   return (
     <Screen
-      top={any ? <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Double Werewolf</p> : undefined}
       thumb={
         <>
-          <MainButton testid="home-join" onClick={() => setMode('code')}>
-            Join with a code
+          <MainButton testid="home-create" disabled={busy} onClick={handleCreate}>
+            {busy ? 'Creating…' : 'Run a game'}
           </MainButton>
-          <AltButton testid="home-create" disabled={busy} onClick={handleCreate}>
-            {busy ? 'Creating…' : 'New game'}
+          <AltButton onClick={() => setMode('code')}>
+            <span data-testid="home-join">Join a game</span>
           </AltButton>
         </>
       }
     >
-      {any ? (
-        <YourGames games={myGames!} roles={roles} onOpen={onOpen} onQuit={onQuit} onEnd={onEnd} />
-      ) : (
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-          <h1 className="m-0 font-title text-[52px] leading-none [font-weight:var(--sk-title-weight)]">Double Werewolf</h1>
-          <span className="font-tale text-[21px] text-soft">a game of two cards</span>
-        </div>
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
+        <h1 className="m-0 font-title text-[52px] leading-none [font-weight:var(--sk-title-weight)]">Double Werewolf</h1>
+        <span className="font-tale text-[21px] text-soft">a game of two cards</span>
+      </div>
+      {activeGames.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <p className="m-0 text-sm text-muted">Your games: tap one to go back in</p>
+          {activeGames.map(({ game, isHost, role }) => {
+            const bits = [isHost ? 'Game Master' : 'player', role ? roleInfo(roles, role).name : null, phaseLabel(game) ?? game.status].filter(Boolean)
+            return (
+              <div key={game.id} className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onEnter(game, isHost)}
+                  className="min-h-12 min-w-0 flex-1 rounded border border-line bg-surface px-3 py-2 text-left"
+                >
+                  <b className="tracking-widest">{game.code}</b>
+                  <span className="text-muted"> · {bits.join(' · ')}</span>
+                </button>
+                {isHost && (
+                  <button type="button" onClick={() => onClose(game.id)} className="min-h-12 flex-none rounded border border-line px-3 text-muted">
+                    Close
+                  </button>
+                )}
+              </div>
+            )
+          })}
+        </section>
       )}
       {errorLine}
     </Screen>

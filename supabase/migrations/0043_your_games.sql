@@ -7,8 +7,7 @@
 --     setup changes too) and any change to its players counts.
 --   * my_games(): the caller's games with their status, for the list. It first ends
 --     the caller's games idle for 24 hours ("Ended · 24 h without play"). Only the
---     caller's own cards come back (as the cards table already allows them), with
---     night_shown so the list never shows a card lost before the GM's news.
+--     caller's own cards come back (as the cards table already allows them).
 --   * quit_game(): in the lobby or deal, you leave (as before). In a running game
 --     your remaining cards die with the cause 'left', which is in no role's
 --     on_death_fires_on, so nothing triggers: no shot, no link, no curse. You're
@@ -47,7 +46,6 @@ drop trigger if exists players_touch_game on public.players;
 create trigger players_touch_game after insert or update or delete on public.players
   for each row execute function public.players_touch_game();
 
-drop function if exists public.my_games();
 create or replace function public.my_games()
 returns table (
   id uuid,
@@ -61,7 +59,6 @@ returns table (
   joined int,
   player_count int,
   result text,
-  night_shown boolean,
   last_activity_at timestamptz,
   my_cards jsonb
 )
@@ -95,7 +92,7 @@ begin
   )
   select r.id, r.code, r.status, r.scenario, r.phase_kind, r.phase_number::int, r.host, r.my_seat,
          (select count(*)::int from players p where p.game_id = r.id and p.left_at is null),
-         r.player_count, r.result, r.night_shown, r.last_activity_at,
+         r.player_count, r.result, r.last_activity_at,
          case when r.player_id is null then null else
            (select coalesce(jsonb_agg(jsonb_build_object('role', c.role, 'is_active', c.is_active,
                                                          'killed', c.killed, 'base_active', c.base_active)

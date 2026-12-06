@@ -7,20 +7,6 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
-## D40 — Your games on the start screen; quitting; idle games end after 24 h ✅ (test project)
-*2026-12-06*
-
-Step 1 of the accounts plan (claude.ai project doc `accounts-and-login-plan.md`; mockup "Seer: Your games and login"). Prompted by a game the GM left without ending, which kept pulling everyone back in.
-- **No more jumping into a game.** The app used to open your game by itself when you had exactly one (D8). Now the start screen lists **Your games**: one row per game you run or play in, with where it stands ("Lobby · 5 of 8 joined", "Night III", "Day II"), the tale, room code and your seat; "You run it" on yours. Tap a row to open it. Up to 10 **Finished** games below. Buttons: **Join with a code** (main) and **New game**.
-- **A row's ⋯** opens what you can do: **press and hold** to see your own cards (hidden while a night's outcome is unannounced), **Open the game**, and **Quit this game** (a player) or **End the game** (the GM, two taps). The mockup had press-and-hold on the whole row; a ⋯ button is easier to find and works with one thumb.
-- **Quitting** (Tim): in a lobby you leave and the seat frees up. In a running game, after a confirmation, your remaining cards die with the new cause `left`, which is in no role's trigger list, so nothing fires (no shot, link or curse). You can't rejoin; the GM's timeline says "Left the game". There is no "hide from my list".
-- **Idle games end after 24 hours** (Tim): `games.last_activity_at` moves on every change to the game or its players. `my_games()` ends the caller's games idle for 24 hours, with the result "Ended · 24 h without play". Ending happens when someone in the game next opens the start screen, which is enough since only they see the game.
-- **Server:** migration 0043 (`my_games`, a new `quit_game`, `join_game` refuses a player who left). `my_games` returns only the caller's own cards.
-- **Test players** (`?testers=`): a pane keeps its room code in the address, so a reload rejoins its game.
-- Not yet live: 0043 is on the test project; live gets it with the next release.
-
----
-
 ## D39 — The app's own address: doublewerewolf.app ✅
 *2026-12-06*
 

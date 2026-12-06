@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './lib/supabase'
 import {
-  fetchMyGames,
+  fetchActiveGames,
   closeGame,
   quitGame,
   fetchGame,
@@ -13,7 +13,7 @@ import { useVisibilityRefetch } from './lib/useVisibilityRefetch'
 import { makeLatest } from './lib/latest'
 import { humanCheckToken } from './lib/captcha'
 import type { RoleMap } from './lib/roles'
-import type { MyGame } from './types'
+import type { ActiveGame } from './types'
 import { Home } from './components/Home'
 import { PlayView } from './components/PlayView'
 import { GameOver } from './components/GameOver'
@@ -29,7 +29,7 @@ function App() {
   const [game, setGame] = useState<Game | null>(null)
   const [isHost, setIsHost] = useState(false)
   const [roles, setRoles] = useState<RoleMap>({})
-  const [myGames, setMyGames] = useState<MyGame[] | null>(null)
+  const [activeGames, setActiveGames] = useState<ActiveGame[]>([])
   // Game refetches can overlap (realtime + wake); only the newest answer applies.
   const [gameFetch] = useState(makeLatest)
   // Where the first-visit human check renders (it shows only if Cloudflare asks).
@@ -66,7 +66,21 @@ function App() {
         uid = data.user?.id ?? null
       }
       setUserId(uid)
-      // The start screen lists my games (D40); the app no longer jumps into one.
+
+      // D8: on load, look up my rejoinable games. Auto-enter if there's exactly
+      // one; otherwise the chooser on Home lets me pick (never guess wrong).
+      if (uid) {
+        try {
+          const active = await fetchActiveGames(uid)
+          setActiveGames(active)
+          if (active.length === 1) {
+            setGame(active[0].game)
+            setIsHost(active[0].isHost)
+          }
+        } catch {
+          // Non-fatal — just start at the home screen.
+        }
+      }
       setReady(true)
     }
     init()
@@ -88,27 +102,13 @@ function App() {
     setIsHost(false)
   }
 
-  // Your games (D40): fresh whenever the start screen shows.
-  const onStart = ready && !!userId && !game
-  useEffect(() => {
-    if (!onStart) return
-    fetchMyGames()
-      .then(setMyGames)
-      .catch(() => setMyGames([]))
-  }, [onStart, userId])
-
-  async function openMyGame(g: MyGame) {
-    const full = await fetchGame(g.id)
-    setGame(full)
-    setIsHost(g.is_host)
-  }
-  async function quitMyGame(g: MyGame) {
-    await quitGame(g.id)
-    setMyGames((list) => list?.filter((x) => x.id !== g.id) ?? null)
-  }
-  async function endMyGame(g: MyGame) {
-    await closeGame(g.id)
-    setMyGames(await fetchMyGames())
+  async function closeActiveGame(id: string) {
+    try {
+      await closeGame(id)
+      setActiveGames((list) => list.filter((c) => c.game.id !== id))
+    } catch {
+      // non-fatal
+    }
   }
 
   // Player quits the current game for good (removes their seat), then goes home.
@@ -116,6 +116,7 @@ function App() {
     if (!game) return
     try {
       await quitGame(game.id)
+      setActiveGames((list) => list.filter((c) => c.game.id !== game.id))
     } catch {
       // non-fatal
     }
@@ -159,11 +160,9 @@ function App() {
   if (ready && !game) {
     return (
       <Home
-        myGames={myGames}
+        activeGames={activeGames}
         roles={roles}
-        onOpen={openMyGame}
-        onQuit={quitMyGame}
-        onEnd={endMyGame}
+        onClose={closeActiveGame}
         onEnter={(g, host) => {
           setGame(g)
           setIsHost(host)
