@@ -17,6 +17,8 @@ Step 1 of the accounts plan (claude.ai project doc `accounts-and-login-plan.md`;
 - **Idle games end after 24 hours** (Tim): `games.last_activity_at` moves on every change to the game row (every recorded step, deal and setup step changes it). Not on player changes: touching the game from a player's seat claim or card pick deadlocked against the GM's deal (the tests caught it). `my_games()` ends the caller's games idle for 24 hours, with the result "Ended · 24 h without play". Ending happens when someone in the game next opens the start screen, which is enough since only they see the game.
 - **Server:** migration 0043 (`my_games`, a new `quit_game`, `join_game` refuses a player who left). `my_games` returns only the caller's own cards.
 - **Test players** (`?testers=`): a pane keeps its room code in the address, so a reload rejoins its game.
+- **Test players** fix (Tim's test): a pane joins its room once per page load, so "Leave for now" or "Leave the game" stays left instead of rejoining a second later. A reload of the pane still rejoins.
+- **Branches:** this work was pushed to `main` by mistake for about 3 minutes; `main` deploys live, so it was undone with a revert commit. **New work goes on its own branch** (preview link, tests run there) and reaches `main` only with Tim's go-ahead.
 - Not yet live: 0043 is on the test project; live gets it with the next release.
 
 ---
