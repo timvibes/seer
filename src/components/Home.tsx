@@ -30,7 +30,9 @@ export function Home({ myGames, roles, onOpen, onQuit, onEnd, onEnter }: Props) 
     [],
   )
   const fromQr = !!urlCode
-  const [mode, setMode] = useState<'choose' | 'code' | 'name'>(fromQr ? 'name' : 'choose')
+  // A tester pane that has already joined once (and then left) starts on Your games,
+  // not on its room code's name step (D40).
+  const [mode, setMode] = useState<'choose' | 'code' | 'name'>(fromQr && !testerAutoJoined ? 'name' : 'choose')
   const [code, setCode] = useState(urlCode)
   // A test player's pane (?as=A, D32) joins by itself under its tester name.
   const [name, setName] = useState(testerName ?? '')
