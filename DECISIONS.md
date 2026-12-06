@@ -7,7 +7,7 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
-## D40 — Your games on the start screen; quitting; idle games end after 24 h ✅ (test project)
+## D40 — Your games on the start screen; quitting; idle games end after 24 h ✅
 *2026-12-06*
 
 Step 1 of the accounts plan (claude.ai project doc `accounts-and-login-plan.md`; mockup "Seer: Your games and login"). Prompted by a game the GM left without ending, which kept pulling everyone back in.
@@ -20,7 +20,7 @@ Step 1 of the accounts plan (claude.ai project doc `accounts-and-login-plan.md`;
 - **Test players** fix (Tim's test): a pane joins its room once per page load, so "Leave for now" or "Leave the game" stays left instead of rejoining a second later. A reload of the pane still rejoins.
 - **Startup runs once per page load.** In development (and the automated tests) React runs start-up code twice, so a brand-new phone could sign in twice at once and end up holding a different login from the one it joined with (flaky tests: an empty hand after a redeal, a reloaded test pane coming back as a new player). The list of your games now loads during start-up, before the start screen shows, like the old lookup (D8). Live phones weren't affected (production runs it once), but it's fixed everywhere.
 - **Branches:** this work was pushed to `main` by mistake for about 3 minutes; `main` deploys live, so it was undone with a revert commit. **New work goes on its own branch** (preview link, tests run there) and reaches `main` only with Tim's go-ahead.
-- Not yet live: 0043 is on the test project; live gets it with the next release.
+- **Live (2026-12-06, Tim's go-ahead):** 0043 installed on the live project ("Apply migration" run; the hourly job is scheduled there too), then `your-games` merged into `main` (the revert e10e2cd undone first). **To go back:** revert the merge on `main`; the database additions can stay (the old app ignores them).
 
 ---
 
