@@ -7,6 +7,20 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D39 — The app's own address: doublewerewolf.app ✅
+*2026-12-06*
+
+Needed before accounts (the email sender and Google's sign-in screen use our own domain), and nicer than the Vercel address.
+- **Bought at Porkbun** by Tim (doublewerewolf.app; .app always uses HTTPS). No forwarding domains for now. The shortlist and the reasons are in the claude.ai project doc `domain-shortlist.md`.
+- **DNS at Porkbun:** an A record for `@` → 216.198.79.1, and a CNAME for `www` → the `…vercel-dns-017.com` address Vercel gave.
+- **Vercel:** `doublewerewolf.app` serves Production; `www.doublewerewolf.app` is a 308 redirect to it. Tip: when adding www, untick "Include apex and www variants", or Vercel refuses with "A domain cannot redirect to itself".
+- **Cloudflare Turnstile (D25):** `doublewerewolf.app` and `www.doublewerewolf.app` added to the widget's hostnames, next to `double-werewolf.vercel.app` and `localhost`. Without this the human check fails on the new address.
+- `double-werewolf.vercel.app` keeps working. Nothing in the code depended on the old address.
+- Which login Tim uses for each service is kept in the Sheet "Seer: service logins registry" (claude.ai).
+- Still to do when accounts are built: Supabase Auth's Site URL and redirect URLs, and the email sender's DNS records on this domain.
+
+---
+
 ## D38 — The redesign is live ✅
 *2026-12-05*
 
