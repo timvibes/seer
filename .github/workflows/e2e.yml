@@ -43,6 +43,11 @@ jobs:
           ONLY: ${{ inputs.only }}
         run: npm run test:e2e -- $ONLY
 
+      - name: Show what failing pages looked like
+        if: failure()
+        run: |
+          find test-results -name error-context.md | head -5 | while read f; do echo "== $f"; head -c 6000 "$f"; echo; done
+
       - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v4
