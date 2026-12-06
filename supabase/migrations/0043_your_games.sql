@@ -5,8 +5,9 @@
 --   * games.last_activity_at: the last time anything happened in the game: any
 --     change to the game row (every recorded step moves committed_seq; status and
 --     setup changes too).
---   * my_games(): the caller's games with their status, for the list. It first ends
---     the caller's games idle for 24 hours ("Ended · 24 h without play"). Only the
+--   * my_games(): the caller's games with their status, for the list (read-only).
+--   * end_idle_games(), hourly via pg_cron: games idle for 24 hours end
+--     ("Ended · 24 h without play"). Only the
 --     caller's own cards come back (as the cards table already allows them), with
 --     night_shown so the list never shows a card lost before the GM's news.
 --   * quit_game(): in the lobby or deal, you leave (as before). In a running game
@@ -61,21 +62,13 @@ returns table (
   my_cards jsonb
 )
 language plpgsql
+stable
 security definer
 set search_path = public
 as $$
 #variable_conflict use_column
 begin
   if auth.uid() is null then raise exception 'Not signed in'; end if;
-
-  -- Games of mine with nothing for 24 hours end on their own. Only my own games are
-  -- looked at (by index): scanning every game made the database slow for everyone.
-  update games g set status = 'ended', result = 'Ended · 24 h without play'
-    where g.id in (select h.id from games h where h.host_user_id = auth.uid()
-                   union
-                   select p.game_id from players p where p.user_id = auth.uid() and p.left_at is null)
-      and g.status <> 'ended'
-      and g.last_activity_at < now() - interval '24 hours';
 
   return query
   with mine as (
@@ -105,6 +98,23 @@ begin
 end;
 $$;
 grant execute on function public.my_games() to authenticated;
+
+-- Games with nothing for 24 hours end on their own, checked once an hour by the
+-- database's scheduler (pg_cron). (A first version did this inside my_games, on
+-- every start screen; those writes slowed the database for everyone else.)
+create or replace function public.end_idle_games()
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update games set status = 'ended', result = 'Ended · 24 h without play'
+    where status <> 'ended' and last_activity_at < now() - interval '24 hours';
+$$;
+revoke execute on function public.end_idle_games() from public, anon, authenticated;
+
+create extension if not exists pg_cron;
+select cron.schedule('end-idle-games', '23 * * * *', 'select public.end_idle_games()');
 
 create or replace function public.quit_game(p_game_id uuid)
 returns void
