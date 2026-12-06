@@ -19,6 +19,10 @@
 alter table public.games add column if not exists last_activity_at timestamptz not null default now();
 alter table public.players add column if not exists left_at timestamptz;
 
+-- my_games() finds a caller's games by who runs them and who plays in them.
+create index if not exists games_host_user_id_idx on public.games (host_user_id);
+create index if not exists players_user_id_idx on public.players (user_id);
+
 create or replace function public.games_touch()
 returns trigger
 language plpgsql
@@ -64,12 +68,14 @@ as $$
 begin
   if auth.uid() is null then raise exception 'Not signed in'; end if;
 
-  -- Games of mine with nothing for 24 hours end on their own.
+  -- Games of mine with nothing for 24 hours end on their own. Only my own games are
+  -- looked at (by index): scanning every game made the database slow for everyone.
   update games g set status = 'ended', result = 'Ended · 24 h without play'
-    where g.status <> 'ended'
-      and g.last_activity_at < now() - interval '24 hours'
-      and (g.host_user_id = auth.uid()
-           or exists (select 1 from players p where p.game_id = g.id and p.user_id = auth.uid() and p.left_at is null));
+    where g.id in (select h.id from games h where h.host_user_id = auth.uid()
+                   union
+                   select p.game_id from players p where p.user_id = auth.uid() and p.left_at is null)
+      and g.status <> 'ended'
+      and g.last_activity_at < now() - interval '24 hours';
 
   return query
   with mine as (
