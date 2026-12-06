@@ -2,9 +2,9 @@
 --
 -- The start screen lists every game you're in instead of jumping into one, and
 -- each game can be quit from there (Tim, 2026-12-06):
---   * games.last_activity_at: the last time anything happened in the game. Any
+--   * games.last_activity_at: the last time anything happened in the game: any
 --     change to the game row (every recorded step moves committed_seq; status and
---     setup changes too) and any change to its players counts.
+--     setup changes too).
 --   * my_games(): the caller's games with their status, for the list. It first ends
 --     the caller's games idle for 24 hours ("Ended · 24 h without play"). Only the
 --     caller's own cards come back (as the cards table already allows them), with
@@ -32,20 +32,11 @@ drop trigger if exists games_touch on public.games;
 create trigger games_touch before update on public.games
   for each row execute function public.games_touch();
 
-create or replace function public.players_touch_game()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  update games set last_activity_at = now() where id = coalesce(new.game_id, old.game_id);
-  return null;
-end;
-$$;
+-- (Not on players: touching the game row from a player change made a player's
+-- seat claim or card pick wait on the GM's deal and deadlock. Every step that
+-- matters already changes the game row.)
 drop trigger if exists players_touch_game on public.players;
-create trigger players_touch_game after insert or update or delete on public.players
-  for each row execute function public.players_touch_game();
+drop function if exists public.players_touch_game();
 
 drop function if exists public.my_games();
 create or replace function public.my_games()

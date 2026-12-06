@@ -276,11 +276,8 @@ test("strangers can't join a game in progress, and players can't rename mid-game
   expect(await snapshot()).toBe(before)
 })
 
-test("a player can't quit (and delete their cards) mid-game", async () => {
-  const before = await snapshot()
-  expect(await rpcError(anna, 'quit_game', { p_game_id: gameId })).not.toBeNull()
-  expect(await snapshot()).toBe(before)
-})
+// (Quitting a running game is allowed since D40: it kills the player's cards as
+// "left" and never deletes them. Covered in "Your games and quitting" below.)
 
 test('room codes are 6 unambiguous letters (hard to guess)', async () => {
   expect(code).toMatch(/^[A-HJ-NP-Z]{6}$/)
