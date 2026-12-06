@@ -56,7 +56,23 @@ export type Role = {
 
 // A game the current identity can rejoin, with its role in it. `role` is the
 // player's own active-card role key (for a joined game); undefined for a host.
-export type ActiveGame = { game: Game; isHost: boolean; role?: string }
+// One row of the start screen's Your games (my_games, migration 0043).
+export type MyGame = {
+  id: string
+  code: string
+  status: Game['status']
+  scenario: string | null
+  phase_kind: 'night' | 'day' | null
+  phase_number: number | null
+  is_host: boolean
+  seat: number | null
+  joined: number
+  player_count: number | null
+  result: string | null
+  night_shown: boolean | null
+  last_activity_at: string
+  my_cards: { role: string; is_active: boolean; killed: boolean; base_active: boolean }[] | null
+}
 
 export type Player = {
   id: string
