@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { NAMES, closePhones, createGame, join, openPhone, readDeal,
+import { NAMES, closePhones, createGame, enter, join, openPhone, readDeal,
   seatAndDeal,
   beginNight,
 } from './support/table.ts'
@@ -15,7 +15,7 @@ test("a player screen on the GM's own login shows only that seat's two cards", a
   // A second tab of the GM's browser — same login — opened before the game exists,
   // the way a tester seats themselves.
   const gmTab = await gm.context().newPage()
-  await gmTab.goto('/')
+  await enter(gmTab)
   const code = await createGame(gm, 6)
   await gmTab.getByTestId('home-join').click()
   await gmTab.getByTestId('join-code').fill(code)

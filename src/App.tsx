@@ -15,6 +15,8 @@ import { humanCheckToken } from './lib/captcha'
 import type { RoleMap } from './lib/roles'
 import type { MyGame } from './types'
 import { Home } from './components/Home'
+import { Welcome } from './components/Welcome'
+import { testerName } from './lib/tester'
 import { PlayView } from './components/PlayView'
 import { GameOver } from './components/GameOver'
 import { SetupFlow } from './setup/SetupFlow'
@@ -28,6 +30,7 @@ let startupBegun = false
 function App() {
   const [ready, setReady] = useState(false)
   const [authError, setAuthError] = useState<string | null>(null)
+  const [guestBusy, setGuestBusy] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
   const [game, setGame] = useState<Game | null>(null)
   const [isHost, setIsHost] = useState(false)
@@ -52,40 +55,48 @@ function App() {
     if (startupBegun) return
     startupBegun = true
     async function init() {
-      // Reuse an existing session, else sign in anonymously (D5/D8).
+      // Reuse an existing session (D5/D8). With none, the Welcome screen asks how to
+      // play (D41); only a test player's pane (D32) becomes a guest by itself.
       const {
         data: { session },
       } = await supabase.auth.getSession()
-      let uid = session?.user.id ?? null
-      if (!session) {
-        // A brand-new visitor passes the human check first (bot protection, D25).
-        let captchaToken: string | undefined
-        try {
-          captchaToken = await humanCheckToken(captchaRef.current!)
-        } catch (e) {
-          setAuthError((e as Error).message)
-          return
-        }
-        const { data, error } = await supabase.auth.signInAnonymously({ options: { captchaToken } })
-        if (error) {
-          setAuthError(error.message)
-          return
-        }
-        uid = data.user?.id ?? null
-      }
-      setUserId(uid)
-      // The start screen lists my games (D40); the app no longer jumps into one.
-      // Loaded here, before the screen shows, as the old lookup was (D8): starting it
-      // in parallel with the rest of the startup let phones' requests stall in tests.
-      try {
-        setMyGames(await fetchMyGames())
-      } catch {
-        setMyGames([])
-      }
-      setReady(true)
+      if (session) await enter(session.user.id)
+      else if (testerName) await playAsGuest()
+      else setReady(true)
     }
     init()
   }, [])
+
+  // Logged in: load my games, then show the start screen. The list of my games (D40)
+  // loads before the screen shows, as the old lookup did (D8): starting it in parallel
+  // with the rest of the start-up let phones' requests stall in tests.
+  async function enter(uid: string) {
+    setUserId(uid)
+    try {
+      setMyGames(await fetchMyGames())
+    } catch {
+      setMyGames([])
+    }
+    setReady(true)
+  }
+
+  // A guest is an anonymous login, as every phone used to get by itself (D5). A
+  // brand-new visitor passes the human check first (bot protection, D25).
+  async function playAsGuest() {
+    setGuestBusy(true)
+    setAuthError(null)
+    try {
+      const captchaToken = await humanCheckToken(captchaRef.current!)
+      const { data, error } = await supabase.auth.signInAnonymously({ options: { captchaToken } })
+      if (error) throw error
+      await enter(data.user!.id)
+    } catch (e) {
+      setAuthError((e as Error).message)
+      setReady(true)
+    } finally {
+      setGuestBusy(false)
+    }
+  }
 
   // Follow the login if it changes after start-up. Tabs of one browser share a
   // login, and a second tab signing in replaces it under the first — whose screens
@@ -166,6 +177,18 @@ function App() {
   // — players, dealing, ended — keeps the centred shell.
   // The redesign's screens (DECISIONS D27, stage 2) own the whole screen, in their
   // own skin: the start, the GM's setup walk-through, and a player's phone during it.
+  // No login yet: how do you want to play? (D41)
+  if (ready && !userId) {
+    return (
+      <Welcome
+        code={new URLSearchParams(window.location.search).get('code')?.trim().toUpperCase() ?? ''}
+        busy={guestBusy}
+        error={authError}
+        onGuest={playAsGuest}
+        captchaRef={captchaRef}
+      />
+    )
+  }
   if (ready && !game) {
     return (
       <Home

@@ -13,6 +13,7 @@ import {
   playTable,
   readDeal,
   type DealtPlayer,
+  enter,
 } from './support/table.ts'
 
 // The screen tour (redesign, 2026-11-01): plays complete games and saves a screenshot
@@ -49,13 +50,13 @@ test('A — a Standard game: setup, night 1, day 1 with a Hunter shot, the menu'
   test.setTimeout(400_000)
   // Before the table exists: home, create, join.
   const gmHome = await openPhone(browser)
-  await gmHome.goto('/')
+  await enter(gmHome)
   await expect(gmHome.getByTestId('home-create')).toBeVisible()
   await shot(gmHome, 'A01-home', 'GM / player', 'Home screen on first visit: create or join a game.')
   await gmHome.getByTestId('home-create').click()
   await shot(gmHome, 'A02-create', 'GM', 'Create: pick the table size, then a scenario (theme).')
   const joiner = await openPhone(browser)
-  await joiner.goto('/')
+  await enter(joiner)
   await joiner.getByTestId('home-join').click()
   await shot(joiner, 'A03-join-code', 'Player', 'Join by typing the room code and a name.')
   await joiner.goto('/?code=ABCDEF')

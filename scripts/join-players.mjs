@@ -59,6 +59,9 @@ for (const [i, name] of names.entries()) {
   }
   try {
     await page.goto(`${base}/?code=${code}`)
+    // A phone with no login sees the Welcome screen first (D41): play as a guest.
+    await page.getByTestId('welcome-guest').or(page.getByTestId('join-name')).first().waitFor({ timeout: 30_000 })
+    if (await page.getByTestId('welcome-guest').isVisible()) await page.getByTestId('welcome-guest').click()
     await page.getByTestId('join-name').fill(name, { timeout: 30_000 })
     await page.getByTestId('join-submit').click()
     await page.getByTestId('lobby-waiting').waitFor({ timeout: 30_000 })

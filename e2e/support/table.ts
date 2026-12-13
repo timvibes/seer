@@ -57,6 +57,15 @@ export async function expectInThumbZone(page: Page, button: Locator) {
   expect(box.y, 'button is not in the bottom thumb zone').toBeGreaterThan(height * 0.55)
 }
 
+// Open the app at `path` as a phone does. A phone with no login yet sees the Welcome
+// screen (D41) and plays as a guest, as every phone used to do by itself.
+export async function enter(page: Page, path = '/') {
+  await page.goto(path)
+  const guest = page.getByTestId('welcome-guest')
+  await expect(guest.or(page.getByTestId('home-join')).or(page.getByTestId('join-name')).first()).toBeVisible()
+  if (await guest.isVisible()) await guest.click()
+}
+
 // Create a game and walk the GM's setup (DECISIONS D27) to "Gather the players":
 // how many → the tale → (optional deck/rule changes) → the usual rules → no guide.
 // `customise` starts on the wolves screen and may move on through the special
@@ -67,7 +76,7 @@ export async function createGame(
   scenario = 'standard',
   customise?: (gm: Page) => Promise<void>,
 ): Promise<string> {
-  await gm.goto('/')
+  await enter(gm)
   await gm.getByTestId('home-create').click()
   const count = gm.getByTestId('count-value')
   await expect(count).toBeVisible()
@@ -148,9 +157,9 @@ export async function chooseRule(gm: Page, key: string, text: string) {
 // Join the way a player types it in, or the way the GM's QR code opens it.
 export async function join(page: Page, code: string, name: string, via: 'code' | 'qr') {
   if (via === 'qr') {
-    await page.goto(`/?code=${code}`)
+    await enter(page, `/?code=${code}`)
   } else {
-    await page.goto('/')
+    await enter(page)
     await page.getByTestId('home-join').click()
     await page.getByTestId('join-code').fill(code)
     await page.getByTestId('join-next').click()
