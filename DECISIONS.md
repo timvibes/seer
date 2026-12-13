@@ -27,6 +27,13 @@ Step 2 of the accounts plan (claude.ai project doc `accounts-and-login-plan.md`)
 - **Test accounts:** the test run fetches the test project's admin key with the Supabase token, hides it in the log, and gives it only to the test process (never to the app's settings), to create pre-confirmed accounts without sending email. `e2e/accounts.spec.ts` checks uniqueness ignoring case, guests can't have a username, nobody reads another's profile or writes one directly, and joining uses the username.
 - Secrecy unchanged: other phones see a username only as the player's name in a game; email addresses never leave Supabase's own user table.
 
+**Piece 2 (built, for Tim's test):**
+- **No more invisible login on opening.** A phone with no login sees **Welcome**: the title, "Two cards. One night. Nobody to trust.", and Continue with Google, Sign up with email, I have an account: log in, and a quieter **Play as guest**. Google, sign-up and log in stay greyed out until their pieces are built.
+- **Play as guest** creates the guest (anonymous) login, after the human check (D25) as before, and opens the start screen. A scanned QR code keeps its room: Welcome says "You're joining room …", and the guest lands on that game's name step.
+- A phone that's already logged in goes straight to Your games, as before. **Test players' panes** (`?testers=`) still become guests by themselves.
+- The automated tests and the "Join test players" run tap Play as guest on a fresh phone.
+- The human check stays on guest logins for now; sign-up, log in and password reset get it in step 4, when live turns it on for them.
+
 ---
 
 ## D40 — Your games on the start screen; quitting; idle games end after 24 h ✅
