@@ -1,0 +1,58 @@
+// Set the test project's login settings (DECISIONS D41) through the Supabase
+// Management API, so they live in the repo rather than in dashboard clicks.
+// Prints the relevant settings before and after. The token comes from the
+// SUPABASE_ACCESS_TOKEN environment variable and is never printed.
+//
+// Usage (from the "Login settings" GitHub run): node scripts/auth-config.mjs [--check]
+//   --check only prints the current settings.
+
+const PROJECT_REF = 'rdembkppnqaonqzuvsqi' // the test project; live gets its own settings at the switch
+
+const settings = {
+  // Where a confirmation or reset link may lead back to: preview links and the tests.
+  // The app always names its own address; the site URL is only the fallback.
+  site_url: 'https://double-werewolf-git-accounts-double-werewolf.vercel.app',
+  uri_allow_list: [
+    'https://double-werewolf-*-double-werewolf.vercel.app/**',
+    'http://localhost:5173/**',
+    'http://localhost:5174/**',
+  ].join(','),
+  // Links in emails work for 24 hours (Tim, accounts plan decision 3).
+  mailer_otp_exp: 86400,
+}
+
+const shown = [
+  'site_url',
+  'uri_allow_list',
+  'mailer_otp_exp',
+  'mailer_autoconfirm',
+  'external_email_enabled',
+  'external_anonymous_users_enabled',
+  'mailer_secure_email_change_enabled',
+  'password_min_length',
+  'rate_limit_email_sent',
+  'security_captcha_enabled',
+]
+
+const token = process.env.SUPABASE_ACCESS_TOKEN
+if (!token) {
+  console.error('The SUPABASE_ACCESS_TOKEN secret is missing.')
+  process.exit(1)
+}
+const url = `https://api.supabase.com/v1/projects/${PROJECT_REF}/config/auth`
+const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+
+async function call(method, body) {
+  const res = await fetch(url, { method, headers, body: body && JSON.stringify(body) })
+  if (!res.ok) {
+    console.error(`${method} failed: HTTP ${res.status} ${await res.text()}`)
+    process.exit(1)
+  }
+  return res.json()
+}
+const pick = (c) => Object.fromEntries(shown.map((k) => [k, c[k]]))
+
+console.log('Before:', JSON.stringify(pick(await call('GET')), null, 2))
+if (process.argv[2] !== '--check') {
+  console.log('After:', JSON.stringify(pick(await call('PATCH', settings)), null, 2))
+}

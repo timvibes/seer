@@ -38,6 +38,20 @@ jobs:
           printf 'VITE_SUPABASE_URL=%s\nVITE_SUPABASE_PUBLISHABLE_KEY=%s\n' \
             "${{ secrets.VITE_SUPABASE_URL }}" "${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}" > .env.test.local
 
+      # Test accounts (D41) are made with the test project's admin key. It is fetched
+      # here, hidden in the log, and given only to the test process: never written to
+      # the .env file the app reads, so it can't reach a browser.
+      - name: Get the test project's admin key
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          key=$(curl -fsS -H "Authorization: Bearer $TOKEN" \
+            "https://api.supabase.com/v1/projects/rdembkppnqaonqzuvsqi/api-keys?reveal=true" \
+            | jq -r 'map(select(.name == "service_role" or .type == "secret")) | .[0].api_key // empty')
+          [ -n "$key" ] || { echo "Could not get the admin key"; exit 1; }
+          echo "::add-mask::$key"
+          echo "SUPABASE_SERVICE_ROLE_KEY=$key" >> "$GITHUB_ENV"
+
       - name: Run the tests
         env:
           ONLY: ${{ inputs.only }}

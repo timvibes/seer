@@ -1,0 +1,33 @@
+# Set the TEST project's login settings (DECISIONS D41): how long email links work,
+# and which addresses they may lead back to. Actions → "Login settings" → Run workflow.
+# The settings are in scripts/auth-config.mjs. Live gets its own at the switch.
+name: Login settings
+
+on:
+  # A push of this file only registers the workflow with GitHub; the job runs
+  # only when started by hand.
+  push:
+    paths: [.github/workflows/auth-config.yml]
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: Only show the current settings
+        type: boolean
+        default: false
+
+jobs:
+  auth-config:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          CHECK_ONLY: ${{ inputs.check_only }}
+        run: |
+          if [ "$CHECK_ONLY" = true ]; then node scripts/auth-config.mjs --check; else node scripts/auth-config.mjs; fi
