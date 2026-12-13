@@ -7,6 +7,28 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D41 — Accounts: email sign-up, usernames, guests kept 🔄 (building, test project)
+*2026-12-13*
+
+Step 2 of the accounts plan (claude.ai project doc `accounts-and-login-plan.md`), built on branch `accounts` in four pieces: (1) usernames on the server, (2) a Welcome screen with guest play, (3) sign-up, (4) log in, forgotten password and the menu. Google sign-in is step 3; going live (with the wipe) is step 4.
+
+**Tim's choices (13 Dec):**
+- **A guest who logs in to an existing account** is warned that their guest games stay with the guest login and will be gone from the phone, then logged in.
+- **Usernames:** 3–20 letters, numbers, dots or underscores; unique ignoring upper and lower case.
+- **Deleting an account** comes in step 4, with the privacy page and imprint.
+- **Emails:** Supabase's built-in sender on the test project for now (team addresses only, a couple an hour); a real sender from doublewerewolf.app in step 4.
+
+**Sign-up order: email → link → password and username.** Supabase turns a guest (anonymous) login into an account only in that order: the email must be confirmed before a password can be set. Everyone signs up this way, so there's one path, and a guest who signs up keeps their games (same login). This moves the password from the mockup's first screen to after the link.
+
+**Piece 1 (done):**
+- Migration 0044: table `profiles` (one username per account, unique on `lower(username)`), readable only by its owner and written only through `set_username`. `check_username` (free / taken / invalid), `suggest_usernames` (up to three free names close to a taken one). Only accounts (logins that aren't anonymous) can have a username.
+- `join_game`: an account joins under its username and the name the phone sends is ignored; an account without a username can't join yet; guests join under their typed name as before.
+- **Login settings in code:** the "Login settings" run (`scripts/auth-config.mjs`) sets the test project: links in emails work 24 hours (was 1 hour), and they may lead back to any preview link or the tests' local address.
+- **Test accounts:** the test run fetches the test project's admin key with the Supabase token, hides it in the log, and gives it only to the test process (never to the app's settings), to create pre-confirmed accounts without sending email. `e2e/accounts.spec.ts` checks uniqueness ignoring case, guests can't have a username, nobody reads another's profile or writes one directly, and joining uses the username.
+- Secrecy unchanged: other phones see a username only as the player's name in a game; email addresses never leave Supabase's own user table.
+
+---
+
 ## D40 — Your games on the start screen; quitting; idle games end after 24 h ✅
 *2026-12-06*
 
