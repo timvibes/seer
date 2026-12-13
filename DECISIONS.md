@@ -7,6 +7,20 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D41 — Card art for the four theme roles; every card is a 1024 px WebP ✅
+*2026-12-13*
+
+- **New art** (Tim, Midjourney, same style as the original set): `blood_moon_apostle`, `demon_hunter`, `gargoyle`,
+  `gravekeeper`. Every role now has a card; the "name on a dark background" fallback no longer shows in play.
+  - Demon Hunter: a planted great sword with holy script and wolf-fang trophies, so it reads nothing like the
+    Hunter's rifle (the two can share a game: in Blood Moon it replaces the **Priest**, not the Hunter).
+- **Format:** all 15 cards resized to **1024×1024 WebP** (≈50–190 KB each, was 6–8 MB PNG at 2048 px), because
+  cards loaded slowly on phones. 1024 px stays sharp at a phone's width on a 3× screen. `cardArt.ts` now points
+  at `.webp`; the PNGs are removed (the originals stay in Tim's Midjourney account).
+- **Not yet:** tale-specific variants of each card (BACKLOG).
+
+---
+
 ## D40 — Your games on the start screen; quitting; idle games end after 24 h ✅
 *2026-12-06*
 

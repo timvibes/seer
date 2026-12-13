@@ -24,9 +24,9 @@ phase, scan this list and pull in anything that now fits.
   Already "Werewolf": the Gravekeeper's answer (2026-11-01).
 - **"Send to their phone" for the Seer (online play).** Once Gravewatch's private reveal exists (D24), the
   Seer's good/evil read could be sent to the Seer's phone the same way, for online games. (2026-11-01.)
-- **Card art for the Blood Moon roles (very late — with the UX/UI redesign).** `blood_moon_apostle.png`
-  and `demon_hunter.png` in `public/cards` (D23). Tim may redesign all the cards in the redesign, so this
-  waits for it; until then those two cards show their name on a dark background. (2026-11-01.)
+- **Card art for the theme roles — DONE 2026-12-13 (D41).** Blood Moon Apostle, Demon Hunter, Gargoyle and
+  Gravekeeper now have art. Still open: **tale variants** of every card (Blood Moon / Gravewatch looks of each
+  role); prompts in the Werewolf project doc `card-art-prompts.md`.
 - **Playtest findings, Blood Moon test game 2026-10-25 — FIXED 2026-10-25** (each reproduced first by a
   test: `e2e/regressions.spec.ts`, plus the dawn-win step in `e2e/blood-moon.spec.ts`). Fixes: the win
   banner leads every day screen; player/pick screens filter to the viewer's own cards; a rejoin notice
