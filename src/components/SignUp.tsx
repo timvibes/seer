@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react'
+import type { User } from '@supabase/supabase-js'
 import { Screen } from '../kit/Screen'
 import { MainButton, AltButton, BackButton } from '../kit/Buttons'
 import { useSkin } from '../kit/skin'
 import {
+  logIn,
   checkUsername,
   resendSignUp,
   setPassword,
@@ -338,6 +340,91 @@ export function FinishAccount({
             </p>
           )}
         </div>
+      </Screen>
+    </form>
+  )
+}
+
+// Log in with email and password (D41). On a guest's phone that's in games, it first
+// says those games stay with the guest login (Tim, 13 Dec).
+export function LogIn({
+  guestGames,
+  onDone,
+  onBack,
+  backTo,
+}: {
+  guestGames: number
+  onDone: (user: User) => Promise<void>
+  onBack: () => void
+  backTo: string
+}) {
+  useSkin('house')
+  const [email, setEmail] = useState('')
+  const [password, setPw] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      await onDone(await logIn(email, password))
+    } catch (err) {
+      setError((err as Error).message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="contents">
+      <Screen
+        top={<p className="m-0 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Double Werewolf</p>}
+        thumb={
+          <>
+            <button type="submit" data-testid="login-submit" disabled={busy || !email.trim() || !password} className={submitCls}>
+              {busy ? 'Logging in…' : 'Log in'}
+            </button>
+            <BackButton to={backTo} onClick={onBack} />
+          </>
+        }
+      >
+        {title('Log in')}
+        {guestGames > 0 && (
+          <p data-testid="login-guest-warning" className="m-0 text-ember">
+            You’re in {guestGames === 1 ? 'a game' : `${guestGames} games`} as a guest. Those stay with the guest login and
+            will be gone from this phone.
+          </p>
+        )}
+        {field(
+          'Email',
+          <input
+            data-testid="login-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            autoCapitalize="off"
+            autoFocus
+            className={inputCls}
+          />,
+        )}
+        {field(
+          'Password',
+          <input
+            data-testid="login-password"
+            type="password"
+            value={password}
+            onChange={(e) => setPw(e.target.value)}
+            autoComplete="current-password"
+            className={inputCls}
+          />,
+        )}
+        {error && (
+          <p data-testid="login-error" className="m-0 text-ember">
+            {error}
+          </p>
+        )}
       </Screen>
     </form>
   )

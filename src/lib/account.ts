@@ -41,6 +41,21 @@ export async function signUpConfirmed(): Promise<boolean> {
   return !data.user.is_anonymous
 }
 
+// Log in to an account. On a guest's phone this replaces the guest login (D41).
+export async function logIn(email: string, password: string): Promise<import('@supabase/supabase-js').User> {
+  const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+  if (error) {
+    if (error.code === 'invalid_credentials' || /invalid login/i.test(error.message)) throw new Error('Wrong email or password.')
+    throw friendly(error)
+  }
+  return data.user
+}
+
+export async function logOut(): Promise<void> {
+  const { error } = await supabase.auth.signOut()
+  if (error) throw error
+}
+
 export async function setPassword(password: string): Promise<void> {
   const { error } = await supabase.auth.updateUser({ password })
   if (error) throw friendly(error)

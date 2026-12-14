@@ -9,13 +9,14 @@ type Props = {
   error: string | null
   onGuest: () => void
   onSignUp: () => void
+  onLogIn: () => void
   captchaRef: Ref<HTMLDivElement>
 }
 
 // The first screen on a phone with no login yet (accounts plan; DECISIONS D41), in the
 // neutral house look: sign up, log in, or play as a guest. A scanned QR keeps its room
 // code, so the guest lands on that game's name step.
-export function Welcome({ code, busy, error, onGuest, onSignUp, captchaRef }: Props) {
+export function Welcome({ code, busy, error, onGuest, onSignUp, onLogIn, captchaRef }: Props) {
   useSkin('house')
   return (
     <Screen
@@ -27,7 +28,7 @@ export function Welcome({ code, busy, error, onGuest, onSignUp, captchaRef }: Pr
           <MainButton testid="welcome-signup" disabled={busy} onClick={onSignUp}>
             Sign up with email
           </MainButton>
-          <AltButton testid="welcome-login" disabled onClick={() => {}}>
+          <AltButton testid="welcome-login" disabled={busy} onClick={onLogIn}>
             I have an account: log in
           </AltButton>
           <button
@@ -57,7 +58,7 @@ export function Welcome({ code, busy, error, onGuest, onSignUp, captchaRef }: Pr
             : 'Log in to run a game or join one, and find your games again on any phone.'}
         </p>
         {/* Until the next pieces are built (D41): */}
-        <p className="m-0 text-sm text-muted">Google and log in are coming next.</p>
+        <p className="m-0 text-sm text-muted">Google is coming next.</p>
         {error && (
           <p data-testid="welcome-error" className="m-0 text-ink">
             {error}

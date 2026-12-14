@@ -7,12 +7,16 @@ import { YourGames } from './YourGames'
 import { Screen, PlayerBar } from '../kit/Screen'
 import { MainButton, AltButton, BackButton } from '../kit/Buttons'
 import { useSkin } from '../kit/skin'
+import { Sheet, SheetItem } from '../kit/Sheet'
 
 // A tester pane joins its room once per page load (D32, D40).
 let testerAutoJoined = false
 
 type Props = {
   username: string | null // an account's username (D41); null for a guest
+  onSignUp: () => void
+  onLogIn: () => void
+  onLogOut: () => Promise<void>
   myGames: MyGame[] | null // null while loading
   roles: RoleMap
   onOpen: (g: MyGame) => void
@@ -24,7 +28,7 @@ type Props = {
 // The start of the app (DESIGN.md §0; DECISIONS D27 stage 2b), in the neutral house
 // look: run a game, or join one — the room code, then your name. A code in the URL
 // means the player scanned the GM's QR, so they go straight to their name.
-export function Home({ username, myGames, roles, onOpen, onQuit, onEnter, onEnd }: Props) {
+export function Home({ username, onSignUp, onLogIn, onLogOut, myGames, roles, onOpen, onQuit, onEnter, onEnd }: Props) {
   useSkin('house')
   const urlCode = useMemo(
     () => new URLSearchParams(window.location.search).get('code')?.trim().toUpperCase() ?? '',
@@ -40,6 +44,7 @@ export function Home({ username, myGames, roles, onOpen, onQuit, onEnter, onEnd 
   const [name, setName] = useState(username ?? testerName ?? '')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [menu, setMenu] = useState(false)
   // Joining a running game you're already seated in just returns your seat — the
   // name can't change after the lobby — so say so rather than silently ignore the
   // typed name (playtest, 2026-10-25).
@@ -216,6 +221,7 @@ export function Home({ username, myGames, roles, onOpen, onQuit, onEnter, onEnd 
           <PlayerBar
             name={username ?? 'Guest'}
             sub={username ? 'Double Werewolf · your account' : 'Double Werewolf · games stay on this phone'}
+            onMenu={() => setMenu(true)}
           />
         </div>
       }
@@ -239,6 +245,26 @@ export function Home({ username, myGames, roles, onOpen, onQuit, onEnter, onEnd 
         </div>
       )}
       {errorLine}
+      {/* The account menu (D41): log out; a guest can sign up or log in. */}
+      {menu && (
+        <Sheet onClose={() => setMenu(false)}>
+          {username ? (
+            <SheetItem
+              title="Log out"
+              sub="Log in again with your email and password"
+              onClick={() => {
+                setMenu(false)
+                onLogOut().catch((e) => setError((e as Error).message))
+              }}
+            />
+          ) : (
+            <>
+              <SheetItem title="Create an account" sub="Keep your games and your name on any phone" onClick={onSignUp} />
+              <SheetItem title="Log in to an account" sub="You already have one" onClick={onLogIn} />
+            </>
+          )}
+        </Sheet>
+      )}
     </Screen>
   )
 }

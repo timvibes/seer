@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { account, admin, phone, rpcError } from './support/supabase.ts'
-import { closePhones, createGame, openPhone } from './support/table.ts'
+import { closePhones, createGame, join, openPhone } from './support/table.ts'
 
 // Accounts and usernames (DECISIONS D41), checked against the server directly, the way
 // a phone with developer tools could: usernames are unique ignoring case, only accounts
@@ -133,5 +133,42 @@ test.describe('sign-up in the app', () => {
     await page.getByTestId('join-submit').click()
     await expect(page.getByTestId('lobby-waiting')).toBeVisible()
     await expect(gm.getByTestId('joined-count')).toHaveText('1 of 6 joined')
+  })
+
+  test('log in (a guest is warned about their games), wrong password, log out', async ({ browser }) => {
+    const { client, email, password } = await account()
+    const name = unique()
+    await client.rpc('set_username', { p_name: name })
+
+    // A guest in a game opens Log in from the start screen's menu: warned first.
+    const gm = await openPhone(browser)
+    const code = await createGame(gm, 6)
+    const page = await openPhone(browser)
+    await join(page, code, 'Gus', 'qr')
+    await page.goto('/')
+    await expect(page.getByTestId('home-who')).toContainText('Guest')
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.getByRole('button', { name: /^Log in to an account/ }).click()
+    await expect(page.getByTestId('login-guest-warning')).toContainText('a game as a guest')
+
+    // A wrong password says so; the right one opens the account's start screen.
+    await page.getByTestId('login-email').fill(email)
+    await page.getByTestId('login-password').fill('not-the-password')
+    await page.getByTestId('login-submit').click()
+    await expect(page.getByTestId('login-error')).toHaveText('Wrong email or password.')
+    await page.getByTestId('login-password').fill(password)
+    await page.getByTestId('login-submit').click()
+    await expect(page.getByTestId('home-who')).toContainText(name)
+    await expect(page.locator(`[data-testid="my-game"][data-code="${code}"]`)).toHaveCount(0) // the guest's game
+
+    // Log out: back to Welcome; log in from there.
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.getByRole('button', { name: /^Log out/ }).click()
+    await expect(page.getByTestId('welcome-guest')).toBeVisible()
+    await page.getByTestId('welcome-login').click()
+    await page.getByTestId('login-email').fill(email)
+    await page.getByTestId('login-password').fill(password)
+    await page.getByTestId('login-submit').click()
+    await expect(page.getByTestId('home-who')).toContainText(name)
   })
 })

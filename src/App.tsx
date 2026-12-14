@@ -16,8 +16,8 @@ import type { RoleMap } from './lib/roles'
 import type { MyGame } from './types'
 import { Home } from './components/Home'
 import { Welcome } from './components/Welcome'
-import { SignUpEmail, Inbox, FinishAccount } from './components/SignUp'
-import { requestSignUp, fetchMyUsername, takeLinkError } from './lib/account'
+import { SignUpEmail, Inbox, FinishAccount, LogIn } from './components/SignUp'
+import { requestSignUp, fetchMyUsername, takeLinkError, logOut } from './lib/account'
 import type { User } from '@supabase/supabase-js'
 import { testerName } from './lib/tester'
 import { PlayView } from './components/PlayView'
@@ -57,6 +57,7 @@ function App() {
   const [account, setAccount] = useState<{ username: string | null; needsPassword: boolean } | null>(null)
   const [pendingEmail, setPendingEmail] = useState<string | null>(readPending)
   const [signUpForm, setSignUpForm] = useState(false)
+  const [logInForm, setLogInForm] = useState(false)
   const [guestBusy, setGuestBusy] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
   const [game, setGame] = useState<Game | null>(null)
@@ -168,6 +169,17 @@ function App() {
     if (!userId) await enter(user)
   }
 
+  // Log out (D41): back to Welcome.
+  async function logOutNow() {
+    await logOut()
+    writePending(null)
+    setPendingEmail(null)
+    setAccount(null)
+    setMyGames(null)
+    setGame(null)
+    setUserId(null)
+  }
+
   // Follow the login if it changes after start-up. Tabs of one browser share a
   // login, and a second tab signing in replaces it under the first — whose screens
   // must then use the new user, not the one read at start-up (playtest, 2026-10-25).
@@ -244,6 +256,23 @@ function App() {
   // — players, dealing, ended — keeps the centred shell.
   // The redesign's screens (DECISIONS D27, stage 2) own the whole screen, in their
   // own skin: the start, the GM's setup walk-through, and a player's phone during it.
+  // Log in (D41): replaces a guest login, if any.
+  if (ready && logInForm) {
+    return (
+      <LogIn
+        guestGames={userId && !account ? (myGames ?? []).filter((g) => g.status !== 'ended').length : 0}
+        onDone={async (user) => {
+          writePending(null)
+          setPendingEmail(null)
+          setGame(null)
+          await enter(user)
+          setLogInForm(false)
+        }}
+        onBack={() => setLogInForm(false)}
+        backTo={userId ? 'Your games' : 'the start'}
+      />
+    )
+  }
   // Sign-up (D41): the email; the inbox until the link is tapped; then password and username.
   if (ready && signUpForm) {
     return (
@@ -290,6 +319,7 @@ function App() {
         error={authError}
         onGuest={playAsGuest}
         onSignUp={() => setSignUpForm(true)}
+        onLogIn={() => setLogInForm(true)}
         captchaRef={captchaRef}
       />
     )
@@ -298,6 +328,9 @@ function App() {
     return (
       <Home
         username={account?.username ?? null}
+        onSignUp={() => setSignUpForm(true)}
+        onLogIn={() => setLogInForm(true)}
+        onLogOut={logOutNow}
         myGames={myGames}
         roles={roles}
         onOpen={openMyGame}
