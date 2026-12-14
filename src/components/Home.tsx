@@ -12,6 +12,7 @@ import { useSkin } from '../kit/skin'
 let testerAutoJoined = false
 
 type Props = {
+  username: string | null // an account's username (D41); null for a guest
   myGames: MyGame[] | null // null while loading
   roles: RoleMap
   onOpen: (g: MyGame) => void
@@ -23,7 +24,7 @@ type Props = {
 // The start of the app (DESIGN.md §0; DECISIONS D27 stage 2b), in the neutral house
 // look: run a game, or join one — the room code, then your name. A code in the URL
 // means the player scanned the GM's QR, so they go straight to their name.
-export function Home({ myGames, roles, onOpen, onQuit, onEnd, onEnter }: Props) {
+export function Home({ username, myGames, roles, onOpen, onQuit, onEnter, onEnd }: Props) {
   useSkin('house')
   const urlCode = useMemo(
     () => new URLSearchParams(window.location.search).get('code')?.trim().toUpperCase() ?? '',
@@ -35,7 +36,8 @@ export function Home({ myGames, roles, onOpen, onQuit, onEnd, onEnter }: Props) 
   const [mode, setMode] = useState<'choose' | 'code' | 'name'>(fromQr && !testerAutoJoined ? 'name' : 'choose')
   const [code, setCode] = useState(urlCode)
   // A test player's pane (?as=A, D32) joins by itself under its tester name.
-  const [name, setName] = useState(testerName ?? '')
+  // An account joins under its username; the server ignores any other name (D41).
+  const [name, setName] = useState(username ?? testerName ?? '')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   // Joining a running game you're already seated in just returns your seat — the
@@ -172,9 +174,20 @@ export function Home({ myGames, roles, onOpen, onQuit, onEnd, onEnter }: Props) 
             </>
           }
         >
-          {title('What’s your name?')}
-          <p className="m-0 text-soft">The Game Master and the other players will see this name.</p>
-          {field(
+          {username ? (
+            <>
+              {title(`Join room ${code}`)}
+              <p data-testid="join-as" className="m-0 text-soft">
+                You join as <b className="text-ink">{username}</b>.
+              </p>
+            </>
+          ) : (
+            <>
+              {title('What’s your name?')}
+              <p className="m-0 text-soft">The Game Master and the other players will see this name.</p>
+            </>
+          )}
+          {!username && field(
             'Your name',
             <input
               data-testid="join-name"

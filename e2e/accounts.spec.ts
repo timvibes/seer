@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
-import { account, phone, rpcError } from './support/supabase.ts'
+import { account, admin, phone, rpcError } from './support/supabase.ts'
+import { closePhones, createGame, openPhone } from './support/table.ts'
 
 // Accounts and usernames (DECISIONS D41), checked against the server directly, the way
 // a phone with developer tools could: usernames are unique ignoring case, only accounts
@@ -72,4 +73,59 @@ test('joining: an account joins under its username, a guest under the typed name
   expect(await rpcError(guest, 'join_game', { p_code: game.code, p_display_name: 'Gus' })).toBeNull()
   const { data: players } = await host.from('players').select('display_name').eq('game_id', game.id).order('seat')
   expect(players!.map((p) => p.display_name)).toEqual([name, 'Gus'])
+})
+
+test.describe('sign-up in the app', () => {
+  test.afterEach(closePhones)
+
+  test('email → inbox → link → password and username → Your games; then joins as the username', async ({ browser }) => {
+    const taken = unique()
+    await (await account()).client.rpc('set_username', { p_name: taken })
+
+    const page = await openPhone(browser)
+    await page.goto('/')
+    await page.getByTestId('welcome-signup').click()
+
+    // The test project only emails the team's own addresses, so the test stands in for
+    // Supabase's "confirmation email sent" answer, then confirms the email with the
+    // admin key, as tapping the link would.
+    const email = `t-${crypto.randomUUID().slice(0, 12)}@seer.test`
+    let uid = ''
+    await page.route('**/auth/v1/user**', async (route) => {
+      if (route.request().method() !== 'PUT') return route.fallback()
+      const me = await (await route.fetch({ method: 'GET', postData: undefined })).json()
+      uid = me.id
+      await route.fulfill({ json: { ...me, new_email: email } })
+    })
+    await page.getByTestId('signup-email').fill(email)
+    await page.getByTestId('signup-send').click()
+    await expect(page.getByTestId('inbox')).toContainText(email)
+    expect(uid).not.toBe('')
+
+    // The inbox screen moves on by itself once the email is confirmed.
+    const { error } = await admin().auth.admin.updateUserById(uid, { email, email_confirm: true })
+    if (error) throw error
+    await expect(page.getByTestId('finish-account')).toBeVisible({ timeout: 20_000 })
+
+    // A taken name (any capitals) is flagged, with free ones offered.
+    await page.getByTestId('finish-password').fill('a-good-password')
+    await page.getByTestId('finish-username').fill(taken.toUpperCase())
+    await expect(page.getByTestId('username-taken')).toBeVisible()
+    await expect(page.getByTestId('finish-save')).toBeDisabled()
+    const tip = page.getByTestId('username-tip').first()
+    const name = (await tip.textContent())!
+    await tip.click()
+    await expect(page.getByTestId('username-free')).toBeVisible()
+    await page.getByTestId('finish-save').click()
+    await expect(page.getByTestId('home-join')).toBeVisible()
+
+    // Joining by QR: no name to type; the seat carries the username.
+    const gm = await openPhone(browser)
+    const code = await createGame(gm, 6)
+    await page.goto(`/?code=${code}`)
+    await expect(page.getByTestId('join-as')).toContainText(name)
+    await page.getByTestId('join-submit').click()
+    await expect(page.getByTestId('lobby-waiting')).toBeVisible()
+    await expect(gm.getByTestId('joined-count')).toHaveText('1 of 6 joined')
+  })
 })

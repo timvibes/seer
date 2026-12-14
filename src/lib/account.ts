@@ -1,0 +1,80 @@
+import { supabase } from './supabase'
+
+// Accounts (DECISIONS D41): sign-up turns this phone's guest (anonymous) login into an
+// account, in the only order Supabase allows: email → confirmation link → password.
+// The same login keeps every game the guest was in.
+
+// Where a link in an email leads back to: this very app (a preview link or the live site).
+const back = () => window.location.origin
+
+// Supabase's messages, in the app's words.
+function friendly(e: { message: string; code?: string }): Error {
+  const m = e.message
+  if (e.code === 'email_exists' || /already been registered/i.test(m))
+    return new Error('There’s already an account with this email. Log in instead.')
+  if (e.code === 'over_email_send_rate_limit' || /rate limit/i.test(m))
+    return new Error('Too many emails just now. Wait a little, then try again.')
+  if (/not authorized/i.test(m)) return new Error('This test version can only send emails to the team’s own addresses.')
+  if (e.code === 'weak_password' || /password should/i.test(m)) return new Error('Choose a longer password: at least 8 characters.')
+  return new Error(m)
+}
+
+// Ask for the confirmation email. The login must already exist (a guest).
+export async function requestSignUp(email: string): Promise<void> {
+  const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: back() })
+  if (error) throw friendly(error)
+}
+
+export async function resendSignUp(email: string): Promise<void> {
+  const { error } = await supabase.auth.resend({ type: 'email_change', email: email.trim(), options: { emailRedirectTo: back() } })
+  if (error) throw friendly(error)
+}
+
+// Has the link been tapped, maybe on another phone or browser? A fresh login says so.
+export async function signUpConfirmed(): Promise<boolean> {
+  const { data, error } = await supabase.auth.refreshSession()
+  if (error || !data.user) return false
+  return !data.user.is_anonymous
+}
+
+export async function setPassword(password: string): Promise<void> {
+  const { error } = await supabase.auth.updateUser({ password })
+  if (error) throw friendly(error)
+}
+
+export async function fetchMyUsername(): Promise<string | null> {
+  const { data, error } = await supabase.from('profiles').select('username').maybeSingle()
+  if (error) throw error
+  return data?.username ?? null
+}
+
+export type NameCheck = 'free' | 'taken' | 'invalid'
+
+export async function checkUsername(name: string): Promise<NameCheck> {
+  const { data, error } = await supabase.rpc('check_username', { p_name: name })
+  if (error) throw error
+  return data as NameCheck
+}
+
+export async function suggestUsernames(name: string): Promise<string[]> {
+  const { data, error } = await supabase.rpc('suggest_usernames', { p_name: name })
+  if (error) throw error
+  return (data ?? []) as string[]
+}
+
+export async function setUsername(name: string): Promise<string> {
+  const { data, error } = await supabase.rpc('set_username', { p_name: name })
+  if (error) throw error
+  return data as string
+}
+
+// A confirmation link that failed (expired or already used) comes back with an error
+// in the address bar's # part. Read it once, then tidy the address.
+export function takeLinkError(): string | null {
+  const params = new URLSearchParams(window.location.hash.slice(1))
+  const code = params.get('error_code')
+  if (!code && !params.get('error')) return null
+  window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  if (code === 'otp_expired') return 'That link has expired or was already used. Send a new one.'
+  return params.get('error_description') ?? 'That link didn’t work. Send a new one.'
+}

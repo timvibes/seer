@@ -21,15 +21,19 @@ export async function phone({ signIn = true } = {}): Promise<SupabaseClient> {
 // A fresh client logged in to a new, already-confirmed account (D41). The account is
 // made with the test project's admin key, which only the test run holds (never the
 // app), so no email is sent. Each call is a different person.
-export async function account(): Promise<{ client: SupabaseClient; email: string; password: string }> {
+export function admin(): SupabaseClient {
   const adminKey = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!adminKey) throw new Error('SUPABASE_SERVICE_ROLE_KEY is not set (the test run fetches it)')
-  const admin = createClient(env.VITE_SUPABASE_URL, adminKey, {
+  return createClient(env.VITE_SUPABASE_URL, adminKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   })
+}
+
+export async function account(): Promise<{ client: SupabaseClient; email: string; password: string }> {
+  const admin_ = admin()
   const email = `t-${crypto.randomUUID().slice(0, 12)}@seer.test`
   const password = `pw-${crypto.randomUUID()}`
-  const { error: e1 } = await admin.auth.admin.createUser({ email, password, email_confirm: true })
+  const { error: e1 } = await admin_.auth.admin.createUser({ email, password, email_confirm: true })
   if (e1) throw e1
   const client = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },

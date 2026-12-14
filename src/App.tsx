@@ -16,6 +16,9 @@ import type { RoleMap } from './lib/roles'
 import type { MyGame } from './types'
 import { Home } from './components/Home'
 import { Welcome } from './components/Welcome'
+import { SignUpEmail, Inbox, FinishAccount } from './components/SignUp'
+import { requestSignUp, fetchMyUsername, takeLinkError } from './lib/account'
+import type { User } from '@supabase/supabase-js'
 import { testerName } from './lib/tester'
 import { PlayView } from './components/PlayView'
 import { GameOver } from './components/GameOver'
@@ -26,10 +29,34 @@ import type { Game } from './types'
 
 // Startup (sign-in, Your games) runs once per page load; see init below.
 let startupBegun = false
+// A confirmation link that failed (expired, already used) says so in the address (D41).
+const linkError = takeLinkError()
+// The email a sign-up is waiting on, kept across reloads until it's confirmed (D41).
+const PENDING = 'seer-signup-email'
+const readPending = () => {
+  try {
+    return localStorage.getItem(PENDING)
+  } catch {
+    return null
+  }
+}
+const writePending = (email: string | null) => {
+  try {
+    if (email) localStorage.setItem(PENDING, email)
+    else localStorage.removeItem(PENDING)
+  } catch {
+    // private mode: the wait just doesn't survive a reload
+  }
+}
 
 function App() {
   const [ready, setReady] = useState(false)
-  const [authError, setAuthError] = useState<string | null>(null)
+  const [authError, setAuthError] = useState<string | null>(linkError)
+  // Accounts (D41): a guest is an anonymous login; an account has a confirmed email
+  // and, once chosen, a username. `null` username = not chosen yet.
+  const [account, setAccount] = useState<{ username: string | null; needsPassword: boolean } | null>(null)
+  const [pendingEmail, setPendingEmail] = useState<string | null>(readPending)
+  const [signUpForm, setSignUpForm] = useState(false)
   const [guestBusy, setGuestBusy] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
   const [game, setGame] = useState<Game | null>(null)
@@ -60,7 +87,7 @@ function App() {
       const {
         data: { session },
       } = await supabase.auth.getSession()
-      if (session) await enter(session.user.id)
+      if (session) await enter(session.user)
       else if (testerName) await playAsGuest()
       else setReady(true)
     }
@@ -70,8 +97,9 @@ function App() {
   // Logged in: load my games, then show the start screen. The list of my games (D40)
   // loads before the screen shows, as the old lookup did (D8): starting it in parallel
   // with the rest of the start-up let phones' requests stall in tests.
-  async function enter(uid: string) {
-    setUserId(uid)
+  async function enter(user: User) {
+    setUserId(user.id)
+    await loadAccount(user)
     try {
       setMyGames(await fetchMyGames())
     } catch {
@@ -89,13 +117,55 @@ function App() {
       const captchaToken = await humanCheckToken(captchaRef.current!)
       const { data, error } = await supabase.auth.signInAnonymously({ options: { captchaToken } })
       if (error) throw error
-      await enter(data.user!.id)
+      await enter(data.user!)
     } catch (e) {
       setAuthError((e as Error).message)
       setReady(true)
     } finally {
       setGuestBusy(false)
     }
+  }
+
+  // An account's username, or a guest (D41). A confirmed account that hasn't chosen a
+  // username yet sees the last sign-up step first.
+  async function loadAccount(user: User) {
+    if (user.is_anonymous) {
+      setAccount(null)
+      return
+    }
+    if (pendingEmail) {
+      writePending(null)
+      setPendingEmail(null)
+    }
+    let username: string | null = null
+    try {
+      username = await fetchMyUsername()
+    } catch {
+      // shown as "choose a username"; saving it checks again
+    }
+    // Email accounts set a password at the last step; a Google login (step 3) has none.
+    setAccount({ username, needsPassword: !user.identities?.some((i) => i.provider === 'google') })
+  }
+
+  // Sign-up, step 1 (D41): a phone with no login becomes a guest first (after the
+  // human check, D25); then the guest login asks for the confirmation email.
+  async function startSignUp(email: string) {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession()
+    let user = session?.user ?? null
+    if (!user) {
+      const captchaToken = await humanCheckToken(captchaRef.current!)
+      const { data, error } = await supabase.auth.signInAnonymously({ options: { captchaToken } })
+      if (error) throw error
+      user = data.user!
+    }
+    await requestSignUp(email)
+    writePending(email)
+    setPendingEmail(email)
+    setSignUpForm(false)
+    setAuthError(null)
+    if (!userId) await enter(user)
   }
 
   // Follow the login if it changes after start-up. Tabs of one browser share a
@@ -174,6 +244,43 @@ function App() {
   // — players, dealing, ended — keeps the centred shell.
   // The redesign's screens (DECISIONS D27, stage 2) own the whole screen, in their
   // own skin: the start, the GM's setup walk-through, and a player's phone during it.
+  // Sign-up (D41): the email; the inbox until the link is tapped; then password and username.
+  if (ready && signUpForm) {
+    return (
+      <SignUpEmail
+        initial={pendingEmail ?? ''}
+        onSubmit={startSignUp}
+        onBack={() => setSignUpForm(false)}
+        backTo={pendingEmail ? 'the inbox step' : userId ? 'Your games' : 'the start'}
+        captchaRef={captchaRef}
+      />
+    )
+  }
+  if (ready && userId && !account && pendingEmail && !game) {
+    return (
+      <Inbox
+        email={pendingEmail}
+        initialNote={authError}
+        onConfirmed={async () => {
+          const { data } = await supabase.auth.getUser()
+          if (data.user) await loadAccount(data.user)
+        }}
+        onOtherEmail={() => setSignUpForm(true)}
+        onLater={() => {
+          writePending(null)
+          setPendingEmail(null)
+        }}
+      />
+    )
+  }
+  if (ready && userId && account && account.username === null && !game) {
+    return (
+      <FinishAccount
+        needsPassword={account.needsPassword}
+        onDone={(username) => setAccount({ ...account, username })}
+      />
+    )
+  }
   // No login yet: how do you want to play? (D41)
   if (ready && !userId) {
     return (
@@ -182,6 +289,7 @@ function App() {
         busy={guestBusy}
         error={authError}
         onGuest={playAsGuest}
+        onSignUp={() => setSignUpForm(true)}
         captchaRef={captchaRef}
       />
     )
@@ -189,6 +297,7 @@ function App() {
   if (ready && !game) {
     return (
       <Home
+        username={account?.username ?? null}
         myGames={myGames}
         roles={roles}
         onOpen={openMyGame}
