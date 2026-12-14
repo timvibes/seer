@@ -19,9 +19,15 @@ const settings = {
   ].join(','),
   // Links in emails work for 24 hours (Tim, accounts plan decision 3).
   mailer_otp_exp: 86400,
-  // Sign-up turns a guest login into an account by adding an email, so Supabase sends
-  // its "change email" message; its standard text ("from … to …") reads oddly for a
-  // guest with no email yet.
+  // The app asks for at least 8 characters; the server agrees.
+  password_min_length: 8,
+}
+
+// Our own email text. Supabase allows it only with our own email sender, which comes in
+// step 4 (D41). Sign-up turns a guest login into an account by adding an email, so
+// Supabase sends its "change email" message, whose standard text ("from … to …")
+// reads oddly for a guest with no email yet.
+export const emailTexts = {
   mailer_subjects_email_change: 'Confirm your email for Double Werewolf',
   mailer_templates_email_change_content: [
     '<h2>Confirm your email</h2>',
