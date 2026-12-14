@@ -206,11 +206,19 @@ export function Home({ username, myGames, roles, onOpen, onQuit, onEnter, onEnd 
   }
 
   // The start (D40): Your games, then join with a code or start a new game. With no
-  // games yet, the title fills the space instead.
+  // games yet, the title fills the space instead. The top line says who you are: your
+  // username, or a guest (Tim, 14 Dec: "I don't know if I'm logged in").
   const any = (myGames?.length ?? 0) > 0
   return (
     <Screen
-      top={any ? <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Double Werewolf</p> : undefined}
+      top={
+        <div data-testid="home-who">
+          <PlayerBar
+            name={username ?? 'Guest'}
+            sub={username ? 'Double Werewolf · your account' : 'Double Werewolf · games stay on this phone'}
+          />
+        </div>
+      }
       thumb={
         <>
           <MainButton testid="home-join" onClick={() => setMode('code')}>

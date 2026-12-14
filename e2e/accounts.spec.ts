@@ -109,6 +109,10 @@ test.describe('sign-up in the app', () => {
 
     // A taken name (any capitals) is flagged, with free ones offered.
     await page.getByTestId('finish-password').fill('a-good-password')
+    // A broken name says what's wrong at once.
+    await page.getByTestId('finish-username').fill('anna m')
+    await expect(page.getByTestId('username-problem')).toContainText('No spaces')
+    await expect(page.getByTestId('finish-save')).toBeDisabled()
     await page.getByTestId('finish-username').fill(taken.toUpperCase())
     await expect(page.getByTestId('username-taken')).toBeVisible()
     await expect(page.getByTestId('finish-save')).toBeDisabled()
@@ -118,6 +122,8 @@ test.describe('sign-up in the app', () => {
     await expect(page.getByTestId('username-free')).toBeVisible()
     await page.getByTestId('finish-save').click()
     await expect(page.getByTestId('home-join')).toBeVisible()
+    await expect(page.getByTestId('home-who')).toContainText(name)
+    await expect(page.getByTestId('home-who')).toContainText('your account')
 
     // Joining by QR: no name to type; the seat carries the username.
     const gm = await openPhone(browser)

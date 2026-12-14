@@ -27,6 +27,18 @@ const field = (label: string, input: ReactNode, note?: ReactNode) => (
 )
 const inputCls = 'h-14 rounded-md border border-soft bg-surface px-3.5 text-xl text-ink'
 const submitCls = 'h-[var(--kit-main-h)] rounded bg-ink px-3 text-[19px] font-bold text-ground disabled:opacity-40'
+const warnCls = 'text-[15px] text-ember'
+const badField = 'border-ember'
+
+// What's wrong with a username, in words, before asking the server (Tim, 14 Dec: a
+// greyed-out Done didn't say the space was the problem).
+function nameProblem(n: string): string | null {
+  if (/\s/.test(n)) return 'No spaces: use a dot or underscore instead, like anna.m'
+  if (/[^A-Za-z0-9._]/.test(n)) return 'Only letters, numbers, dots and underscores'
+  if (n.length < 3) return 'Too short: at least 3 characters'
+  return null
+}
+
 const step = (n: number) => <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Sign up · step {n} of 3</p>
 
 // Step 1: the email. The parent creates the guest login if there's none yet, then asks
@@ -196,12 +208,14 @@ export function FinishAccount({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // Check the name a moment after typing stops; offer free names when it's taken.
+  // A broken name says why at once; a well-formed one is checked with the server a
+  // moment after typing stops, with free names offered when it's taken.
+  const problem = name ? nameProblem(name) : null
   useEffect(() => {
-    const n = name.trim()
+    const n = name
     setCheck(null)
     setTips([])
-    if (!n) return
+    if (!n || nameProblem(n)) return
     let live = true
     const t = setTimeout(async () => {
       try {
@@ -223,7 +237,8 @@ export function FinishAccount({
   }, [name])
 
   const pwOk = !needsPassword || password.length >= 8
-  const canSave = pwOk && check === 'free' && !busy
+  const pwShort = needsPassword && password.length > 0 && password.length < 8
+  const canSave = pwOk && !problem && check === 'free' && !busy
 
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -238,14 +253,18 @@ export function FinishAccount({
     }
   }
 
-  const nameNote =
-    check === 'taken' ? (
-      <span data-testid="username-taken" className="text-[15px] text-ink">
-        That name is taken.
-      </span>
-    ) : check === 'invalid' ? (
-      <span className="text-[15px] text-soft">3 to 20 letters, numbers, dots or underscores. No spaces.</span>
-    ) : check === 'free' ? (
+  const nameBad = !!problem || check === 'taken' || check === 'invalid'
+  const nameNote = problem ? (
+    <span data-testid="username-problem" className={warnCls}>
+      {problem}
+    </span>
+  ) : check === 'taken' ? (
+    <span data-testid="username-taken" className={warnCls}>
+      That name is taken.{tips.length > 0 && ' Try one of these:'}
+    </span>
+  ) : check === 'invalid' ? (
+    <span className={warnCls}>3 to 20 letters, numbers, dots or underscores. No spaces.</span>
+  ) : check === 'free' ? (
       <span data-testid="username-free" className="text-[15px] text-soft">
         ✓ Free
       </span>
@@ -274,9 +293,15 @@ export function FinishAccount({
                 value={password}
                 onChange={(e) => setPw(e.target.value)}
                 autoComplete="new-password"
-                className={inputCls}
+                className={`${inputCls} ${pwShort ? badField : ''}`}
               />,
-              <span className="text-[15px] text-muted">At least 8 characters.</span>,
+              pwShort ? (
+                <span className={warnCls}>
+                  At least 8 characters ({8 - password.length} more)
+                </span>
+              ) : (
+                <span className="text-[15px] text-muted">At least 8 characters.</span>
+              ),
             )}
           {field(
             'Choose your username',
@@ -287,7 +312,8 @@ export function FinishAccount({
               maxLength={20}
               autoComplete="username"
               autoCapitalize="off"
-              className={inputCls}
+              aria-invalid={nameBad}
+              className={`${inputCls} ${nameBad ? badField : ''}`}
             />,
             nameNote,
           )}
