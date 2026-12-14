@@ -47,7 +47,6 @@ test('Your games: a player leaves a lobby from the list, the GM ends a game from
 test('a player quits a running game from the menu (D41)', async ({ browser }) => {
   const { phoneOf, cast: c } = await playTable(browser, 6, 'standard', (deal) => ({ quitter: deal[0] }), () => [])
   const me = phoneOf(c.quitter.name)
-  const code = await me.evaluate(() => '')
 
   // The menu names both ways out the same way as everywhere else.
   await me.getByRole('button', { name: 'Menu' }).click()
