@@ -34,6 +34,15 @@ Step 2 of the accounts plan (claude.ai project doc `accounts-and-login-plan.md`)
 - The automated tests and the "Join test players" run tap Play as guest on a fresh phone.
 - The human check stays on guest logins for now; sign-up, log in and password reset get it in step 4, when live turns it on for them.
 
+**Piece 3 (built, for Tim's test): sign up with email.**
+- Welcome → **Sign up with email** → *Your email* (step 1 of 3). A phone with no login becomes a guest first (human check as for Play as guest), then asks Supabase for the confirmation email: the link leads back to the same app (preview or live) and works 24 hours.
+- *Check your inbox* (step 2): Send it again, Use a different email, Back to Your games (stays a guest). It **moves on by itself**: every 4 seconds it refreshes the login, so tapping the link on another phone or in the mail app's browser also works. The email it waits on is kept across reloads (in the browser's storage) until confirmed.
+- *Email confirmed* (step 3): choose a password (at least 8 characters; the server agrees) and a username, checked as you type ("✓ Free" / "That name is taken" with up to three free ones to tap). Then Your games. A confirmed account without a username always lands here first.
+- **Joining as an account:** no name to type — "Join room KXRTQM · You join as anna" — the server uses the username anyway (piece 1).
+- **An expired or used link** comes back with an error in the address; Welcome or the inbox screen says "That link has expired or was already used. Send a new one."
+- **Email wording:** Supabase sends its "confirm your new email address" message, since a guest *adds* an email. Our own text is ready in `scripts/auth-config.mjs` but Supabase allows custom text only with our own email sender, so it comes with step 4.
+- Tested: `e2e/accounts.spec.ts` walks Welcome → email → inbox → (confirmed with the admin key, standing in for the email, which the test project can't send to made-up addresses) → password and username, a taken name in other capitals with a tip tapped → Your games → joining by QR as the username.
+
 **The two ways out of a game (Tim, 14 Dec):** "Leave for now" and "Leave the game" sat side by side meaning opposite things. Now, in every menu:
 - **Back to Your games**: your seat stays; tap the game in the list to come back. The GM's menus say the same ("the game waits for you in the list").
 - **Quit this game**: the same words as the start screen's ⋯ sheet, the same confirm ("Quit this game?"). In a lobby your seat opens up; in a running game your cards are removed, with the red button (D40). It's now also in the **running game's player menu**, not only on the start screen. During the deal there's only Back to Your games.
