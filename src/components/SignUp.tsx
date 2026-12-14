@@ -143,7 +143,7 @@ export function Inbox({
     setNote(null)
     try {
       await resendSignUp(email)
-      setNote('Sent again. It can take a minute.')
+      setNote('Sent again: use the newest email, the older link no longer works. It can take a minute.')
     } catch (e) {
       setNote((e as Error).message)
     } finally {

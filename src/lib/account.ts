@@ -12,6 +12,8 @@ function friendly(e: { message: string; code?: string }): Error {
   const m = e.message
   if (e.code === 'email_exists' || /already been registered/i.test(m))
     return new Error('There’s already an account with this email. Log in instead.')
+  if (/only request this after (\d+) seconds/i.test(m))
+    return new Error(`You can send another in ${m.match(/after (\d+) seconds/i)![1]} seconds.`)
   if (e.code === 'over_email_send_rate_limit' || /rate limit/i.test(m))
     return new Error('Too many emails just now. Wait a little, then try again.')
   if (/not authorized/i.test(m)) return new Error('This test version can only send emails to the team’s own addresses.')
@@ -25,9 +27,11 @@ export async function requestSignUp(email: string): Promise<void> {
   if (error) throw friendly(error)
 }
 
+// Send it again = ask again: Supabase's own "resend" looks the login up by its current
+// email, which a guest doesn't have yet, and then quietly sends nothing (Tim's test,
+// 14 Dec). Asking again sends a fresh link; the older one stops working.
 export async function resendSignUp(email: string): Promise<void> {
-  const { error } = await supabase.auth.resend({ type: 'email_change', email: email.trim(), options: { emailRedirectTo: back() } })
-  if (error) throw friendly(error)
+  await requestSignUp(email)
 }
 
 // Has the link been tapped, maybe on another phone or browser? A fresh login says so.
