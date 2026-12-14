@@ -434,7 +434,7 @@ export function NightConsole({
               )}
               <SheetItem title="House rules" sub="The rules this game uses" onClick={() => setMenu('rules')} />
               <SheetItem title="End the game" sub="For everyone: then every card is shown" onClick={() => setMenu('end')} />
-              <SheetItem title="Leave for now" sub="The game waits for you on the start screen" onClick={onLeave} />
+              <SheetItem title="Back to Your games" sub="The game waits for you in the list" onClick={onLeave} />
             </>
           )}
           {menu === 'players' && (

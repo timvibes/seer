@@ -50,7 +50,7 @@ test('rejoining a running game under another name says who you already are', asy
   await expect(anna.getByTestId('player-night')).toBeVisible()
 
   await anna.getByRole('button', { name: 'Menu' }).click()
-  await anna.getByText('Leave for now').click()
+  await anna.getByText('Back to Your games').click()
   await anna.getByTestId('home-join').click()
   await anna.getByTestId('join-code').fill(code)
   await anna.getByTestId('join-next').click()

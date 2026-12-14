@@ -42,6 +42,7 @@ type Props = {
   roles: RoleMap
   userId: string | null
   onLeave: () => void
+  onQuit: () => Promise<void>
 }
 
 // A player's current card state, derived from their (up to two) card rows.
@@ -87,7 +88,7 @@ function PhaseBanner({ label }: { label: string | null }) {
 // speaking round) that lands in the free `hub`, from which the GM runs the vote.
 type DayStage = 'speaking' | 'vote' | 'hub'
 
-export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
+export function PlayView({ game, isHost, roles, userId, onLeave, onQuit }: Props) {
   const [cards, setCards] = useState<Card[]>([])
   // Card refetches can overlap (realtime + wake); only the newest answer applies.
   const [cardFetch] = useState(makeLatest)
@@ -274,6 +275,7 @@ export function PlayView({ game, isHost, roles, userId, onLeave }: Props) {
         reveal={phoneReveal.text}
         onHideReveal={phoneReveal.hide}
         onLeave={onLeave}
+        onQuit={onQuit}
       />
     )
   }

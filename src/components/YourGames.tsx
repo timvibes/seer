@@ -162,7 +162,7 @@ function GameSheet({
               </button>
             ) : (
               <MainButton testid="quit-confirm" onClick={() => act(() => onQuit(g))}>
-                Leave the game
+                Quit the game
               </MainButton>
             )}
             <AltButton onClick={() => setConfirm(false)}>Stay in the game</AltButton>

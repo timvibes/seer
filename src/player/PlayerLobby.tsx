@@ -30,7 +30,7 @@ export function PlayerLobby({
   roles: RoleMap
   userId: string | null
   onLeave: () => void
-  onQuit: () => void
+  onQuit: () => Promise<void>
 }) {
   useSkin(skinFor(game.scenario))
   const [players, setPlayers] = useState<Player[]>([])
@@ -153,8 +153,8 @@ export function PlayerLobby({
             <>
               {game.deck && <SheetItem title="Roles in this game" sub="Every card and what it does" onClick={() => setMenu('roles')} />}
               {published && <SheetItem title="House rules" sub="Timers and special rules" onClick={() => setMenu('rules')} />}
-              <SheetItem title="Leave for now" sub="Keep your seat: rejoin from the home screen" onClick={onLeave} />
-              <SheetItem title="Leave the game" sub="Give up your seat (only before the cards are dealt)" onClick={() => setMenu('leave')} />
+              <SheetItem title="Back to Your games" sub="Your seat stays: tap the game in the list to come back" onClick={onLeave} />
+              <SheetItem title="Quit this game" sub="Your seat opens up for someone else" onClick={() => setMenu('leave')} />
             </>
           )}
           {menu === 'roles' && game.deck && <RolesInGame deck={game.deck} roles={roles} onClose={() => setMenu(null)} />}
@@ -164,10 +164,18 @@ export function PlayerLobby({
             </SheetPanel>
           )}
           {menu === 'leave' && (
-            <SheetPanel title="Leave the game?" onClose={() => setMenu(null)}>
-              <p className="m-0">You give up your seat. To play, you’d have to join again before the cards are dealt.</p>
-              <ArmButton armed="Tap again: give up my seat" onConfirm={onQuit}>
-                Leave the game
+            <SheetPanel title="Quit this game?" onClose={() => setMenu(null)}>
+              <p className="m-0">Your seat opens up again for someone else. To play, you’d have to join again before the cards are dealt.</p>
+              <ArmButton
+                armed="Tap again: give up my seat"
+                onConfirm={() =>
+                  onQuit().catch((e) => {
+                    setMenu(null)
+                    setError((e as Error).message)
+                  })
+                }
+              >
+                Quit the game
               </ArmButton>
             </SheetPanel>
           )}

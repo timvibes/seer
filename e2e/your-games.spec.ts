@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { NAMES, closePhones, createGame, join, openPhone } from './support/table.ts'
+import { NAMES, closePhones, createGame, join, openPhone, playTable } from './support/table.ts'
 
 // Your games on the start screen (DECISIONS D40): the app lists the games you're in
 // instead of jumping into one; a row's ⋯ lets a player quit and the GM end a game.
@@ -42,4 +42,22 @@ test('Your games: a player leaves a lobby from the list, the GM ends a game from
     await expect(row).toHaveCount(0)
     await expect(gm.getByTestId('my-game-done').first()).toBeVisible()
   })
+})
+
+test('a player quits a running game from the menu (D41)', async ({ browser }) => {
+  const { phoneOf, cast: c } = await playTable(browser, 6, 'standard', (deal) => ({ quitter: deal[0] }), () => [])
+  const me = phoneOf(c.quitter.name)
+  const code = await me.evaluate(() => '')
+
+  // The menu names both ways out the same way as everywhere else.
+  await me.getByRole('button', { name: 'Menu' }).click()
+  await expect(me.getByRole('button', { name: /^Back to Your games/ })).toBeVisible()
+  await me.getByRole('button', { name: /^Quit this game/ }).click()
+  await expect(me.getByRole('heading', { name: 'Quit this game?' })).toBeVisible()
+  await expect(me.getByText('You’re out for good and can’t rejoin.')).toBeVisible()
+  await me.getByTestId('quit-confirm').click()
+
+  // Out of the game, back on the start screen, and the game isn't in the list.
+  await expect(me.getByTestId('home-join')).toBeVisible()
+  await expect(me.getByTestId('my-game')).toHaveCount(0)
 })

@@ -121,14 +121,11 @@ function App() {
     setMyGames(await fetchMyGames())
   }
 
-  // Player quits the current game for good (removes their seat), then goes home.
+  // Player quits the current game for good, then goes home: in a lobby the seat opens
+  // up, in a running game their cards are removed (D40). A failure stays on the screen.
   async function quitCurrentGame() {
     if (!game) return
-    try {
-      await quitGame(game.id)
-    } catch {
-      // non-fatal
-    }
+    await quitGame(game.id)
     leave()
   }
 
@@ -240,6 +237,7 @@ function App() {
           roles={roles}
           userId={userId}
           onLeave={leave}
+          onQuit={quitCurrentGame}
         />
       )}
 
