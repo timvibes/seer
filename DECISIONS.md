@@ -34,6 +34,10 @@ Step 2 of the accounts plan (claude.ai project doc `accounts-and-login-plan.md`)
 - The automated tests and the "Join test players" run tap Play as guest on a fresh phone.
 - The human check stays on guest logins for now; sign-up, log in and password reset get it in step 4, when live turns it on for them.
 
+**The two ways out of a game (Tim, 14 Dec):** "Leave for now" and "Leave the game" sat side by side meaning opposite things. Now, in every menu:
+- **Back to Your games**: your seat stays; tap the game in the list to come back. The GM's menus say the same ("the game waits for you in the list").
+- **Quit this game**: the same words as the start screen's ⋯ sheet, the same confirm ("Quit this game?"). In a lobby your seat opens up; in a running game your cards are removed, with the red button (D40). It's now also in the **running game's player menu**, not only on the start screen. During the deal there's only Back to Your games.
+
 ---
 
 ## D40 — Your games on the start screen; quitting; idle games end after 24 h ✅
