@@ -19,12 +19,23 @@ const settings = {
   ].join(','),
   // Links in emails work for 24 hours (Tim, accounts plan decision 3).
   mailer_otp_exp: 86400,
+  // Sign-up turns a guest login into an account by adding an email, so Supabase sends
+  // its "change email" message; its standard text ("from … to …") reads oddly for a
+  // guest with no email yet.
+  mailer_subjects_email_change: 'Confirm your email for Double Werewolf',
+  mailer_templates_email_change_content: [
+    '<h2>Confirm your email</h2>',
+    '<p>Tap the link to finish signing up for Double Werewolf. It works for 24 hours.</p>',
+    '<p><a href="{{ .ConfirmationURL }}">Confirm my email</a></p>',
+    '<p>If you didn’t sign up, you can ignore this email.</p>',
+  ].join('\n'),
 }
 
 const shown = [
   'site_url',
   'uri_allow_list',
   'mailer_otp_exp',
+  'mailer_subjects_email_change',
   'mailer_autoconfirm',
   'external_email_enabled',
   'external_anonymous_users_enabled',
