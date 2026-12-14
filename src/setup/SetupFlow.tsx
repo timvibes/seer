@@ -724,7 +724,7 @@ export function SetupFlow({ game, roles, onLeave }: { game: Game; roles: RoleMap
               setMenu(false)
             }}
           />
-          <SheetItem title="Leave for now" sub="The game stays open: rejoin it from the home screen" onClick={onLeave} />
+          <SheetItem title="Back to Your games" sub="The game stays open: tap it in the list to come back" onClick={onLeave} />
         </Sheet>
       )}
     </>

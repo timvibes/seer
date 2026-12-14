@@ -168,7 +168,7 @@ export function PlayerCards({
             <>
               {game.deck && <SheetItem title="Roles in this game" sub="Every card and what it does" onClick={() => setMenu('roles')} />}
               <SheetItem title="House rules" sub="Timers and special rules" onClick={() => setMenu('rules')} />
-              <SheetItem title="Leave for now" sub="Keep your seat: rejoin from the home screen" onClick={onLeave} />
+              <SheetItem title="Back to Your games" sub="Your seat stays: tap the game in the list to come back" onClick={onLeave} />
             </>
           )}
           {menu === 'rules' && (

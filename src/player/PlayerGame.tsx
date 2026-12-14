@@ -1,6 +1,6 @@
 import { useEffect, useState, type PointerEvent, type MouseEvent } from 'react'
 import { Screen, PlayerBar } from '../kit/Screen'
-import { AltButton } from '../kit/Buttons'
+import { AltButton, MainButton } from '../kit/Buttons'
 import { Sheet, SheetItem, SheetPanel } from '../kit/Sheet'
 import { RoleArt } from '../kit/RoleArt'
 import { useSkin, skinFor } from '../kit/skin'
@@ -30,6 +30,7 @@ export function PlayerGame({
   reveal,
   onHideReveal,
   onLeave,
+  onQuit,
 }: {
   game: Game
   players: Player[]
@@ -39,9 +40,11 @@ export function PlayerGame({
   reveal: string | null
   onHideReveal: () => void
   onLeave: () => void
+  onQuit: () => Promise<void>
 }) {
   useSkin(skinFor(game.scenario))
-  const [menu, setMenu] = useState<null | 'root' | 'roles' | 'rules'>(null)
+  const [menu, setMenu] = useState<null | 'root' | 'roles' | 'rules' | 'quit'>(null)
+  const [quitError, setQuitError] = useState<string | null>(null)
   const [lock, setLock] = useState<Lock>('closed')
   const night = game.phase_kind === 'night'
   const n = game.phase_number ?? 1
@@ -120,8 +123,31 @@ export function PlayerGame({
         <>
           {game.deck && <SheetItem title="Roles in this game" sub="Every card and what it does" onClick={() => setMenu('roles')} />}
           <SheetItem title="House rules" sub="Timers and special rules" onClick={() => setMenu('rules')} />
-          <SheetItem title="Leave for now" sub="Keep your seat: rejoin from the home screen" onClick={onLeave} />
+          <SheetItem title="Back to Your games" sub="Your seat stays: tap the game in the list to come back" onClick={onLeave} />
+          <SheetItem title="Quit this game" sub="Your cards are removed, for good" onClick={() => setMenu('quit')} />
         </>
+      )}
+      {/* Quitting mid-game (D40): the same words as the start screen's ⋯ sheet (D41). */}
+      {menu === 'quit' && (
+        <SheetPanel title="Quit this game?" onClose={() => setMenu(null)}>
+          <ul className="m-0 flex flex-col gap-1 pl-5 text-soft">
+            <li>You’re out for good and can’t rejoin.</li>
+            <li>Your cards still in play are removed. Nothing triggers: no shot, no link.</li>
+            <li>The Game Master sees that your seat left.</li>
+          </ul>
+          {quitError && <p className="m-0 text-ink">{quitError}</p>}
+          <MainButton
+            kill
+            testid="quit-confirm"
+            onClick={() => {
+              setQuitError(null)
+              onQuit().catch((e) => setQuitError((e as Error).message))
+            }}
+          >
+            Quit the game
+          </MainButton>
+          <AltButton onClick={() => setMenu(null)}>Stay in the game</AltButton>
+        </SheetPanel>
       )}
       {menu === 'rules' && (
         <SheetPanel title="House rules" onClose={() => setMenu(null)}>
