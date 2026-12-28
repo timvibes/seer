@@ -127,7 +127,10 @@ export function SignUpEmail({
           </>
         }
       >
-        {title('Your email')}
+        {title('Create an account')}
+        {/* Google first, above the email field: on a phone the keyboard covered it (Tim, 28 Dec). */}
+        <GoogleButton testid="signup-google" onClick={onGoogle} />
+        <p className="m-0 text-center text-muted">or use your email</p>
         <p className="m-0 text-soft">
           We’ll send a link to confirm it. Then you choose a password and the name other players see.
         </p>
@@ -140,7 +143,6 @@ export function SignUpEmail({
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
             autoCapitalize="off"
-            autoFocus
             className={inputCls}
           />,
         )}
@@ -149,8 +151,6 @@ export function SignUpEmail({
             {error}
           </p>
         )}
-        <p className="m-0 text-center text-muted">or</p>
-        <GoogleButton testid="signup-google" onClick={onGoogle} />
         {captchaRef && <div ref={captchaRef} />}
       </Screen>
     </form>
@@ -609,6 +609,8 @@ export function LogIn({
             will be gone from this phone.
           </p>
         )}
+        <GoogleButton testid="login-google" onClick={onGoogle} />
+        <p className="m-0 text-center text-muted">or with your email</p>
         {field(
           'Email',
           <input
@@ -618,7 +620,6 @@ export function LogIn({
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
             autoCapitalize="off"
-            autoFocus
             className={inputCls}
           />,
         )}
@@ -646,8 +647,6 @@ export function LogIn({
         >
           Forgot your password?
         </button>
-        <p className="m-0 text-center text-muted">or</p>
-        <GoogleButton testid="login-google" onClick={onGoogle} />
       </Screen>
     </form>
   )
