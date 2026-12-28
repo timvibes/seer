@@ -7,10 +7,6 @@ import { next } from '@vercel/functions'
 // The browser asks with its own login box; any username works.
 export default function middleware(request: Request) {
   const password = process.env.SITE_PASSWORD
-  // Temporary probe (D42): does the check run, and does it see the setting? Never shows it.
-  if (new URL(request.url).pathname === '/__gate') {
-    return new Response(`gate runs; password set: ${password ? 'yes' : 'no'}`, { headers: { 'cache-control': 'no-store' } })
-  }
   if (!password) return next()
   const auth = request.headers.get('authorization') ?? ''
   if (auth.startsWith('Basic ')) {

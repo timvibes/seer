@@ -14,6 +14,8 @@ any architectural choice so you don't contradict or relitigate something already
 
 **How:** `middleware.ts` (Vercel Routing Middleware) runs on Vercel's server before anything is sent, the app's code included. It asks with the browser's own login box (HTTP Basic auth); any username works, only the password counts. The password is the Vercel environment variable `SITE_PASSWORD`, set by Tim for **Production only**, so previews (test database) stay open. The repo is public, so the password is never in the code; with the variable absent nothing is locked. Supabase isn't affected (phones talk to it directly), so this hides the app, not the database, which the existing login rules already protect.
 
+**Setting it up (28 Dec):** Tim first added the variable on Vercel's team-wide **Shared** tab, which reaches only the projects it's linked to; after linking it to the double-werewolf project and a fresh deploy, the site asked for the password (checked from outside: "Double Werewolf isn't open yet."). A Vercel setting takes effect only with the next deploy.
+
 **Remove it** when accounts go live with the privacy page (step 4), by deleting the variable in Vercel; the file can stay or go.
 
 ---
