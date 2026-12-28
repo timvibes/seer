@@ -16,8 +16,8 @@ import type { RoleMap } from './lib/roles'
 import type { MyGame } from './types'
 import { Home } from './components/Home'
 import { Welcome } from './components/Welcome'
-import { SignUpEmail, Inbox, FinishAccount, LogIn } from './components/SignUp'
-import { requestSignUp, fetchMyUsername, takeLinkError, logOut } from './lib/account'
+import { SignUpEmail, Inbox, FinishAccount, LogIn, ForgotPassword, NewPassword, ChangeUsername } from './components/SignUp'
+import { requestSignUp, fetchMyUsername, takeLinkError, logOut, cameFromPasswordReset } from './lib/account'
 import type { User } from '@supabase/supabase-js'
 import { testerName } from './lib/tester'
 import { PlayView } from './components/PlayView'
@@ -58,6 +58,10 @@ function App() {
   const [pendingEmail, setPendingEmail] = useState<string | null>(readPending)
   const [signUpForm, setSignUpForm] = useState(false)
   const [logInForm, setLogInForm] = useState(false)
+  const [forgotForm, setForgotForm] = useState(false)
+  const [changeName, setChangeName] = useState(false)
+  // Opened from a forgot-password link: choose the new password first (D41).
+  const [resetting, setResetting] = useState(cameFromPasswordReset)
   const [guestBusy, setGuestBusy] = useState(false)
   const [userId, setUserId] = useState<string | null>(null)
   const [game, setGame] = useState<Game | null>(null)
@@ -256,11 +260,31 @@ function App() {
   // — players, dealing, ended — keeps the centred shell.
   // The redesign's screens (DECISIONS D27, stage 2) own the whole screen, in their
   // own skin: the start, the GM's setup walk-through, and a player's phone during it.
+  // Forgot password (D41): the link logged you in; choose the new password first.
+  if (ready && userId && resetting) {
+    return <NewPassword onDone={() => setResetting(false)} />
+  }
+  if (ready && forgotForm) {
+    return <ForgotPassword onBack={() => setForgotForm(false)} />
+  }
+  if (ready && changeName && account?.username) {
+    return (
+      <ChangeUsername
+        current={account.username}
+        onDone={(username) => {
+          setAccount({ ...account, username })
+          setChangeName(false)
+        }}
+        onBack={() => setChangeName(false)}
+      />
+    )
+  }
   // Log in (D41): replaces a guest login, if any.
   if (ready && logInForm) {
     return (
       <LogIn
         guestGames={userId && !account ? (myGames ?? []).filter((g) => g.status !== 'ended').length : 0}
+        onForgot={() => setForgotForm(true)}
         onDone={async (user) => {
           writePending(null)
           setPendingEmail(null)
@@ -331,6 +355,7 @@ function App() {
         onSignUp={() => setSignUpForm(true)}
         onLogIn={() => setLogInForm(true)}
         onLogOut={logOutNow}
+        onChangeName={() => setChangeName(true)}
         myGames={myGames}
         roles={roles}
         onOpen={openMyGame}

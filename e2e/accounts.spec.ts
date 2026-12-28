@@ -171,4 +171,54 @@ test.describe('sign-up in the app', () => {
     await page.getByTestId('login-submit').click()
     await expect(page.getByTestId('home-who')).toContainText(name)
   })
+
+  test('forgot password: email → link → new password; change username', async ({ browser }) => {
+    const { client, email } = await account()
+    const name = unique()
+    await client.rpc('set_username', { p_name: name })
+
+    const page = await openPhone(browser)
+    await page.goto('/')
+    await page.getByTestId('welcome-login').click()
+    await page.getByTestId('login-forgot').click()
+    await page.getByTestId('forgot-email').fill(email)
+    // The test project only emails the team; stand in for Supabase's "sent" answer.
+    await page.route('**/auth/v1/recover**', (route) => route.fulfill({ json: {} }))
+    await page.getByTestId('forgot-send').click()
+    await expect(page.getByTestId('forgot-sent')).toContainText(email)
+
+    // The emailed link, made with the admin key, opens "Choose a new password".
+    const { data, error } = await admin().auth.admin.generateLink({
+      type: 'recovery',
+      email,
+      options: { redirectTo: new URL(page.url()).origin },
+    })
+    if (error) throw error
+    await page.goto(data.properties.action_link)
+    await expect(page.getByTestId('new-password-screen')).toBeVisible()
+    await page.getByTestId('new-password').fill('short')
+    await expect(page.getByTestId('new-password-save')).toBeDisabled()
+    await page.getByTestId('new-password').fill('a-brand-new-password')
+    await page.getByTestId('new-password-save').click()
+    await expect(page.getByTestId('home-who')).toContainText(name)
+
+    // Change username from the menu; the old name is free again.
+    const newer = unique()
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.getByRole('button', { name: /^Change username/ }).click()
+    await page.getByTestId('change-username').fill(newer)
+    await expect(page.getByTestId('username-free')).toBeVisible()
+    await page.getByTestId('change-save').click()
+    await expect(page.getByTestId('home-who')).toContainText(newer)
+    expect((await (await phone()).rpc('check_username', { p_name: name })).data).toBe('free') // asked by someone else
+
+    // The new password works.
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.getByRole('button', { name: /^Log out/ }).click()
+    await page.getByTestId('welcome-login').click()
+    await page.getByTestId('login-email').fill(email)
+    await page.getByTestId('login-password').fill('a-brand-new-password')
+    await page.getByTestId('login-submit').click()
+    await expect(page.getByTestId('home-who')).toContainText(newer)
+  })
 })

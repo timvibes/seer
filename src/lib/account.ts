@@ -56,6 +56,16 @@ export async function logOut(): Promise<void> {
   if (error) throw error
 }
 
+// Forgot password: email a link that logs in and opens "Choose a new password".
+export async function requestPasswordReset(email: string): Promise<void> {
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: back() })
+  if (error) throw friendly(error)
+}
+
+// Opened from a forgot-password link? Read once at start-up, before Supabase tidies the
+// address (the link's login arrives with type=recovery in the # part).
+export const cameFromPasswordReset = new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery'
+
 export async function setPassword(password: string): Promise<void> {
   const { error } = await supabase.auth.updateUser({ password })
   if (error) throw friendly(error)

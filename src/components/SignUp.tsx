@@ -9,6 +9,7 @@ import {
   resendSignUp,
   setPassword,
   setUsername,
+  requestPasswordReset,
   signUpConfirmed,
   suggestUsernames,
   type NameCheck,
@@ -41,6 +42,7 @@ function nameProblem(n: string): string | null {
   return null
 }
 
+const label = <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Double Werewolf</p>
 const step = (n: number) => <p className="m-0 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Sign up · step {n} of 3</p>
 
 // Step 1: the email. The parent creates the guest login if there's none yet, then asks
@@ -195,24 +197,15 @@ export function Inbox({
 
 // Step 3: the email is confirmed; choose a password (email accounts) and a username.
 // The app checks the name as you type and offers free ones if it's taken.
-export function FinishAccount({
-  needsPassword,
-  onDone,
-}: {
-  needsPassword: boolean
-  onDone: (username: string) => void
-}) {
-  useSkin('house')
-  const [password, setPw] = useState('')
+// The username field with its live checks, shared by sign-up and Change username: a
+// broken name says why at once (Tim, 14 Dec); a well-formed one is checked with the
+// server a moment after typing stops, with free names offered when it's taken.
+function useUsernameField(label: string, testid: string) {
   const [name, setName] = useState('')
   const [check, setCheck] = useState<NameCheck | null>(null)
   const [tips, setTips] = useState<string[]>([])
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  // A broken name says why at once; a well-formed one is checked with the server a
-  // moment after typing stops, with free names offered when it's taken.
   const problem = name ? nameProblem(name) : null
+
   useEffect(() => {
     const n = name
     setCheck(null)
@@ -238,25 +231,8 @@ export function FinishAccount({
     }
   }, [name])
 
-  const pwOk = !needsPassword || password.length >= 8
-  const pwShort = needsPassword && password.length > 0 && password.length < 8
-  const canSave = pwOk && !problem && check === 'free' && !busy
-
-  async function save(e: FormEvent) {
-    e.preventDefault()
-    setBusy(true)
-    setError(null)
-    try {
-      if (needsPassword) await setPassword(password)
-      onDone(await setUsername(name.trim()))
-    } catch (err) {
-      setError((err as Error).message)
-      setBusy(false)
-    }
-  }
-
-  const nameBad = !!problem || check === 'taken' || check === 'invalid'
-  const nameNote = problem ? (
+  const bad = !!problem || check === 'taken' || check === 'invalid'
+  const note = problem ? (
     <span data-testid="username-problem" className={warnCls}>
       {problem}
     </span>
@@ -267,12 +243,112 @@ export function FinishAccount({
   ) : check === 'invalid' ? (
     <span className={warnCls}>3 to 20 letters, numbers, dots or underscores. No spaces.</span>
   ) : check === 'free' ? (
-      <span data-testid="username-free" className="text-[15px] text-soft">
-        ✓ Free
-      </span>
+    <span data-testid="username-free" className="text-[15px] text-soft">
+      ✓ Free
+    </span>
+  ) : (
+    <span className="text-[15px] text-muted">Everyone at the table sees this name. You can change it later.</span>
+  )
+
+  const element = (
+    <>
+      {field(
+        label,
+        <input
+          data-testid={testid}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={20}
+          autoComplete="username"
+          autoCapitalize="off"
+          aria-invalid={bad}
+          className={`${inputCls} ${bad ? badField : ''}`}
+        />,
+        note,
+      )}
+      {tips.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {tips.map((t) => (
+            <button
+              key={t}
+              type="button"
+              data-testid="username-tip"
+              onClick={() => setName(t)}
+              className="min-h-11 rounded border border-soft px-3 text-base text-ink"
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
+    </>
+  )
+  return { name: name.trim(), ok: !problem && check === 'free', element }
+}
+
+// A new password, at least 8 characters, counting down while it's short.
+function usePasswordField(label: string, testid: string) {
+  const [password, setPw] = useState('')
+  const short = password.length > 0 && password.length < 8
+  const element = field(
+    label,
+    <input
+      data-testid={testid}
+      type="password"
+      value={password}
+      onChange={(e) => setPw(e.target.value)}
+      autoComplete="new-password"
+      className={`${inputCls} ${short ? badField : ''}`}
+    />,
+    short ? (
+      <span className={warnCls}>At least 8 characters ({8 - password.length} more)</span>
     ) : (
-      <span className="text-[15px] text-muted">Everyone at the table sees this name. You can change it later.</span>
+      <span className="text-[15px] text-muted">At least 8 characters.</span>
+    ),
+  )
+  return { password, ok: password.length >= 8, element }
+}
+
+// A form screen that saves once, showing what went wrong if it fails.
+function useSave(run: () => Promise<void>) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      await run()
+    } catch (err) {
+      setError((err as Error).message)
+      setBusy(false)
+    }
+  }
+  const errorLine = (testid: string) =>
+    error && (
+      <p data-testid={testid} className="m-0 text-ember">
+        {error}
+      </p>
     )
+  return { busy, save, errorLine }
+}
+
+// Step 3: the email is confirmed; choose a password (email accounts) and a username.
+export function FinishAccount({
+  needsPassword,
+  onDone,
+}: {
+  needsPassword: boolean
+  onDone: (username: string) => void
+}) {
+  useSkin('house')
+  const pw = usePasswordField('Choose a password', 'finish-password')
+  const un = useUsernameField('Choose your username', 'finish-username')
+  const { busy, save, errorLine } = useSave(async () => {
+    if (needsPassword) await setPassword(pw.password)
+    onDone(await setUsername(un.name))
+  })
+  const canSave = (!needsPassword || pw.ok) && un.ok && !busy
 
   return (
     <form onSubmit={save} className="contents">
@@ -286,59 +362,140 @@ export function FinishAccount({
       >
         <div data-testid="finish-account" className="flex flex-col gap-[var(--kit-gap)]">
           {title('Email confirmed')}
-          {needsPassword &&
-            field(
-              'Choose a password',
-              <input
-                data-testid="finish-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPw(e.target.value)}
-                autoComplete="new-password"
-                className={`${inputCls} ${pwShort ? badField : ''}`}
-              />,
-              pwShort ? (
-                <span className={warnCls}>
-                  At least 8 characters ({8 - password.length} more)
-                </span>
-              ) : (
-                <span className="text-[15px] text-muted">At least 8 characters.</span>
-              ),
-            )}
-          {field(
-            'Choose your username',
-            <input
-              data-testid="finish-username"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              maxLength={20}
-              autoComplete="username"
-              autoCapitalize="off"
-              aria-invalid={nameBad}
-              className={`${inputCls} ${nameBad ? badField : ''}`}
-            />,
-            nameNote,
-          )}
-          {tips.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {tips.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  data-testid="username-tip"
-                  onClick={() => setName(t)}
-                  className="min-h-11 rounded border border-soft px-3 text-base text-ink"
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
-          )}
-          {error && (
-            <p data-testid="finish-error" className="m-0 text-ink">
-              {error}
-            </p>
-          )}
+          {needsPassword && pw.element}
+          {un.element}
+          {errorLine('finish-error')}
+        </div>
+      </Screen>
+    </form>
+  )
+}
+
+// Change username, from the start screen's menu. Games already joined keep the name
+// they were joined under.
+export function ChangeUsername({
+  current,
+  onDone,
+  onBack,
+}: {
+  current: string
+  onDone: (username: string) => void
+  onBack: () => void
+}) {
+  useSkin('house')
+  const un = useUsernameField('New username', 'change-username')
+  const { busy, save, errorLine } = useSave(async () => onDone(await setUsername(un.name)))
+
+  return (
+    <form onSubmit={save} className="contents">
+      <Screen
+        top={label}
+        thumb={
+          <>
+            <button type="submit" data-testid="change-save" disabled={!un.ok || busy} className={submitCls}>
+              {busy ? 'Saving…' : 'Save'}
+            </button>
+            <BackButton to="Your games" onClick={onBack} />
+          </>
+        }
+      >
+        {title('Change username')}
+        <p className="m-0 text-soft">
+          You’re <b className="text-ink">{current}</b>. Games you’ve already joined keep the name they were joined under.
+        </p>
+        {un.element}
+        {errorLine('change-error')}
+      </Screen>
+    </form>
+  )
+}
+
+// Forgot password, step 1: the email. Supabase sends a link only if there's an account,
+// and the screen never says which, so it can't be used to find out who has one.
+export function ForgotPassword({ onBack }: { onBack: () => void }) {
+  useSkin('house')
+  const [email, setEmail] = useState('')
+  const [sent, setSent] = useState(false)
+  const { busy, save, errorLine } = useSave(async () => {
+    await requestPasswordReset(email)
+    setSent(true)
+  })
+
+  if (sent)
+    return (
+      <Screen top={label} thumb={<BackButton to="Log in" onClick={onBack} />}>
+        <div data-testid="forgot-sent" className="flex flex-col gap-3">
+          {title('Check your inbox')}
+          <p className="m-0 text-soft">
+            If there’s an account for <b className="text-ink">{email.trim()}</b>, we sent it a link. Tap it within 24
+            hours to choose a new password.
+          </p>
+          <p className="m-0 text-muted">Nothing there? Look in your spam folder.</p>
+        </div>
+      </Screen>
+    )
+
+  return (
+    <form onSubmit={save} className="contents">
+      <Screen
+        top={label}
+        thumb={
+          <>
+            <button
+              type="submit"
+              data-testid="forgot-send"
+              disabled={busy || !/^\S+@\S+\.\S+$/.test(email.trim())}
+              className={submitCls}
+            >
+              {busy ? 'Sending…' : 'Send me a link'}
+            </button>
+            <BackButton to="Log in" onClick={onBack} />
+          </>
+        }
+      >
+        {title('Forgot your password?')}
+        <p className="m-0 text-soft">We’ll email you a link to choose a new one.</p>
+        {field(
+          'Email',
+          <input
+            data-testid="forgot-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            autoCapitalize="off"
+            autoFocus
+            className={inputCls}
+          />,
+        )}
+        {errorLine('forgot-error')}
+      </Screen>
+    </form>
+  )
+}
+
+// Forgot password, step 2: the link logged you in; choose the new password.
+export function NewPassword({ onDone }: { onDone: () => void }) {
+  useSkin('house')
+  const pw = usePasswordField('New password', 'new-password')
+  const { busy, save, errorLine } = useSave(async () => {
+    await setPassword(pw.password)
+    onDone()
+  })
+  return (
+    <form onSubmit={save} className="contents">
+      <Screen
+        top={label}
+        thumb={
+          <button type="submit" data-testid="new-password-save" disabled={!pw.ok || busy} className={submitCls}>
+            {busy ? 'Saving…' : 'Save and continue'}
+          </button>
+        }
+      >
+        <div data-testid="new-password-screen" className="flex flex-col gap-[var(--kit-gap)]">
+          {title('Choose a new password')}
+          {pw.element}
+          {errorLine('new-password-error')}
         </div>
       </Screen>
     </form>
@@ -349,11 +506,13 @@ export function FinishAccount({
 // says those games stay with the guest login (Tim, 13 Dec).
 export function LogIn({
   guestGames,
+  onForgot,
   onDone,
   onBack,
   backTo,
 }: {
   guestGames: number
+  onForgot: () => void
   onDone: (user: User) => Promise<void>
   onBack: () => void
   backTo: string
@@ -379,7 +538,7 @@ export function LogIn({
   return (
     <form onSubmit={submit} className="contents">
       <Screen
-        top={<p className="m-0 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Double Werewolf</p>}
+        top={label}
         thumb={
           <>
             <button type="submit" data-testid="login-submit" disabled={busy || !email.trim() || !password} className={submitCls}>
@@ -425,6 +584,14 @@ export function LogIn({
             {error}
           </p>
         )}
+        <button
+          type="button"
+          data-testid="login-forgot"
+          onClick={onForgot}
+          className="self-start text-base text-muted underline underline-offset-4"
+        >
+          Forgot your password?
+        </button>
       </Screen>
     </form>
   )

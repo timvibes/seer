@@ -17,6 +17,7 @@ type Props = {
   onSignUp: () => void
   onLogIn: () => void
   onLogOut: () => Promise<void>
+  onChangeName: () => void
   myGames: MyGame[] | null // null while loading
   roles: RoleMap
   onOpen: (g: MyGame) => void
@@ -28,7 +29,7 @@ type Props = {
 // The start of the app (DESIGN.md §0; DECISIONS D27 stage 2b), in the neutral house
 // look: run a game, or join one — the room code, then your name. A code in the URL
 // means the player scanned the GM's QR, so they go straight to their name.
-export function Home({ username, onSignUp, onLogIn, onLogOut, myGames, roles, onOpen, onQuit, onEnter, onEnd }: Props) {
+export function Home({ username, onSignUp, onLogIn, onLogOut, onChangeName, myGames, roles, onOpen, onQuit, onEnter, onEnd }: Props) {
   useSkin('house')
   const urlCode = useMemo(
     () => new URLSearchParams(window.location.search).get('code')?.trim().toUpperCase() ?? '',
@@ -249,14 +250,17 @@ export function Home({ username, onSignUp, onLogIn, onLogOut, myGames, roles, on
       {menu && (
         <Sheet onClose={() => setMenu(false)}>
           {username ? (
-            <SheetItem
-              title="Log out"
-              sub="Log in again with your email and password"
-              onClick={() => {
-                setMenu(false)
-                onLogOut().catch((e) => setError((e as Error).message))
-              }}
-            />
+            <>
+              <SheetItem title="Change username" sub={`You’re ${username}`} onClick={onChangeName} />
+              <SheetItem
+                title="Log out"
+                sub="Log in again with your email and password"
+                onClick={() => {
+                  setMenu(false)
+                  onLogOut().catch((e) => setError((e as Error).message))
+                }}
+              />
+            </>
           ) : (
             <>
               <SheetItem title="Create an account" sub="Keep your games and your name on any phone" onClick={onSignUp} />
