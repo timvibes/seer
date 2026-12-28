@@ -21,6 +21,13 @@ const settings = {
   mailer_otp_exp: 86400,
   // The app asks for at least 8 characters; the server agrees.
   password_min_length: 8,
+  // Google sign-in (D41, step 3). The client ID isn't secret; the secret comes from the
+  // GOOGLE_CLIENT_SECRET GitHub secret. A guest who picks Google *links* it to the guest
+  // login (keeps their games), which needs manual linking on.
+  external_google_enabled: true,
+  external_google_client_id: '267584386914-bjvf6pg2hi0187d5srrs1vao0296p25a.apps.googleusercontent.com',
+  external_google_secret: process.env.GOOGLE_CLIENT_SECRET,
+  security_manual_linking_enabled: true,
 }
 
 // Our own email text. Supabase allows it only with our own email sender, which comes in
@@ -51,6 +58,9 @@ const shown = [
   'password_hibp_enabled',
   'rate_limit_email_sent',
   'security_captcha_enabled',
+  'external_google_enabled',
+  'external_google_client_id',
+  'security_manual_linking_enabled',
 ]
 
 const token = process.env.SUPABASE_ACCESS_TOKEN
@@ -72,6 +82,10 @@ async function call(method, body) {
 const pick = (c) => Object.fromEntries(shown.map((k) => [k, c[k]]))
 
 console.log('Before:', JSON.stringify(pick(await call('GET')), null, 2))
+if (process.argv[2] !== '--check' && !settings.external_google_secret) {
+  console.error('The GOOGLE_CLIENT_SECRET GitHub secret is missing (Settings → Secrets and variables → Actions).')
+  process.exit(1)
+}
 if (process.argv[2] !== '--check') {
   console.log('After:', JSON.stringify(pick(await call('PATCH', settings)), null, 2))
 }
