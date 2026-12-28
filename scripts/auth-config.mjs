@@ -47,6 +47,8 @@ const shown = [
   'external_anonymous_users_enabled',
   'mailer_secure_email_change_enabled',
   'password_min_length',
+  'password_required_characters',
+  'password_hibp_enabled',
   'rate_limit_email_sent',
   'security_captcha_enabled',
 ]
