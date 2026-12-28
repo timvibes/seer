@@ -7,7 +7,7 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
-## D41 — Accounts: email sign-up, usernames, guests kept 🔄 (step 2 built on the test project; Google next)
+## D41 — Accounts: email sign-up, usernames, guests kept 🔄 (steps 2 and 3 built on the test project; going live is step 4)
 *2026-12-13*
 
 Step 2 of the accounts plan (claude.ai project doc `accounts-and-login-plan.md`), built on branch `accounts` in four pieces: (1) usernames on the server, (2) a Welcome screen with guest play, (3) sign-up, (4) log in, forgotten password and the menu. Google sign-in is step 3; going live (with the wipe) is step 4.
@@ -53,6 +53,13 @@ Step 2 of the accounts plan (claude.ai project doc `accounts-and-login-plan.md`)
 - **Change username** (account menu): the same live checks as sign-up; the old name is free again at once. Games already joined keep the name they were joined under (`players.display_name` is copied at joining, as planned).
 - The username and password fields (with their checks) are now shared by sign-up, Change username and the new-password screen.
 - Tested: forgot password with a link made by the admin key (standing in for the email), a too-short password refused, the new password logs in; Change username frees the old one.
+
+**Step 3 (built, for Tim's test): Continue with Google.**
+- **Google Cloud** (Tim's account): OAuth client "Web application", redirect URIs = both Supabase projects' `/auth/v1/callback`; app in "Testing", so only listed test users can sign in until it's published (step 4). The client ID is in `scripts/auth-config.mjs`; the secret is the GitHub secret `GOOGLE_CLIENT_SECRET`, read only by the "Login settings" run. The test project had Google on already with an older client ID from an earlier dashboard setup; the run replaced it.
+- **The button** follows Google's branding rules (the "G" mark, "Continue with Google", dark theme) on Welcome, Log in and the sign-up screen.
+- **Who gets what:** Welcome and Log in *sign in* with Google (a returning Google user lands on Your games; a new one on "choose your username", with no email link and no password). A **guest** who picks Google on the sign-up screen *links* it to the guest login, so it becomes an account and keeps its games (Supabase "manual linking", switched on). A Google account that already has its own account comes back with "This Google account already has its own account. Log in with Google instead."
+- A QR code's room survives the round trip to Google (the return address keeps `?code=`).
+- Tested: what the app asks Supabase for (sign-in vs. linking, the room code kept) and the taken-account message. Google's own screens can't be driven in a test: Tim tests them.
 
 **The two ways out of a game (Tim, 14 Dec):** "Leave for now" and "Leave the game" sat side by side meaning opposite things. Now, in every menu:
 - **Back to Your games**: your seat stays; tap the game in the list to come back. The GM's menus say the same ("the game waits for you in the list").
