@@ -371,20 +371,33 @@ export function FinishAccount({
   )
 }
 
-// Change username, from the start screen's menu. Games already joined keep the name
-// they were joined under.
+// Change username, from the start screen's menu: once every 30 days (Tim, 28 Dec; the
+// server enforces it). Games already joined keep the name they were joined under.
 export function ChangeUsername({
   current,
+  nextChange,
   onDone,
   onBack,
 }: {
   current: string
+  nextChange: string | null
   onDone: (username: string) => void
   onBack: () => void
 }) {
   useSkin('house')
   const un = useUsernameField('New username', 'change-username')
   const { busy, save, errorLine } = useSave(async () => onDone(await setUsername(un.name)))
+
+  if (nextChange)
+    return (
+      <Screen top={label} thumb={<BackButton to="Your games" onClick={onBack} />}>
+        {title('Change username')}
+        <p data-testid="change-locked" className="m-0 text-soft">
+          You’re <b className="text-ink">{current}</b>. A username can change once every 30 days: you can change it again
+          on <b className="text-ink">{nextChange}</b>.
+        </p>
+      </Screen>
+    )
 
   return (
     <form onSubmit={save} className="contents">
@@ -401,7 +414,8 @@ export function ChangeUsername({
       >
         {title('Change username')}
         <p className="m-0 text-soft">
-          You’re <b className="text-ink">{current}</b>. Games you’ve already joined keep the name they were joined under.
+          You’re <b className="text-ink">{current}</b>. You can change it once every 30 days. Games you’ve already joined
+          keep the name they were joined under.
         </p>
         {un.element}
         {errorLine('change-error')}

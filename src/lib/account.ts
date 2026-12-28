@@ -81,10 +81,19 @@ export async function setPassword(password: string): Promise<void> {
   if (error) throw friendly(error)
 }
 
-export async function fetchMyUsername(): Promise<string | null> {
-  const { data, error } = await supabase.from('profiles').select('username').maybeSingle()
+// My username, and from when I may change it again (once every 30 days; the first
+// choice doesn't count). `nextChange` is null while a change is allowed.
+export async function fetchMyProfile(): Promise<{ username: string | null; nextChange: string | null }> {
+  const { data, error } = await supabase.from('profiles').select('username, username_changed_at').maybeSingle()
   if (error) throw error
-  return data?.username ?? null
+  const changed = data?.username_changed_at ? new Date(data.username_changed_at) : null
+  return { username: data?.username ?? null, nextChange: changed ? nextChangeFrom(changed) : null }
+}
+
+export function nextChangeFrom(changed: Date): string | null {
+  const next = new Date(changed.getTime() + 30 * 24 * 3600 * 1000)
+  if (next <= new Date()) return null
+  return next.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 export type NameCheck = 'free' | 'taken' | 'invalid'

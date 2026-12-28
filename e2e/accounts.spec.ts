@@ -36,10 +36,13 @@ test('usernames: unique ignoring case, accounts only, private profiles', async (
   expect(tips.length).toBeGreaterThan(0)
   for (const tip of tips as string[]) expect((await ben.rpc('check_username', { p_name: tip })).data).toBe('free')
 
-  // A changed name frees the old one.
+  // A changed name frees the old one. The first choice didn't count; this change does.
   const newer = unique()
   expect((await anna.rpc('set_username', { p_name: newer })).data).toBe(newer)
   expect((await ben.rpc('check_username', { p_name: name })).data).toBe('free')
+  // Once every 30 days (Tim, 28 Dec): another change is refused; the same name is fine.
+  expect((await rpcError(anna, 'set_username', { p_name: unique() }))?.message).toContain('again on')
+  expect(await rpcError(anna, 'set_username', { p_name: newer })).toBeNull()
 
   // Profiles: each account reads only its own; a guest reads none.
   const { data: seenByBen } = await ben.from('profiles').select('username')
@@ -214,6 +217,12 @@ test.describe('sign-up in the app', () => {
     await expect(page.getByTestId('username-free')).toBeVisible()
     await page.getByTestId('change-save').click()
     await expect(page.getByTestId('home-who')).toContainText(newer)
+    // …and not again for 30 days.
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await expect(page.getByRole('button', { name: /^Change username/ })).toContainText('next change from')
+    await page.getByRole('button', { name: /^Change username/ }).click()
+    await expect(page.getByTestId('change-locked')).toContainText('once every 30 days')
+    await page.getByRole('button', { name: /Your games/ }).click()
     expect((await (await phone()).rpc('check_username', { p_name: name })).data).toBe('free') // asked by someone else
 
     // The new password works.

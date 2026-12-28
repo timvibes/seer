@@ -17,7 +17,7 @@ import type { MyGame } from './types'
 import { Home } from './components/Home'
 import { Welcome } from './components/Welcome'
 import { SignUpEmail, Inbox, FinishAccount, LogIn, ForgotPassword, NewPassword, ChangeUsername } from './components/SignUp'
-import { requestSignUp, fetchMyUsername, takeLinkError, logOut, cameFromPasswordReset } from './lib/account'
+import { requestSignUp, fetchMyProfile, nextChangeFrom, takeLinkError, logOut, cameFromPasswordReset } from './lib/account'
 import type { User } from '@supabase/supabase-js'
 import { testerName } from './lib/tester'
 import { PlayView } from './components/PlayView'
@@ -54,7 +54,11 @@ function App() {
   const [authError, setAuthError] = useState<string | null>(linkError)
   // Accounts (D41): a guest is an anonymous login; an account has a confirmed email
   // and, once chosen, a username. `null` username = not chosen yet.
-  const [account, setAccount] = useState<{ username: string | null; needsPassword: boolean } | null>(null)
+  const [account, setAccount] = useState<{
+    username: string | null
+    needsPassword: boolean
+    nextChange: string | null // from when the username may change again (30 days)
+  } | null>(null)
   const [pendingEmail, setPendingEmail] = useState<string | null>(readPending)
   const [signUpForm, setSignUpForm] = useState(false)
   const [logInForm, setLogInForm] = useState(false)
@@ -142,14 +146,14 @@ function App() {
       writePending(null)
       setPendingEmail(null)
     }
-    let username: string | null = null
+    let profile: { username: string | null; nextChange: string | null } = { username: null, nextChange: null }
     try {
-      username = await fetchMyUsername()
+      profile = await fetchMyProfile()
     } catch {
       // shown as "choose a username"; saving it checks again
     }
     // Email accounts set a password at the last step; a Google login (step 3) has none.
-    setAccount({ username, needsPassword: !user.identities?.some((i) => i.provider === 'google') })
+    setAccount({ ...profile, needsPassword: !user.identities?.some((i) => i.provider === 'google') })
   }
 
   // Sign-up, step 1 (D41): a phone with no login becomes a guest first (after the
@@ -271,8 +275,9 @@ function App() {
     return (
       <ChangeUsername
         current={account.username}
+        nextChange={account.nextChange}
         onDone={(username) => {
-          setAccount({ ...account, username })
+          setAccount({ ...account, username, nextChange: nextChangeFrom(new Date()) })
           setChangeName(false)
         }}
         onBack={() => setChangeName(false)}
@@ -352,6 +357,7 @@ function App() {
     return (
       <Home
         username={account?.username ?? null}
+        nextNameChange={account?.nextChange ?? null}
         onSignUp={() => setSignUpForm(true)}
         onLogIn={() => setLogInForm(true)}
         onLogOut={logOutNow}
