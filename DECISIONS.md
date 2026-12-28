@@ -48,6 +48,7 @@ Step 2 of the accounts plan (claude.ai project doc `accounts-and-login-plan.md`)
 
 **Piece 4 (built, for Tim's test): forgot password and change username.**
 - **Forgot password:** Log in → "Forgot your password?" → email → "Check your inbox". The screen says "If there's an account for …, we sent it a link", so it never reveals who has an account. The link logs in and opens **Choose a new password** (at least 8 characters), then Your games. The app recognises such a link by `type=recovery` in the address, read once at start-up.
+- **Password refusals say the real reason (Tim, 28 Dec):** re-entering the current password ("New password should be different from the old password") was shown as "at least 8 characters". Now: "That's your current password. Choose a different one." Too short, missing character types or a leaked password each get their own line (the test project has only the 8-character rule).
 - **Change username** (account menu): the same live checks as sign-up; the old name is free again at once. Games already joined keep the name they were joined under (`players.display_name` is copied at joining, as planned).
 - The username and password fields (with their checks) are now shared by sign-up, Change username and the new-password screen.
 - Tested: forgot password with a link made by the admin key (standing in for the email), a too-short password refused, the new password logs in; Change username frees the old one.
