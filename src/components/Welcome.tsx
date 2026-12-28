@@ -1,6 +1,7 @@
 import type { Ref } from 'react'
 import { Screen } from '../kit/Screen'
 import { MainButton, AltButton } from '../kit/Buttons'
+import { GoogleButton } from './SignUp'
 import { useSkin } from '../kit/skin'
 
 type Props = {
@@ -10,21 +11,20 @@ type Props = {
   onGuest: () => void
   onSignUp: () => void
   onLogIn: () => void
+  onGoogle: () => Promise<void>
   captchaRef: Ref<HTMLDivElement>
 }
 
 // The first screen on a phone with no login yet (accounts plan; DECISIONS D41), in the
 // neutral house look: sign up, log in, or play as a guest. A scanned QR keeps its room
 // code, so the guest lands on that game's name step.
-export function Welcome({ code, busy, error, onGuest, onSignUp, onLogIn, captchaRef }: Props) {
+export function Welcome({ code, busy, error, onGuest, onSignUp, onLogIn, onGoogle, captchaRef }: Props) {
   useSkin('house')
   return (
     <Screen
       thumb={
         <>
-          <AltButton testid="welcome-google" disabled onClick={() => {}}>
-            Continue with Google
-          </AltButton>
+          <GoogleButton testid="welcome-google" onClick={onGoogle} />
           <MainButton testid="welcome-signup" disabled={busy} onClick={onSignUp}>
             Sign up with email
           </MainButton>
@@ -57,8 +57,6 @@ export function Welcome({ code, busy, error, onGuest, onSignUp, onLogIn, captcha
             ? `You’re joining room ${code}. Log in, or play as a guest.`
             : 'Log in to run a game or join one, and find your games again on any phone.'}
         </p>
-        {/* Until the next pieces are built (D41): */}
-        <p className="m-0 text-sm text-muted">Google is coming next.</p>
         {error && (
           <p data-testid="welcome-error" className="m-0 text-ink">
             {error}

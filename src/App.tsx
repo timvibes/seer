@@ -17,7 +17,7 @@ import type { MyGame } from './types'
 import { Home } from './components/Home'
 import { Welcome } from './components/Welcome'
 import { SignUpEmail, Inbox, FinishAccount, LogIn, ForgotPassword, NewPassword, ChangeUsername } from './components/SignUp'
-import { requestSignUp, fetchMyProfile, nextChangeFrom, takeLinkError, logOut, cameFromPasswordReset } from './lib/account'
+import { continueWithGoogle, requestSignUp, fetchMyProfile, nextChangeFrom, takeLinkError, logOut, cameFromPasswordReset } from './lib/account'
 import type { User } from '@supabase/supabase-js'
 import { testerName } from './lib/tester'
 import { PlayView } from './components/PlayView'
@@ -290,6 +290,7 @@ function App() {
       <LogIn
         guestGames={userId && !account ? (myGames ?? []).filter((g) => g.status !== 'ended').length : 0}
         onForgot={() => setForgotForm(true)}
+        onGoogle={() => continueWithGoogle(false)}
         onDone={async (user) => {
           writePending(null)
           setPendingEmail(null)
@@ -307,6 +308,7 @@ function App() {
     return (
       <SignUpEmail
         initial={pendingEmail ?? ''}
+        onGoogle={() => continueWithGoogle(!!userId && !account)}
         onSubmit={startSignUp}
         onBack={() => setSignUpForm(false)}
         backTo={pendingEmail ? 'the inbox step' : userId ? 'Your games' : 'the start'}
@@ -349,6 +351,7 @@ function App() {
         onGuest={playAsGuest}
         onSignUp={() => setSignUpForm(true)}
         onLogIn={() => setLogInForm(true)}
+        onGoogle={() => continueWithGoogle(false)}
         captchaRef={captchaRef}
       />
     )

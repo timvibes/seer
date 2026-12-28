@@ -175,6 +175,40 @@ test.describe('sign-up in the app', () => {
     await expect(page.getByTestId('home-who')).toContainText(name)
   })
 
+  test('Continue with Google: signs in from Welcome, links for a guest; a taken Google account says so', async ({
+    browser,
+  }) => {
+    // Google's own screens can't be driven in a test: check what the app asks Supabase for.
+    const page = await openPhone(browser)
+    await page.goto('/?code=ABCDEF')
+    await page.route('**/auth/v1/authorize**', (route) => route.fulfill({ body: 'to Google' }))
+    const signIn = page.waitForRequest((r) => r.url().includes('/auth/v1/authorize'))
+    await page.getByTestId('welcome-google').click()
+    const url = new URL((await signIn).url())
+    expect(url.searchParams.get('provider')).toBe('google')
+    expect(url.searchParams.get('redirect_to')).toContain('code=ABCDEF') // the QR's room survives
+
+    // A guest links Google to the guest login instead (keeps their games).
+    const guest = await openPhone(browser)
+    await guest.goto('/')
+    await guest.getByTestId('welcome-guest').click()
+    await guest.getByRole('button', { name: 'Menu' }).click()
+    await guest.getByRole('button', { name: /^Create an account/ }).click()
+    await guest.route('**/auth/v1/user/identities/authorize**', (route) =>
+      route.fulfill({ json: { url: new URL(guest.url()).origin + '/' } }),
+    )
+    const link = guest.waitForRequest((r) => r.url().includes('/user/identities/authorize'))
+    await guest.getByTestId('signup-google').click()
+    expect(new URL((await link).url()).searchParams.get('provider')).toBe('google')
+
+    // Coming back with a Google account that already has its own account.
+    const back = await openPhone(browser)
+    await back.goto('/#error=server_error&error_code=identity_already_exists&error_description=x')
+    await expect(back.getByTestId('welcome-error')).toHaveText(
+      'This Google account already has its own account. Log in with Google instead.',
+    )
+  })
+
   test('forgot password: email → link → new password; change username', async ({ browser }) => {
     const { client, email, password } = await account()
     const name = unique()

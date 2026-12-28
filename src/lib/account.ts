@@ -31,6 +31,17 @@ function friendly(e: { message: string; code?: string; reasons?: string[] }): Er
   return new Error(m)
 }
 
+// Continue with Google (D41, step 3). A guest *links* Google to the guest login, so it
+// becomes an account and keeps its games; a phone with no login, or Log in, signs in
+// with Google. Both leave for Google and come back here (a QR's room code included).
+export async function continueWithGoogle(link: boolean): Promise<void> {
+  const redirectTo = window.location.origin + window.location.pathname + window.location.search
+  const { error } = link
+    ? await supabase.auth.linkIdentity({ provider: 'google', options: { redirectTo } })
+    : await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo } })
+  if (error) throw friendly(error)
+}
+
 // Ask for the confirmation email. The login must already exist (a guest).
 export async function requestSignUp(email: string): Promise<void> {
   const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: back() })
@@ -124,5 +135,7 @@ export function takeLinkError(): string | null {
   if (!code && !params.get('error')) return null
   window.history.replaceState(null, '', window.location.pathname + window.location.search)
   if (code === 'otp_expired') return 'That link has expired or was already used. Send a new one.'
-  return params.get('error_description') ?? 'That link didn’t work. Send a new one.'
+  if (code === 'identity_already_exists')
+    return 'This Google account already has its own account. Log in with Google instead.'
+  return params.get('error_description') ?? 'That didn’t work. Please try again.'
 }
