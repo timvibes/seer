@@ -7,7 +7,7 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
-## D41 — Accounts: email sign-up, usernames, guests kept 🔄 (building, test project)
+## D41 — Accounts: email sign-up, usernames, guests kept 🔄 (step 2 built on the test project; Google next)
 *2026-12-13*
 
 Step 2 of the accounts plan (claude.ai project doc `accounts-and-login-plan.md`), built on branch `accounts` in four pieces: (1) usernames on the server, (2) a Welcome screen with guest play, (3) sign-up, (4) log in, forgotten password and the menu. Google sign-in is step 3; going live (with the wipe) is step 4.
@@ -45,6 +45,12 @@ Step 2 of the accounts plan (claude.ai project doc `accounts-and-login-plan.md`)
 - **An expired or used link** comes back with an error in the address; Welcome or the inbox screen says "That link has expired or was already used. Send a new one."
 - **Email wording:** Supabase sends its "confirm your new email address" message, since a guest *adds* an email. Our own text is ready in `scripts/auth-config.mjs` but Supabase allows custom text only with our own email sender, so it comes with step 4.
 - Tested: `e2e/accounts.spec.ts` walks Welcome → email → inbox → (confirmed with the admin key, standing in for the email, which the test project can't send to made-up addresses) → password and username, a taken name in other capitals with a tip tapped → Your games → joining by QR as the username.
+
+**Piece 4 (built, for Tim's test): forgot password and change username.**
+- **Forgot password:** Log in → "Forgot your password?" → email → "Check your inbox". The screen says "If there's an account for …, we sent it a link", so it never reveals who has an account. The link logs in and opens **Choose a new password** (at least 8 characters), then Your games. The app recognises such a link by `type=recovery` in the address, read once at start-up.
+- **Change username** (account menu): the same live checks as sign-up; the old name is free again at once. Games already joined keep the name they were joined under (`players.display_name` is copied at joining, as planned).
+- The username and password fields (with their checks) are now shared by sign-up, Change username and the new-password screen.
+- Tested: forgot password with a link made by the admin key (standing in for the email), a too-short password refused, the new password logs in; Change username frees the old one.
 
 **The two ways out of a game (Tim, 14 Dec):** "Leave for now" and "Leave the game" sat side by side meaning opposite things. Now, in every menu:
 - **Back to Your games**: your seat stays; tap the game in the list to come back. The GM's menus say the same ("the game waits for you in the list").
