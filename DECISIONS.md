@@ -7,6 +7,16 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D42 — The live site behind a password until accounts launch ✅
+*2026-12-28*
+
+**Why (Tim):** accounts are close, but there's no privacy page or imprint yet, and anyone who finds doublewerewolf.app could use it. Until step 4 of the accounts plan ships, the live site asks for a password.
+
+**How:** `middleware.ts` (Vercel Routing Middleware) runs on Vercel's server before anything is sent, the app's code included. It asks with the browser's own login box (HTTP Basic auth); any username works, only the password counts. The password is the Vercel environment variable `SITE_PASSWORD`, set by Tim for **Production only**, so previews (test database) stay open. The repo is public, so the password is never in the code; with the variable absent nothing is locked. Supabase isn't affected (phones talk to it directly), so this hides the app, not the database, which the existing login rules already protect.
+
+**Setting it up (28 Dec):** Tim first added the variable on Vercel's team-wide **Shared** tab, which reaches only the projects it's linked to; after linking it to the double-werewolf project and a fresh deploy, the site asked for the password (checked from outside: "Double Werewolf isn't open yet."). A Vercel setting takes effect only with the next deploy.
+
+**Remove it** when accounts go live with the privacy page (step 4), by deleting the variable in Vercel; the file can stay or go.
 ## D41 — Accounts: email sign-up, usernames, guests kept 🔄 (steps 2 and 3 built on the test project; going live is step 4)
 *2026-12-13*
 
@@ -81,6 +91,7 @@ Step 1 of the accounts plan (claude.ai project doc `accounts-and-login-plan.md`;
 - **Test players** fix (Tim's test): a pane joins its room once per page load, so "Leave for now" or "Leave the game" stays left instead of rejoining a second later. A reload of the pane still rejoins.
 - **Startup runs once per page load.** In development (and the automated tests) React runs start-up code twice, so a brand-new phone could sign in twice at once and end up holding a different login from the one it joined with (flaky tests: an empty hand after a redeal, a reloaded test pane coming back as a new player). The list of your games now loads during start-up, before the start screen shows, like the old lookup (D8). Live phones weren't affected (production runs it once), but it's fixed everywhere.
 - **Branches:** this work was pushed to `main` by mistake for about 3 minutes; `main` deploys live, so it was undone with a revert commit. **New work goes on its own branch** (preview link, tests run there) and reaches `main` only with Tim's go-ahead.
+- **Menu wording, live 2026-12-14 (Tim):** every menu says **Back to Your games** (seat kept) and **Quit this game** (same confirm as the ⋯ sheet); a player can now also quit from the running game's menu. During the deal there's only Back to Your games. Built on branch `accounts` and brought to `main` on its own; the rest of that branch (D41) waits for accounts.
 - **Live (2026-12-06, Tim's go-ahead):** 0043 installed on the live project ("Apply migration" run; the hourly job is scheduled there too), then `your-games` merged into `main` (the revert e10e2cd undone first). **To go back:** revert the merge on `main`; the database additions can stay (the old app ignores them).
 
 ---
