@@ -173,7 +173,7 @@ test.describe('sign-up in the app', () => {
   })
 
   test('forgot password: email → link → new password; change username', async ({ browser }) => {
-    const { client, email } = await account()
+    const { client, email, password } = await account()
     const name = unique()
     await client.rpc('set_username', { p_name: name })
 
@@ -198,6 +198,10 @@ test.describe('sign-up in the app', () => {
     await expect(page.getByTestId('new-password-screen')).toBeVisible()
     await page.getByTestId('new-password').fill('short')
     await expect(page.getByTestId('new-password-save')).toBeDisabled()
+    // The current password is refused with the right reason (Tim, 28 Dec).
+    await page.getByTestId('new-password').fill(password)
+    await page.getByTestId('new-password-save').click()
+    await expect(page.getByTestId('new-password-error')).toHaveText('That’s your current password. Choose a different one.')
     await page.getByTestId('new-password').fill('a-brand-new-password')
     await page.getByTestId('new-password-save').click()
     await expect(page.getByTestId('home-who')).toContainText(name)

@@ -8,7 +8,7 @@ import { supabase } from './supabase'
 const back = () => window.location.origin
 
 // Supabase's messages, in the app's words.
-function friendly(e: { message: string; code?: string }): Error {
+function friendly(e: { message: string; code?: string; reasons?: string[] }): Error {
   const m = e.message
   if (e.code === 'email_exists' || /already been registered/i.test(m))
     return new Error('There’s already an account with this email. Log in instead.')
@@ -17,7 +17,17 @@ function friendly(e: { message: string; code?: string }): Error {
   if (e.code === 'over_email_send_rate_limit' || /rate limit/i.test(m))
     return new Error('Too many emails just now. Wait a little, then try again.')
   if (/not authorized/i.test(m)) return new Error('This test version can only send emails to the team’s own addresses.')
-  if (e.code === 'weak_password' || /password should/i.test(m)) return new Error('Choose a longer password: at least 8 characters.')
+  // Each refusal in its own words (Tim, 28 Dec: "should be different from the old
+  // password" was shown as "too short").
+  if (e.code === 'same_password' || /different from the old/i.test(m))
+    return new Error('That’s your current password. Choose a different one.')
+  if (e.code === 'weak_password') {
+    const why = (e as { reasons?: string[] }).reasons ?? []
+    if (why.includes('pwned')) return new Error('That password appears in known leaks. Choose another one.')
+    if (why.includes('characters')) return new Error(m)
+    if (why.includes('length') || /at least \d+ characters/i.test(m)) return new Error('Choose a longer password: at least 8 characters.')
+    return new Error(m)
+  }
   return new Error(m)
 }
 
