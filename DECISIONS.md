@@ -7,6 +7,17 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D42 — The live site behind a password until accounts launch ✅
+*2026-12-28*
+
+**Why (Tim):** accounts are close, but there's no privacy page or imprint yet, and anyone who finds doublewerewolf.app could use it. Until step 4 of the accounts plan ships, the live site asks for a password.
+
+**How:** `middleware.ts` (Vercel Routing Middleware) runs on Vercel's server before anything is sent, the app's code included. It asks with the browser's own login box (HTTP Basic auth); any username works, only the password counts. The password is the Vercel environment variable `SITE_PASSWORD`, set by Tim for **Production only**, so previews (test database) stay open. The repo is public, so the password is never in the code; with the variable absent nothing is locked. Supabase isn't affected (phones talk to it directly), so this hides the app, not the database, which the existing login rules already protect.
+
+**Remove it** when accounts go live with the privacy page (step 4), by deleting the variable in Vercel; the file can stay or go.
+
+---
+
 ## D40 — Your games on the start screen; quitting; idle games end after 24 h ✅
 *2026-12-06*
 
