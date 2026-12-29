@@ -30,11 +30,24 @@ const settings = {
   security_manual_linking_enabled: true,
 }
 
-// Our own email text. Supabase allows it only with our own email sender, which comes in
-// step 4 (D41). Sign-up turns a guest login into an account by adding an email, so
-// Supabase sends its "change email" message, whose standard text ("from … to …")
-// reads oddly for a guest with no email yet.
-export const emailTexts = {
+// Our own email sender (D41, step 4): Resend, sending from doublewerewolf.app. The key
+// comes from the RESEND_API_KEY GitHub secret; without it the sender isn't changed.
+// Replies go to support@, which Porkbun forwards to Tim.
+const sender = process.env.RESEND_API_KEY
+  ? {
+      smtp_host: 'smtp.resend.com',
+      smtp_port: '465',
+      smtp_user: 'resend',
+      smtp_pass: process.env.RESEND_API_KEY,
+      smtp_admin_email: 'support@doublewerewolf.app',
+      smtp_sender_name: 'Double Werewolf',
+    }
+  : null
+
+// Our own email text, allowed only with our own sender. Sign-up turns a guest login into
+// an account by adding an email, so Supabase sends its "change email" message, whose
+// standard text ("from … to …") reads oddly for a guest with no email yet.
+const emailTexts = {
   mailer_subjects_email_change: 'Confirm your email for Double Werewolf',
   mailer_templates_email_change_content: [
     '<h2>Confirm your email</h2>',
@@ -42,7 +55,15 @@ export const emailTexts = {
     '<p><a href="{{ .ConfirmationURL }}">Confirm my email</a></p>',
     '<p>If you didn’t sign up, you can ignore this email.</p>',
   ].join('\n'),
+  mailer_subjects_recovery: 'Choose a new password for Double Werewolf',
+  mailer_templates_recovery_content: [
+    '<h2>Choose a new password</h2>',
+    '<p>Tap the link to choose a new password for Double Werewolf. It works for 24 hours.</p>',
+    '<p><a href="{{ .ConfirmationURL }}">Choose a new password</a></p>',
+    '<p>If you didn’t ask for this, you can ignore this email: your password stays as it is.</p>',
+  ].join('\n'),
 }
+if (sender) Object.assign(settings, sender, emailTexts)
 
 const shown = [
   'site_url',
@@ -61,6 +82,11 @@ const shown = [
   'external_google_enabled',
   'external_google_client_id',
   'security_manual_linking_enabled',
+  'smtp_host',
+  'smtp_admin_email',
+  'smtp_sender_name',
+  'mailer_subjects_email_change',
+  'mailer_subjects_recovery',
 ]
 
 const token = process.env.SUPABASE_ACCESS_TOKEN
@@ -82,6 +108,7 @@ async function call(method, body) {
 const pick = (c) => Object.fromEntries(shown.map((k) => [k, c[k]]))
 
 console.log('Before:', JSON.stringify(pick(await call('GET')), null, 2))
+if (!sender) console.log('No RESEND_API_KEY secret: the email sender and email texts stay as they are.')
 if (process.argv[2] !== '--check' && !settings.external_google_secret) {
   console.error('The GOOGLE_CLIENT_SECRET GitHub secret is missing (Settings → Secrets and variables → Actions).')
   process.exit(1)
