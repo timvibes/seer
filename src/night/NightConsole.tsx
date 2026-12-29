@@ -459,8 +459,9 @@ export function NightConsole({
   )
 }
 
-// Every hand, for the GM's eyes only: the top card, the one under it, and the dead
-// cards struck through.
+// Every hand, for the GM's eyes only, in a fixed order: the 1st card (dealt on top),
+// then the 2nd. A dead card is struck through in its place; the live top card is
+// highlighted (Tim, 29 Dec: cards swapping places when the first died confused).
 export function PlayersAndCards({
   players,
   cards,
@@ -482,10 +483,9 @@ export function PlayersAndCards({
           {[...players]
             .sort((a, b) => (a.seat ?? 99) - (b.seat ?? 99))
             .map((p) => {
-              const pc = cards.filter((c) => c.player_id === p.id)
-              const top = pc.find((c) => c.is_active && !c.killed)
-              const under = pc.find((c) => !c.is_active && !c.killed)
-              const dead = pc.filter((c) => c.killed)
+              const pc = cards
+                .filter((c) => c.player_id === p.id)
+                .sort((a, b) => Number(b.base_active ?? b.is_active) - Number(a.base_active ?? a.is_active))
               return (
                 <tr key={p.id}>
                   <td className={`${td} w-9 tabular-nums text-muted`}>{p.seat}</td>
@@ -494,14 +494,25 @@ export function PlayersAndCards({
                     {p.id === mayorId && <span className="text-muted"> · Mayor</span>}
                   </td>
                   <td className={td}>
-                    {top && <span className="text-ink">{name(top.role)}</span>}
-                    {under && <span className="text-muted"> over {name(under.role)}</span>}
-                    {dead.map((c) => (
-                      <s key={c.id} className="ml-1.5 text-dim decoration-kill decoration-2">
-                        {name(c.role)}
-                      </s>
+                    {pc.map((c, i) => (
+                      <span key={c.id}>
+                        {i > 0 && <span className="text-dim"> · </span>}
+                        {c.killed ? (
+                          <s data-testid="hand-slot" data-state="dead" className="text-dim decoration-kill decoration-2">
+                            {name(c.role)}
+                          </s>
+                        ) : (
+                          <span
+                            data-testid="hand-slot"
+                            data-state={c.is_active ? 'top' : 'under'}
+                            className={c.is_active ? 'font-semibold text-ink' : 'text-muted'}
+                          >
+                            {name(c.role)}
+                          </span>
+                        )}
+                      </span>
                     ))}
-                    {!top && !under && <span className="text-muted"> · out</span>}
+                    {pc.every((c) => c.killed) && <span className="text-muted"> · out</span>}
                   </td>
                 </tr>
               )

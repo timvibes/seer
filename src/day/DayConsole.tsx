@@ -102,14 +102,19 @@ export function DayConsole({
   // ── the Mayor election ──
   const cands = day.cands.filter((id) => alive(id) > 0)
   const list = day.round === 1 ? cands : day.tied.filter((id) => alive(id) > 0)
-  const voters = living.filter((p) => !day.cands.includes(p.id)).length
+  // Who sits out: the candidates in round 1; in the tie-break only the tied ones, so a
+  // candidate who dropped out after round 1 votes again (Tim, 29 Dec).
+  const sitOut = day.round === 1 ? day.cands : day.tied
+  const voters = living.filter((p) => !sitOut.includes(p.id)).length
   const counted = Object.values(day.counts).reduce((a, b) => a + b, 0)
   const left = voters - counted
   const top = Math.max(0, ...list.map((id) => day.counts[id] ?? 0))
   const leaders = top > 0 ? list.filter((id) => (day.counts[id] ?? 0) === top) : []
   const winner = leaders.length === 1 ? leaders[0] : null
   const speechKey = `${day.round}-${day.speech}`
-  const timer = useCountdown(SPEECH, speechKey, step === 'speech' && !paused)
+  // Timers survive closing the app, per game and day (Tim, 29 Dec).
+  const timerScope = `${game.id}:${day.key}`
+  const timer = useCountdown(SPEECH, speechKey, step === 'speech' && !paused, timerScope)
 
   // ── the rest of the day (stage 4b) ──
   const rules = gameSettings(game)
@@ -124,10 +129,10 @@ export function DayConsole({
       const s = ((((day.first - 1 + day.dir * k) % maxSeat) + maxSeat) % maxSeat) + 1
       if (livingSeats.includes(s)) order.push(s)
     }
-  const speakT = useCountdown(rules.speaking_seconds, `sp-${day.speaker}`, step === 'speaking' && !paused)
-  const roundT = useCountdown(rules.round_seconds, `round-${day.key}`, step === 'speaking' && !paused)
+  const speakT = useCountdown(rules.speaking_seconds, `sp-${day.speaker}`, step === 'speaking' && !paused, timerScope)
+  const roundT = useCountdown(rules.round_seconds, `round-${day.key}`, step === 'speaking' && !paused, timerScope)
   const shortTotal = step === 'defence' ? DEFENCE : roundRobin ? DISCUSS : rules.round_seconds
-  const shortT = useCountdown(shortTotal, `short-${step}`, (step === 'talk' || step === 'defence') && !paused)
+  const shortT = useCountdown(shortTotal, `short-${step}`, (step === 'talk' || step === 'defence') && !paused, timerScope)
   const afterNews: DayStep = roundRobin ? 'start' : 'talk'
   const afterTalk: DayStep = mayorAlive ? 'accuse' : 'dvote'
 
@@ -199,8 +204,9 @@ export function DayConsole({
     setBusy(true)
     setError(null)
     try {
-      const sent = Object.fromEntries(Object.entries(counts).filter(([id, k]) => k > 0 && cands.includes(id)))
-      await electMayorCounts(game.id, cands, sent, mayor)
+      // The server checks the hands against the living non-candidates of this round.
+      const sent = Object.fromEntries(Object.entries(counts).filter(([id, k]) => k > 0 && list.includes(id)))
+      await electMayorCounts(game.id, list, sent, mayor)
       go({ step: 'result' })
     } catch (e) {
       setError((e as Error).message)
@@ -315,10 +321,11 @@ export function DayConsole({
   } else if (step === 'vote') {
     holder = (
       <>
-        <b>Only non-candidates vote</b> · <span data-testid="hands-left">{left} of {voters}</span> hands left
+        <b>{day.round === 1 ? 'Only non-candidates vote' : 'All but the tied candidates vote'}</b> ·{' '}
+        <span data-testid="hands-left">{left} of {voters}</span> hands left
       </>
     )
-    say = ['Everyone not running: point at your Mayor.']
+    say = [day.round === 1 ? 'Everyone not running: point at your Mayor.' : 'Everyone but the tied candidates: point at your Mayor.']
     doText = 'Tap a candidate, then count the hands pointing at them with − and +. Then the next candidate.'
     why = ['What if it’s a tie?', 'The tied candidates speak again for 30 seconds and everyone votes once more. A second tie means no Mayor this game.']
     const cur = day.current

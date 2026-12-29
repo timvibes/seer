@@ -7,6 +7,16 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D43 — Three fixes from Tim's table (28 Dec) ✅
+*2026-12-29*
+
+- **The Mayor tie-break: everyone but the tied candidates votes.** A candidate who drops out after round 1 votes again in the tie-break; recusing yourself only costs your vote in round 1. It was a bug: the app kept every first-round candidate out of the count, and the server refused the extra hands because it was sent the first-round candidates. Now the tie-break sends the tied candidates, so the recorded Mayor event lists the candidates of the deciding round. The screen says "All but the tied candidates vote · 4 of 4 hands left".
+- **Players and cards keeps each hand in a fixed order:** 1st card (the one put on top at the start, `cards.base_active`), then 2nd. A dead card is struck through in its place, the live top card is highlighted (bold), the card under it grey. Before, the dead card moved to the end and the cards seemed to swap places.
+- **Timers count by the clock.** They counted "minus one each second", which a phone pauses while the app is in the background, so time away was lost. A timer now remembers when it started (and what it had counted before a pause) and works the time out from the clock; it redraws at once when the app comes back. The day screen's timers also keep that on the phone (`localStorage`, only the current game and day), so closing and reopening the app mid-speech carries on instead of starting again.
+- Tested: `e2e/day-fixes.spec.ts` replays all three (a reload mid-speech; a 40-second jump of the clock without the per-second ticks; a tie-break where the dropped candidate's hand makes 4 of 4).
+
+---
+
 ## D42 — The live site behind a password until accounts launch ✅
 *2026-12-28*
 
