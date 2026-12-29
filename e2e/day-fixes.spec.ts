@@ -15,10 +15,12 @@ test('the Mayor tie-break, the hand table, and timers that keep time', async ({ 
     6,
     'standard',
     (d) => {
+      // A wolf card on top, so the wolves really wake; a villager to attack.
+      const wolf = d.find((p) => p.cards.some((k) => isWolf(k.role)))
       const victim = d.find((p) => p.cards.every((k) => !isWolf(k.role)))
-      return victim ? { victim } : null
+      return wolf && victim ? { wolf, victim } : null
     },
-    () => [],
+    (c) => [[c.wolf, c.wolf.cards.find((k) => isWolf(k.role))!.role]],
   )
   const act = gm.getByTestId('day-action')
   const seat = (s: number) => gm.locator(`button[data-seat="${s}"]`)
