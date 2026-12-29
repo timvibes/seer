@@ -108,6 +108,14 @@ async function call(method, body) {
 const pick = (c) => Object.fromEntries(shown.map((k) => [k, c[k]]))
 
 console.log('Before:', JSON.stringify(pick(await call('GET')), null, 2))
+// Where the projects run (for the privacy page, D44).
+for (const ref of [PROJECT_REF, 'rpxivfwtrifzmmsratvs']) {
+  const r = await fetch(`https://api.supabase.com/v1/projects/${ref}`, { headers })
+  if (r.ok) {
+    const p = await r.json()
+    console.log(`Project ${p.name}: region ${p.region}`)
+  }
+}
 if (!sender) console.log('No RESEND_API_KEY secret: the email sender and email texts stay as they are.')
 if (process.argv[2] !== '--check' && !settings.external_google_secret) {
   console.error('The GOOGLE_CLIENT_SECRET GitHub secret is missing (Settings → Secrets and variables → Actions).')
