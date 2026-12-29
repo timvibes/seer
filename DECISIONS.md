@@ -7,6 +7,19 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D44 — Privacy policy and Impressum 🔄 (built; Tim's full name to fill in)
+*2026-12-29*
+
+**Who (Tim's choice):** Double Werewolf is "a project of Boardgame Buddy e.V. (in formation)", the club behind boardgamebuddy.org (not registered yet), with **Tim named as responsible**; contact support@doublewerewolf.app; **no postal address**, as on boardgamebuddy.org. Naming the club is Tim's call with the club. Whether a private, non-commercial site needs a postal address in its Impressum (§5 DDG) is worth checking; this isn't legal advice.
+
+**Where:** `/privacy` and `/impressum` (`src/components/Legal.tsx`), readable without a login, in English like the app; linked from Welcome, from each other, and from the start screen's menu ("Privacy and Impressum"). `vercel.json` sends exactly those two addresses to the app (Vercel doesn't do that by itself), and the live site's password lock (D42) still applies until the launch.
+
+**The privacy policy**, in our own words, takes boardgamebuddy.org's structure (controller, data, legal bases, services, retention, rights, changes) and says what Double Werewolf actually does: account data (email, username, password as a hash, Google's email/name/ID with Continue with Google), a guest's random login ID, game data (seat, name, cards, the game's course; cards shown only where the rules show them), browser storage for the login and a few settings, no tracking or analytics; services Supabase (EU: live Ireland, test Frankfurt), Vercel, Resend (EU, Ireland), Cloudflare Turnstile and Google; legal bases Art. 6(1)(b) and (f) GDPR; retention; rights and the BayLDA. It's worth a check by someone who knows the rules.
+
+**Still open:** Tim's full name (`RESPONSIBLE` in `Legal.tsx`); "Delete account" and what it does to games (next), which the policy will then describe.
+
+---
+
 ## D43 — Three fixes from Tim's table (28 Dec) ✅
 *2026-12-29*
 
