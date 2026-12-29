@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref } from 'react'
 import type { User } from '@supabase/supabase-js'
+import { humanCheckToken } from '../lib/captcha'
 import { Screen } from '../kit/Screen'
 import { MainButton, AltButton, BackButton } from '../kit/Buttons'
 import { useSkin } from '../kit/skin'
@@ -468,8 +469,9 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
   useSkin('house')
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
+  const check = useRef<HTMLDivElement>(null)
   const { busy, save, errorLine } = useSave(async () => {
-    await requestPasswordReset(email)
+    await requestPasswordReset(email, await humanCheckToken(check.current!))
     setSent(true)
   })
 
@@ -521,6 +523,8 @@ export function ForgotPassword({ onBack }: { onBack: () => void }) {
           />,
         )}
         {errorLine('forgot-error')}
+        {/* The human check (D25) renders here, and only if Cloudflare needs a click. */}
+        <div ref={check} />
       </Screen>
     </form>
   )
@@ -576,13 +580,14 @@ export function LogIn({
   const [password, setPw] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const check = useRef<HTMLDivElement>(null)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
     setError(null)
     try {
-      await onDone(await logIn(email, password))
+      await onDone(await logIn(email, password, await humanCheckToken(check.current!)))
     } catch (err) {
       setError((err as Error).message)
       setBusy(false)
@@ -647,6 +652,8 @@ export function LogIn({
         >
           Forgot your password?
         </button>
+        {/* The human check (D25) renders here, and only if Cloudflare needs a click. */}
+        <div ref={check} />
       </Screen>
     </form>
   )

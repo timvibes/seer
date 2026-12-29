@@ -1,5 +1,5 @@
-// The "are you human?" check before a first anonymous sign-in (bot protection,
-// DECISIONS D25). Cloudflare Turnstile: usually invisible, occasionally one
+// The "are you human?" check before a first anonymous sign-in, a log-in with a password
+// and a forgotten-password email (bot protection, DECISIONS D25, D41). Cloudflare Turnstile: usually invisible, occasionally one
 // checkbox, and only on a device's very first visit — after that the login
 // persists. Supabase verifies the token server-side once "Attack Protection" is on.
 //
@@ -18,6 +18,7 @@ type Turnstile = {
       'error-callback': () => void
     },
   ) => string
+  remove: (id: string) => void
 }
 
 let scriptLoad: Promise<Turnstile> | null = null
@@ -44,12 +45,20 @@ function loadTurnstile(): Promise<Turnstile> {
 export async function humanCheckToken(el: HTMLElement): Promise<string | undefined> {
   if (import.meta.env.MODE === 'test' || import.meta.env.VITE_HUMAN_CHECK === 'off') return undefined
   const turnstile = await loadTurnstile()
+  // Each token is good for one request, so each call renders a fresh check and removes
+  // it when done: a second try (after a wrong password, say) doesn't stack widgets.
   return new Promise((resolve, reject) => {
-    turnstile.render(el, {
+    const id: string = turnstile.render(el, {
       sitekey: SITE_KEY,
       appearance: 'interaction-only',
-      callback: resolve,
-      'error-callback': () => reject(new Error('The human check failed — reload and try again')),
+      callback: (token) => {
+        resolve(token)
+        setTimeout(() => turnstile.remove(id))
+      },
+      'error-callback': () => {
+        setTimeout(() => turnstile.remove(id))
+        reject(new Error('The human check failed — reload and try again'))
+      },
     })
   })
 }

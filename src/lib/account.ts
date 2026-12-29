@@ -63,8 +63,9 @@ export async function signUpConfirmed(): Promise<boolean> {
 }
 
 // Log in to an account. On a guest's phone this replaces the guest login (D41).
-export async function logIn(email: string, password: string): Promise<import('@supabase/supabase-js').User> {
-  const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+// The live project asks for the human check's token here (D25), like for a guest login.
+export async function logIn(email: string, password: string, captchaToken?: string): Promise<import('@supabase/supabase-js').User> {
+  const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password, options: { captchaToken } })
   if (error) {
     if (error.code === 'invalid_credentials' || /invalid login/i.test(error.message)) throw new Error('Wrong email or password.')
     throw friendly(error)
@@ -78,8 +79,8 @@ export async function logOut(): Promise<void> {
 }
 
 // Forgot password: email a link that logs in and opens "Choose a new password".
-export async function requestPasswordReset(email: string): Promise<void> {
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: back() })
+export async function requestPasswordReset(email: string, captchaToken?: string): Promise<void> {
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: back(), captchaToken })
   if (error) throw friendly(error)
 }
 
