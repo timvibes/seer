@@ -269,3 +269,14 @@ test.describe('sign-up in the app', () => {
     await expect(page.getByTestId('home-who')).toContainText(newer)
   })
 })
+
+test('the privacy policy and the Impressum open without a login, linked from Welcome (D44)', async ({ page }) => {
+  await page.goto('/')
+  await page.getByTestId('link-privacy').click()
+  await expect(page.getByTestId('legal-privacy')).toContainText('Boardgame Buddy e.V. (in formation)')
+  await expect(page.getByTestId('legal-privacy')).toContainText('support@doublewerewolf.app')
+  await page.getByTestId('link-impressum').click()
+  await expect(page.getByTestId('legal-impressum')).toContainText('Responsible for the content')
+  await page.getByRole('button', { name: /the app/ }).click()
+  await expect(page.getByTestId('welcome-guest')).toBeVisible()
+})

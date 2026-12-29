@@ -272,6 +272,11 @@ export function Home({ username, onSignUp, onLogIn, onLogOut, onChangeName, next
               <SheetItem title="Log in to an account" sub="You already have one" onClick={onLogIn} />
             </>
           )}
+          <SheetItem
+            title="Privacy and Impressum"
+            sub="How your data is handled, and who runs Double Werewolf"
+            onClick={() => window.location.assign('/privacy')}
+          />
         </Sheet>
       )}
     </Screen>

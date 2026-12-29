@@ -16,6 +16,7 @@ import type { RoleMap } from './lib/roles'
 import type { MyGame } from './types'
 import { Home } from './components/Home'
 import { Welcome } from './components/Welcome'
+import { Legal, legalPageAt } from './components/Legal'
 import { SignUpEmail, Inbox, FinishAccount, LogIn, ForgotPassword, NewPassword, ChangeUsername } from './components/SignUp'
 import { continueWithGoogle, requestSignUp, fetchMyProfile, nextChangeFrom, takeLinkError, logOut, cameFromPasswordReset } from './lib/account'
 import type { User } from '@supabase/supabase-js'
@@ -265,6 +266,9 @@ function App() {
   // The redesign's screens (DECISIONS D27, stage 2) own the whole screen, in their
   // own skin: the start, the GM's setup walk-through, and a player's phone during it.
   // Forgot password (D41): the link logged you in; choose the new password first.
+  // The imprint and the privacy policy, readable without a login (D44).
+  const legal = legalPageAt(window.location.pathname)
+  if (legal) return <Legal page={legal} />
   if (ready && userId && resetting) {
     return <NewPassword onDone={() => setResetting(false)} />
   }

@@ -2,6 +2,7 @@ import type { Ref } from 'react'
 import { Screen } from '../kit/Screen'
 import { MainButton, AltButton } from '../kit/Buttons'
 import { GoogleButton } from './SignUp'
+import { LegalLinks } from './Legal'
 import { useSkin } from '../kit/skin'
 
 type Props = {
@@ -64,6 +65,7 @@ export function Welcome({ code, busy, error, onGuest, onSignUp, onLogIn, onGoogl
         )}
         {/* The first-visit human check renders here, and only if Cloudflare needs a click. */}
         <div ref={captchaRef} />
+        <LegalLinks />
       </div>
     </Screen>
   )
