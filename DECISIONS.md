@@ -7,7 +7,7 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
-## D44 — Privacy policy and Impressum 🔄 (built; Tim's full name to fill in)
+## D44 — Privacy policy and Impressum ✅ (live with the accounts launch)
 *2026-12-29*
 
 **Who (Tim's choice):** Double Werewolf is "a project of Boardgame Buddy e.V. (in formation)", the club behind boardgamebuddy.org (not registered yet), with **Tim named as responsible**; contact support@doublewerewolf.app; **no postal address**, as on boardgamebuddy.org. Naming the club is Tim's call with the club. Whether a private, non-commercial site needs a postal address in its Impressum (§5 DDG) is worth checking; this isn't legal advice.
@@ -18,7 +18,7 @@ any architectural choice so you don't contradict or relitigate something already
 
 **Delete account (Tim's choices, 29 Dec), migration 0046:** the account menu's "Delete account" explains what happens, then takes two taps. `delete_my_account()` on the server, in order: ends the games you run that aren't over (as End the game); leaves the games you're in that aren't over (as Quit: a lobby seat opens up, cards in a running game die as `left`, nothing triggers); renames you **"Deleted player"** in every game; deletes the login, and with it the email, password, Google link and username. The other players' games stay. Games and seats used to point at the login with no rule for its deletion, so Supabase refused to delete anyone who had played: their links (`games.host_user_id`, `players.user_id`) may now be empty and are emptied on deletion. The phone then forgets the login and shows Welcome. The privacy policy says so. Tested on the server (lobby seat gone, a finished game showing "Deleted player", her own game ended, username free, login gone) and in the app.
 
-**Still open:** Tim's full name (`RESPONSIBLE` in `Legal.tsx`).
+**Named as responsible:** Tim Lukas Natter (29 Dec).
 
 ---
 

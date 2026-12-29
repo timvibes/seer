@@ -14,7 +14,7 @@ export type LegalPage = 'privacy' | 'impressum'
 export const legalPageAt = (path: string): LegalPage | null =>
   path === '/privacy' ? 'privacy' : path === '/impressum' ? 'impressum' : null
 
-const RESPONSIBLE = 'Tim' // TODO(Tim): full name for the imprint and the privacy policy
+const RESPONSIBLE = 'Tim Lukas Natter'
 const CONTACT = 'support@doublewerewolf.app'
 const EFFECTIVE = '29 December 2026'
 
