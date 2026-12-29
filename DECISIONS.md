@@ -82,6 +82,8 @@ Step 2 of the accounts plan (claude.ai project doc `accounts-and-login-plan.md`)
 - A QR code's room survives the round trip to Google (the return address keeps `?code=`).
 - Tested: what the app asks Supabase for (sign-in vs. linking, the room code kept) and the taken-account message. Google's own screens can't be driven in a test: Tim tests them.
 
+**Step 4, first part: our own email sender (29 Dec).** Resend (Tim's account, signed in with Google), domain doublewerewolf.app in the EU region, verified with Resend's DNS records at Porkbun (DKIM, SPF, DMARC). The "Login settings" run connects it to the **test project** when the GitHub secret `RESEND_API_KEY` is there: login emails come from **Double Werewolf <support@doublewerewolf.app>** (Porkbun forwards support@ to Tim, so replies reach him), with our own texts for sign-up ("Confirm your email") and password reset ("Choose a new password"). Any address can now get emails on the test project, not only the team's. The live project gets the same at the launch.
+
 **The two ways out of a game (Tim, 14 Dec):** "Leave for now" and "Leave the game" sat side by side meaning opposite things. Now, in every menu:
 - **Back to Your games**: your seat stays; tap the game in the list to come back. The GM's menus say the same ("the game waits for you in the list").
 - **Quit this game**: the same words as the start screen's ⋯ sheet, the same confirm ("Quit this game?"). In a lobby your seat opens up; in a running game your cards are removed, with the red button (D40). It's now also in the **running game's player menu**, not only on the start screen. During the deal there's only Back to Your games.
