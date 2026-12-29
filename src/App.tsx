@@ -17,7 +17,7 @@ import type { MyGame } from './types'
 import { Home } from './components/Home'
 import { Welcome } from './components/Welcome'
 import { Legal, legalPageAt } from './components/Legal'
-import { SignUpEmail, Inbox, FinishAccount, LogIn, ForgotPassword, NewPassword, ChangeUsername } from './components/SignUp'
+import { SignUpEmail, Inbox, FinishAccount, LogIn, ForgotPassword, NewPassword, ChangeUsername, DeleteAccount } from './components/SignUp'
 import { continueWithGoogle, requestSignUp, fetchMyProfile, nextChangeFrom, takeLinkError, logOut, cameFromPasswordReset } from './lib/account'
 import type { User } from '@supabase/supabase-js'
 import { testerName } from './lib/tester'
@@ -65,6 +65,7 @@ function App() {
   const [logInForm, setLogInForm] = useState(false)
   const [forgotForm, setForgotForm] = useState(false)
   const [changeName, setChangeName] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   // Opened from a forgot-password link: choose the new password first (D41).
   const [resetting, setResetting] = useState(cameFromPasswordReset)
   const [guestBusy, setGuestBusy] = useState(false)
@@ -275,6 +276,23 @@ function App() {
   if (ready && forgotForm) {
     return <ForgotPassword onBack={() => setForgotForm(false)} />
   }
+  if (ready && deleting && account?.username) {
+    return (
+      <DeleteAccount
+        username={account.username}
+        onDone={() => {
+          setDeleting(false)
+          writePending(null)
+          setPendingEmail(null)
+          setAccount(null)
+          setMyGames(null)
+          setGame(null)
+          setUserId(null)
+        }}
+        onBack={() => setDeleting(false)}
+      />
+    )
+  }
   if (ready && changeName && account?.username) {
     return (
       <ChangeUsername
@@ -369,6 +387,7 @@ function App() {
         onLogIn={() => setLogInForm(true)}
         onLogOut={logOutNow}
         onChangeName={() => setChangeName(true)}
+        onDeleteAccount={() => setDeleting(true)}
         myGames={myGames}
         roles={roles}
         onOpen={openMyGame}

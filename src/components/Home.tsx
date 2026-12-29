@@ -18,6 +18,7 @@ type Props = {
   onLogIn: () => void
   onLogOut: () => Promise<void>
   onChangeName: () => void
+  onDeleteAccount: () => void
   nextNameChange: string | null // from when the username may change again
   myGames: MyGame[] | null // null while loading
   roles: RoleMap
@@ -30,7 +31,7 @@ type Props = {
 // The start of the app (DESIGN.md §0; DECISIONS D27 stage 2b), in the neutral house
 // look: run a game, or join one — the room code, then your name. A code in the URL
 // means the player scanned the GM's QR, so they go straight to their name.
-export function Home({ username, onSignUp, onLogIn, onLogOut, onChangeName, nextNameChange, myGames, roles, onOpen, onQuit, onEnter, onEnd }: Props) {
+export function Home({ username, onSignUp, onLogIn, onLogOut, onChangeName, onDeleteAccount, nextNameChange, myGames, roles, onOpen, onQuit, onEnter, onEnd }: Props) {
   useSkin('house')
   const urlCode = useMemo(
     () => new URLSearchParams(window.location.search).get('code')?.trim().toUpperCase() ?? '',
@@ -265,6 +266,7 @@ export function Home({ username, onSignUp, onLogIn, onLogOut, onChangeName, next
                   onLogOut().catch((e) => setError((e as Error).message))
                 }}
               />
+              <SheetItem title="Delete account" sub="For good: your account and your name in every game" onClick={onDeleteAccount} />
             </>
           ) : (
             <>

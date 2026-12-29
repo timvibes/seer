@@ -280,3 +280,59 @@ test('the privacy policy and the Impressum open without a login, linked from Wel
   await page.getByRole('button', { name: /the app/ }).click()
   await expect(page.getByTestId('welcome-guest')).toBeVisible()
 })
+
+test('delete my account: open games left or ended, "Deleted player" in old ones, the login gone (D44)', async () => {
+  const host = await phone()
+  const { client: anna } = await account()
+  const name = unique()
+  await anna.rpc('set_username', { p_name: name })
+  const { data: me } = await anna.auth.getUser()
+
+  // A lobby she sits in, a game that's over with her in it, and a game she runs.
+  const { data: lobby } = await host.rpc('create_game')
+  await anna.rpc('join_game', { p_code: lobby.code, p_display_name: 'x' })
+  const { data: old } = await host.rpc('create_game')
+  await anna.rpc('join_game', { p_code: old.code, p_display_name: 'x' })
+  expect(await rpcError(host, 'close_game', { p_game_id: old.id })).toBeNull()
+  const { data: hers } = await anna.rpc('create_game')
+
+  expect(await rpcError(anna, 'delete_my_account', {})).toBeNull()
+
+  // Her lobby seat opened up; her name in the finished game is gone; her own game ended.
+  expect((await host.from('players').select('id').eq('game_id', lobby.id)).data).toEqual([])
+  const { data: oldSeats } = await host.from('players').select('display_name, user_id').eq('game_id', old.id)
+  expect(oldSeats).toEqual([{ display_name: 'Deleted player', user_id: null }])
+  const { data: gone } = await admin().from('games').select('status, host_user_id').eq('id', hers.id).single()
+  expect(gone).toEqual({ status: 'ended', host_user_id: null })
+
+  // The username is free again and the login no longer exists.
+  expect((await host.rpc('check_username', { p_name: name })).data).toBe('free')
+  expect((await admin().auth.admin.getUserById(me.user!.id)).data.user).toBeNull()
+})
+
+test.describe('delete account in the app', () => {
+  test.afterEach(closePhones)
+
+  test('from the menu, two taps, then Welcome', async ({ browser }) => {
+    const { client, email, password } = await account()
+    await client.rpc('set_username', { p_name: unique() })
+    const page = await openPhone(browser)
+    await page.goto('/')
+    await page.getByTestId('welcome-login').click()
+    await page.getByTestId('login-email').fill(email)
+    await page.getByTestId('login-password').fill(password)
+    await page.getByTestId('login-submit').click()
+    await page.getByRole('button', { name: 'Menu' }).click()
+    await page.getByRole('button', { name: /^Delete account/ }).click()
+    await expect(page.getByText('It can’t be undone.')).toBeVisible()
+    await page.getByTestId('delete-account').click()
+    await page.getByTestId('delete-account').click() // the second tap
+    await expect(page.getByTestId('welcome-guest')).toBeVisible()
+    // The account is gone: logging in again fails.
+    await page.getByTestId('welcome-login').click()
+    await page.getByTestId('login-email').fill(email)
+    await page.getByTestId('login-password').fill(password)
+    await page.getByTestId('login-submit').click()
+    await expect(page.getByTestId('login-error')).toHaveText('Wrong email or password.')
+  })
+})

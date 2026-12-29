@@ -73,6 +73,14 @@ export async function logIn(email: string, password: string, captchaToken?: stri
   return data.user
 }
 
+// Delete my account (D44): leaves or ends my open games, renames me "Deleted player" in
+// every game, deletes the login. Then this phone forgets the login too.
+export async function deleteMyAccount(): Promise<void> {
+  const { error } = await supabase.rpc('delete_my_account')
+  if (error) throw error
+  await supabase.auth.signOut({ scope: 'local' })
+}
+
 export async function logOut(): Promise<void> {
   const { error } = await supabase.auth.signOut()
   if (error) throw error

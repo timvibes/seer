@@ -109,7 +109,7 @@ function Privacy() {
 
       {h2('6. How long we keep it')}
       {ul([
-        'Your account: until you delete it.',
+        'Your account: until you delete it (menu → Delete account). Then your email address, password and username are deleted, you leave the games you’re still in, and in past games your name becomes “Deleted player”.',
         'Your games: kept as the record of the game for its players. A game with no activity for 24 hours ends on its own.',
         'Technical data: only as long as the providers need it for security and fixing faults.',
       ])}
@@ -117,8 +117,9 @@ function Privacy() {
       {h2('7. Your rights')}
       {p(
         <>
-          You can ask us for a copy of your data, and have it corrected, deleted, restricted or handed over, and you can
-          object to how we use it. Write to {mail}; we answer within a month. You can also complain to a data protection
+          You can delete your account yourself in the app (menu → Delete account). You can also ask us for a copy of your
+          data, and have it corrected, deleted, restricted or handed over, and you can object to how we use it. Write to{' '}
+          {mail}; we answer within a month. You can also complain to a data protection
           authority, for example the Bavarian one (BayLDA).
         </>,
       )}

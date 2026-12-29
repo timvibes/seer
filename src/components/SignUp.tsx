@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode, type Ref }
 import type { User } from '@supabase/supabase-js'
 import { humanCheckToken } from '../lib/captcha'
 import { Screen } from '../kit/Screen'
-import { MainButton, AltButton, BackButton } from '../kit/Buttons'
+import { MainButton, AltButton, BackButton, ArmButton } from '../kit/Buttons'
 import { useSkin } from '../kit/skin'
 import {
   logIn,
@@ -10,6 +10,7 @@ import {
   resendSignUp,
   setPassword,
   setUsername,
+  deleteMyAccount,
   requestPasswordReset,
   signUpConfirmed,
   suggestUsernames,
@@ -656,5 +657,48 @@ export function LogIn({
         <div ref={check} />
       </Screen>
     </form>
+  )
+}
+
+// Delete my account (D44), from the start screen's menu: what happens, then two taps.
+export function DeleteAccount({ username, onDone, onBack }: { username: string; onDone: () => void; onBack: () => void }) {
+  useSkin('house')
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <Screen
+      top={label}
+      thumb={
+        <>
+          <ArmButton
+            testid="delete-account"
+            armed="Tap again: delete for good"
+            onConfirm={() =>
+              deleteMyAccount()
+                .then(onDone)
+                .catch((e) => setError((e as Error).message))
+            }
+          >
+            Delete my account
+          </ArmButton>
+          <BackButton to="Your games" onClick={onBack} />
+        </>
+      }
+    >
+      {title('Delete your account?')}
+      <p className="m-0 text-soft">
+        This deletes <b className="text-ink">{username}</b> for good. It can’t be undone.
+      </p>
+      <ul className="m-0 flex flex-col gap-1.5 pl-5 text-soft">
+        <li>Your email address, password and username are deleted.</li>
+        <li>Games you’re in end for you: a lobby seat opens up, and in a running game your cards are removed.</li>
+        <li>Games you run are ended.</li>
+        <li>In past games, your name becomes “Deleted player”.</li>
+      </ul>
+      {error && (
+        <p data-testid="delete-error" className="m-0 text-ember">
+          {error}
+        </p>
+      )}
+    </Screen>
   )
 }
