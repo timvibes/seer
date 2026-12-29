@@ -16,7 +16,9 @@ any architectural choice so you don't contradict or relitigate something already
 
 **The privacy policy**, in our own words, takes boardgamebuddy.org's structure (controller, data, legal bases, services, retention, rights, changes) and says what Double Werewolf actually does: account data (email, username, password as a hash, Google's email/name/ID with Continue with Google), a guest's random login ID, game data (seat, name, cards, the game's course; cards shown only where the rules show them), browser storage for the login and a few settings, no tracking or analytics; services Supabase (EU: live Ireland, test Frankfurt), Vercel, Resend (EU, Ireland), Cloudflare Turnstile and Google; legal bases Art. 6(1)(b) and (f) GDPR; retention; rights and the BayLDA. It's worth a check by someone who knows the rules.
 
-**Still open:** Tim's full name (`RESPONSIBLE` in `Legal.tsx`); "Delete account" and what it does to games (next), which the policy will then describe.
+**Delete account (Tim's choices, 29 Dec), migration 0046:** the account menu's "Delete account" explains what happens, then takes two taps. `delete_my_account()` on the server, in order: ends the games you run that aren't over (as End the game); leaves the games you're in that aren't over (as Quit: a lobby seat opens up, cards in a running game die as `left`, nothing triggers); renames you **"Deleted player"** in every game; deletes the login, and with it the email, password, Google link and username. The other players' games stay. Games and seats used to point at the login with no rule for its deletion, so Supabase refused to delete anyone who had played: their links (`games.host_user_id`, `players.user_id`) may now be empty and are emptied on deletion. The phone then forgets the login and shows Welcome. The privacy policy says so. Tested on the server (lobby seat gone, a finished game showing "Deleted player", her own game ended, username free, login gone) and in the app.
+
+**Still open:** Tim's full name (`RESPONSIBLE` in `Legal.tsx`).
 
 ---
 
