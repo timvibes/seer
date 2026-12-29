@@ -9,21 +9,74 @@ export const fmtTime = (s: number) => {
 }
 
 // A countdown that keeps going past zero. `key` restarts it (e.g. the next speaker).
-export function useCountdown(total: number, key: string | number, running = true) {
-  const [left, setLeft] = useState(total)
-  const buzzed = useRef(false)
-  const [lastKey, setLastKey] = useState(key)
-  if (key !== lastKey) {
-    // a new speaker or timer: start again from the top
-    setLastKey(key)
-    setLeft(total)
-    buzzed.current = false
+//
+// It counts from when it started, by the clock, not by "minus one each second": a phone
+// pauses that while the app is in the background, which lost time at the table (Tim,
+// 29 Dec). With a `scope` (the game and day), the start is also kept on the phone, so
+// reopening the app mid-speech carries on instead of starting again.
+type Clock = { start: number | null; spent: number } // spent: ms counted before the current run
+const STORE = 'seer-timers' // { scope, clocks: { [key]: Clock } }, only the current scope
+
+function loadClock(scope: string, key: string): Clock | null {
+  try {
+    const all = JSON.parse(localStorage.getItem(STORE) ?? 'null')
+    return all?.scope === scope ? (all.clocks?.[key] ?? null) : null
+  } catch {
+    return null
   }
+}
+
+function saveClock(scope: string, key: string, clock: Clock) {
+  try {
+    let all = JSON.parse(localStorage.getItem(STORE) ?? 'null')
+    if (all?.scope !== scope) all = { scope, clocks: {} }
+    all.clocks[key] = clock
+    localStorage.setItem(STORE, JSON.stringify(all))
+  } catch {
+    // no storage (private mode): the timer still runs, it just won't survive a reload
+  }
+}
+
+export function useCountdown(total: number, key: string | number, running = true, scope?: string) {
+  const clock = useRef<Clock>({ start: null, spent: 0 })
+  const clockKey = useRef<string | number | null>(null)
+  const buzzed = useRef(false)
+  const [, setTick] = useState(0)
+
+  const elapsed = (c: Clock) => c.spent + (c.start != null ? Date.now() - c.start : 0)
+  if (clockKey.current !== key) {
+    // The first key picks up a timer kept on the phone; a new key starts from the top.
+    const kept = clockKey.current === null && scope ? loadClock(scope, String(key)) : null
+    clock.current = kept ?? { start: null, spent: 0 }
+    clockKey.current = key
+    buzzed.current = elapsed(clock.current) >= total * 1000
+  }
+
+  // Start and stop with `running`, and keep the state on the phone.
+  useEffect(() => {
+    const c = clock.current
+    if (running && c.start == null) c.start = Date.now()
+    if (!running && c.start != null) {
+      c.spent += Date.now() - c.start
+      c.start = null
+    }
+    if (scope) saveClock(scope, String(key), c)
+    setTick((n) => n + 1)
+  }, [running, key, scope])
+
+  // Redraw while running, and at once when the app comes back to the front.
   useEffect(() => {
     if (!running) return
-    const t = setInterval(() => setLeft((l) => l - 1), 1000)
-    return () => clearInterval(t)
+    const redraw = () => setTick((n) => n + 1)
+    const t = setInterval(redraw, 250)
+    document.addEventListener('visibilitychange', redraw)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', redraw)
+    }
   }, [running, key])
+
+  const left = total - Math.floor(elapsed(clock.current) / 1000)
   useEffect(() => {
     if (left <= 0 && !buzzed.current) {
       buzzed.current = true
