@@ -1,0 +1,48 @@
+# The launch wipe (DECISIONS D45): deletes every game and every login on the LIVE
+# project, keeping the rules data (roles). Can't be undone.
+# Actions → "Wipe live data" → Run workflow. By default it only counts what's there;
+# to delete, untick "Only count" and type exactly: delete all live data
+name: Wipe live data
+
+on:
+  # A push of this file only registers the workflow with GitHub; the job runs
+  # only when started by hand.
+  push:
+    paths: [.github/workflows/wipe-live.yml]
+  workflow_dispatch:
+    inputs:
+      count_only:
+        description: Only count what's there (changes nothing)
+        type: boolean
+        default: true
+      confirm:
+        description: 'To delete: type "delete all live data"'
+        required: false
+        default: ''
+
+jobs:
+  wipe:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Count or wipe
+        env:
+          COUNT_ONLY: ${{ inputs.count_only }}
+          CONFIRM: ${{ inputs.confirm }}
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PROJECT_REF: rpxivfwtrifzmmsratvs
+        run: |
+          [ -n "$TOKEN" ] || { echo "The SUPABASE_ACCESS_TOKEN secret is missing."; exit 1; }
+          umask 077
+          printf '%s' "$TOKEN" > supabase/.access_token
+          echo "Live data now:"
+          node scripts/apply-migration.mjs supabase/launch/count_live_data.sql
+          if [ "$COUNT_ONLY" = true ]; then echo "Counted only; nothing changed."; exit 0; fi
+          [ "$CONFIRM" = "delete all live data" ] || { echo 'Type exactly "delete all live data" to wipe.'; exit 1; }
+          echo "Wiping the live project…"
+          node scripts/apply-migration.mjs supabase/launch/wipe_live_data.sql
