@@ -7,6 +7,16 @@ any architectural choice so you don't contradict or relitigate something already
 
 ---
 
+## D45 — The accounts launch, prepared 🔄 (waiting for the Impressum details and Tim's go-ahead)
+*2026-12-30*
+
+While the club sorts out its Impressum details, the launch itself is prepared so it's a checklist on the day (claude.ai project doc `launch-runbook.md`):
+- **"Login settings" run, test or live:** live needs "live" typed, and returns links only to doublewerewolf.app (no previews, no local addresses). It leaves the human check (Attack Protection) alone. A read-only look at live (30 Dec) showed: the human check on, Google on but with an older client ID, links valid 1 hour, Supabase's own email sender.
+- **"Wipe live data" run** (`supabase/launch/`): counts by default; deletes only with "delete all live data" typed. It empties games, seats, cards, the game log and reveals, and deletes every login (profiles go with them); it keeps `roles`, the rules data. Can't be undone. Count on 30 Dec: 69 games, 280 seats, 526 cards, 497 game events, 3 reveals, 156 logins; 14 roles.
+- **Order on the day:** count → migrations 0044–0046 on live → login settings on live → wipe (Tim's go-ahead) → merge `accounts` into `main` → Tim's checks behind the site password → remove the password → publish Google. Rollback: revert the merge; the migrations only add things; the wipe is final.
+
+---
+
 ## D44 — Privacy policy and Impressum ✅ (live with the accounts launch)
 *2026-12-29*
 
