@@ -1,22 +1,32 @@
-// Set the test project's login settings (DECISIONS D41) through the Supabase
-// Management API, so they live in the repo rather than in dashboard clicks.
-// Prints the relevant settings before and after. The token comes from the
-// SUPABASE_ACCESS_TOKEN environment variable and is never printed.
+// Set a project's login settings (DECISIONS D41) through the Supabase Management API,
+// so they live in the repo rather than in dashboard clicks. Prints the relevant
+// settings before and after. The token comes from the SUPABASE_ACCESS_TOKEN
+// environment variable and is never printed.
 //
-// Usage (from the "Login settings" GitHub run): node scripts/auth-config.mjs [--check]
-//   --check only prints the current settings.
+// Usage (from the "Login settings" GitHub run): node scripts/auth-config.mjs [--check] [--live]
+//   --check only prints the current settings; --live sets the live project (the launch).
+// The human check (Attack Protection, D25) is set in the dashboard and left alone here.
 
-const PROJECT_REF = 'rdembkppnqaonqzuvsqi' // the test project; live gets its own settings at the switch
+const live = process.argv.includes('--live')
+const PROJECT_REF = live ? 'rpxivfwtrifzmmsratvs' : 'rdembkppnqaonqzuvsqi'
 
 const settings = {
-  // Where a confirmation or reset link may lead back to: preview links and the tests.
-  // The app always names its own address; the site URL is only the fallback.
-  site_url: 'https://double-werewolf-git-accounts-double-werewolf.vercel.app',
-  uri_allow_list: [
-    'https://double-werewolf-*-double-werewolf.vercel.app/**',
-    'http://localhost:5173/**',
-    'http://localhost:5174/**',
-  ].join(','),
+  // Where a confirmation or reset link may lead back to. The app always names its own
+  // address; the site URL is only the fallback. Live: the real site only. Test: preview
+  // links and the tests.
+  ...(live
+    ? {
+        site_url: 'https://doublewerewolf.app',
+        uri_allow_list: ['https://doublewerewolf.app/**', 'https://www.doublewerewolf.app/**'].join(','),
+      }
+    : {
+        site_url: 'https://double-werewolf-git-accounts-double-werewolf.vercel.app',
+        uri_allow_list: [
+          'https://double-werewolf-*-double-werewolf.vercel.app/**',
+          'http://localhost:5173/**',
+          'http://localhost:5174/**',
+        ].join(','),
+      }),
   // Links in emails work for 24 hours (Tim, accounts plan decision 3).
   mailer_otp_exp: 86400,
   // The app asks for at least 8 characters; the server agrees.
@@ -111,6 +121,7 @@ async function call(method, body) {
 }
 const pick = (c) => Object.fromEntries(shown.map((k) => [k, c[k]]))
 
+console.log(`Project: ${live ? 'LIVE' : 'test'} (${PROJECT_REF})`)
 console.log('Before:', JSON.stringify(pick(await call('GET')), null, 2))
 // Where the projects run (for the privacy page, D44).
 for (const ref of [PROJECT_REF, 'rpxivfwtrifzmmsratvs']) {
@@ -121,10 +132,11 @@ for (const ref of [PROJECT_REF, 'rpxivfwtrifzmmsratvs']) {
   }
 }
 if (!sender) console.log('No RESEND_API_KEY secret: the email sender and email texts stay as they are.')
-if (process.argv[2] !== '--check' && !settings.external_google_secret) {
+const checkOnly = process.argv.includes('--check')
+if (!checkOnly && !settings.external_google_secret) {
   console.error('The GOOGLE_CLIENT_SECRET GitHub secret is missing (Settings → Secrets and variables → Actions).')
   process.exit(1)
 }
-if (process.argv[2] !== '--check') {
+if (!checkOnly) {
   console.log('After:', JSON.stringify(pick(await call('PATCH', settings)), null, 2))
 }
