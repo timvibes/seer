@@ -1,6 +1,7 @@
-# Set the TEST project's login settings (DECISIONS D41): how long email links work,
-# and which addresses they may lead back to. Actions → "Login settings" → Run workflow.
-# The settings are in scripts/auth-config.mjs. Live gets its own at the switch.
+# Set a project's login settings (DECISIONS D41): how long email links work, where they
+# may lead back to, Google, the email sender, the password rule.
+# Actions → "Login settings" → Run workflow. The settings are in scripts/auth-config.mjs.
+# Live asks you to type "live" in the confirm box (only at the launch).
 name: Login settings
 
 on:
@@ -10,6 +11,15 @@ on:
     paths: [.github/workflows/auth-config.yml]
   workflow_dispatch:
     inputs:
+      target:
+        description: Which project
+        type: choice
+        options: [test, live]
+        default: test
+      confirm_live:
+        description: 'For live only: type "live"'
+        required: false
+        default: ''
       check_only:
         description: Only show the current settings
         type: boolean
@@ -30,6 +40,16 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          TARGET: ${{ inputs.target }}
+          CONFIRM: ${{ inputs.confirm_live }}
           CHECK_ONLY: ${{ inputs.check_only }}
         run: |
-          if [ "$CHECK_ONLY" = true ]; then node scripts/auth-config.mjs --check; else node scripts/auth-config.mjs; fi
+          args=""
+          if [ "$TARGET" = live ]; then
+            if [ "$CHECK_ONLY" != true ] && [ "$CONFIRM" != live ]; then
+              echo 'Type "live" in the confirm box to change the live project.'; exit 1
+            fi
+            args="--live"
+          fi
+          if [ "$CHECK_ONLY" = true ]; then args="$args --check"; fi
+          node scripts/auth-config.mjs $args
