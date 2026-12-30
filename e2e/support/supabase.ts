@@ -32,7 +32,7 @@ export function admin(): SupabaseClient {
 export async function account(): Promise<{ client: SupabaseClient; email: string; password: string }> {
   const admin_ = admin()
   const email = `t-${crypto.randomUUID().slice(0, 12)}@seer.test`
-  const password = `pw-${crypto.randomUUID()}`
+  const password = `Pw-1${crypto.randomUUID()}` // meets the password rule (D41)
   const { error: e1 } = await admin_.auth.admin.createUser({ email, password, email_confirm: true })
   if (e1) throw e1
   const client = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY, {

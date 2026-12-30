@@ -24,7 +24,8 @@ function friendly(e: { message: string; code?: string; reasons?: string[] }): Er
   if (e.code === 'weak_password') {
     const why = (e as { reasons?: string[] }).reasons ?? []
     if (why.includes('pwned')) return new Error('That password appears in known leaks. Choose another one.')
-    if (why.includes('characters')) return new Error(m)
+    if (why.includes('characters'))
+      return new Error('Use a lowercase and an uppercase letter, a number and a symbol in your password.')
     if (why.includes('length') || /at least \d+ characters/i.test(m)) return new Error('Choose a longer password: at least 8 characters.')
     return new Error(m)
   }

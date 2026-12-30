@@ -326,10 +326,22 @@ function useUsernameField(label: string, testid: string) {
   return { name: name.trim(), ok: !problem && check === 'free', element }
 }
 
-// A new password, at least 8 characters, counting down while it's short.
+// A new password: at least 8 characters, with a lowercase and an uppercase letter, a
+// number and a symbol (Tim, 29 Dec). The same rule as the server's, shown as a list
+// that ticks off while typing. The symbols are the ones Supabase counts.
+const SYMBOLS = '!@#$%^&*()_+-=[]{};\'\\:"|<>?,./`~'
+const PASSWORD_RULES: { label: string; met: (p: string) => boolean }[] = [
+  { label: '8 characters', met: (p) => p.length >= 8 },
+  { label: 'a lowercase letter', met: (p) => /[a-z]/.test(p) },
+  { label: 'an uppercase letter', met: (p) => /[A-Z]/.test(p) },
+  { label: 'a number', met: (p) => /[0-9]/.test(p) },
+  { label: 'a symbol, like ! ? # or -', met: (p) => [...p].some((ch) => SYMBOLS.includes(ch)) },
+]
+
 function usePasswordField(label: string, testid: string) {
   const [password, setPw] = useState('')
-  const short = password.length > 0 && password.length < 8
+  const missing = PASSWORD_RULES.filter((r) => !r.met(password))
+  const bad = password.length > 0 && missing.length > 0
   const element = field(
     label,
     <input
@@ -338,15 +350,24 @@ function usePasswordField(label: string, testid: string) {
       value={password}
       onChange={(e) => setPw(e.target.value)}
       autoComplete="new-password"
-      className={`${inputCls} ${short ? badField : ''}`}
+      className={`${inputCls} ${bad ? badField : ''}`}
     />,
-    short ? (
-      <span className={warnCls}>At least 8 characters ({8 - password.length} more)</span>
-    ) : (
-      <span className="text-[15px] text-muted">At least 8 characters.</span>
-    ),
+    <ul data-testid={`${testid}-rules`} className="m-0 flex flex-col gap-0.5 p-0 text-[15px]">
+      {PASSWORD_RULES.map((r) => {
+        const met = r.met(password)
+        return (
+          <li
+            key={r.label}
+            data-met={met}
+            className={`list-none ${met ? 'text-soft' : password ? 'text-ember' : 'text-muted'}`}
+          >
+            {met ? '✓' : '·'} At least {r.label}
+          </li>
+        )
+      })}
+    </ul>,
   )
-  return { password, ok: password.length >= 8, element }
+  return { password, ok: missing.length === 0, element }
 }
 
 // A form screen that saves once, showing what went wrong if it fails.

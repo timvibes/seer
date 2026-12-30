@@ -111,7 +111,7 @@ test.describe('sign-up in the app', () => {
     await expect(page.getByTestId('finish-account')).toBeVisible({ timeout: 20_000 })
 
     // A taken name (any capitals) is flagged, with free ones offered.
-    await page.getByTestId('finish-password').fill('a-good-password')
+    await page.getByTestId('finish-password').fill('A-good-passw0rd')
     // A broken name says what's wrong at once.
     await page.getByTestId('finish-username').fill('anna m')
     await expect(page.getByTestId('username-problem')).toContainText('No spaces')
@@ -235,11 +235,17 @@ test.describe('sign-up in the app', () => {
     await expect(page.getByTestId('new-password-screen')).toBeVisible()
     await page.getByTestId('new-password').fill('short')
     await expect(page.getByTestId('new-password-save')).toBeDisabled()
+    // Long enough but only one kind of character (Tim's example): the list says what's missing.
+    await page.getByTestId('new-password').fill('aaaaaaaaaa')
+    await expect(page.getByTestId('new-password-save')).toBeDisabled()
+    const rules = page.getByTestId('new-password-rules').locator('li')
+    await expect(rules.filter({ hasText: 'uppercase' })).toHaveAttribute('data-met', 'false')
+    await expect(rules.filter({ hasText: '8 characters' })).toHaveAttribute('data-met', 'true')
     // The current password is refused with the right reason (Tim, 28 Dec).
     await page.getByTestId('new-password').fill(password)
     await page.getByTestId('new-password-save').click()
     await expect(page.getByTestId('new-password-error')).toHaveText('That’s your current password. Choose a different one.')
-    await page.getByTestId('new-password').fill('a-brand-new-password')
+    await page.getByTestId('new-password').fill('A-brand-new-passw0rd')
     await page.getByTestId('new-password-save').click()
     await expect(page.getByTestId('home-who')).toContainText(name)
 
@@ -264,7 +270,7 @@ test.describe('sign-up in the app', () => {
     await page.getByRole('button', { name: /^Log out/ }).click()
     await page.getByTestId('welcome-login').click()
     await page.getByTestId('login-email').fill(email)
-    await page.getByTestId('login-password').fill('a-brand-new-password')
+    await page.getByTestId('login-password').fill('A-brand-new-passw0rd')
     await page.getByTestId('login-submit').click()
     await expect(page.getByTestId('home-who')).toContainText(newer)
   })
@@ -335,4 +341,13 @@ test.describe('delete account in the app', () => {
     await page.getByTestId('login-submit').click()
     await expect(page.getByTestId('login-error')).toHaveText('Wrong email or password.')
   })
+})
+
+test('the server refuses a weak password, whatever the app sends (D41)', async () => {
+  const { client } = await account()
+  for (const weak of ['aaaaaaaaaa', 'Aaaaaaaaaa', 'Aaaaaaaaa1']) {
+    const { error } = await client.auth.updateUser({ password: weak })
+    expect(error?.code, weak).toBe('weak_password')
+  }
+  expect((await client.auth.updateUser({ password: 'Strong-enough-1' })).error).toBeNull()
 })

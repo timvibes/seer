@@ -21,6 +21,9 @@ const settings = {
   mailer_otp_exp: 86400,
   // The app asks for at least 8 characters; the server agrees.
   password_min_length: 8,
+  // …with a lower- and an uppercase letter, a number and a symbol (Tim, 29 Dec).
+  password_required_characters:
+    'abcdefghijklmnopqrstuvwxyz:ABCDEFGHIJKLMNOPQRSTUVWXYZ:0123456789:!@#$%^&*()_+-=[]{};\'\\:"|<>?,./`~',
   // Google sign-in (D41, step 3). The client ID isn't secret; the secret comes from the
   // GOOGLE_CLIENT_SECRET GitHub secret. A guest who picks Google *links* it to the guest
   // login (keeps their games), which needs manual linking on.
